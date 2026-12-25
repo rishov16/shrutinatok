@@ -268,7 +268,11 @@ def write_scene(bible: dict, scene_n: int, previous_ending: str = "", notes: str
         + f"STORY BIBLE:\n{json.dumps(context, ensure_ascii=False, indent=1)}\n\n"
         f"FULL OUTLINE:\n{json.dumps(outline, ensure_ascii=False)}\n\n"
         f"WRITE THIS SCENE NOW:\n{json.dumps(scene, ensure_ascii=False, indent=1)}\n\n"
-        f"Character ids to use as SPEAKER: NARRATOR, "
+        + (f"NARRATOR PERSPECTIVE: third person. The narrator is NOT a character: never 'আমি/আমার/আমাকে' "
+           f"for the narrator; refer to characters by name or role.\n"
+           if bible.get("narrator", {}).get("perspective") != "first_person" else
+           "NARRATOR PERSPECTIVE: first person, as the story's teller.\n")
+        + f"Character ids to use as SPEAKER: NARRATOR, "
         f"{', '.join(c['id'].upper() for c in bible['characters'])}\n"
         f"Spoken text in this scene should total about {target} Bengali characters "
         f"(roughly {max(8, target // 60)} lines or more).\n"
