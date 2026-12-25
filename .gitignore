@@ -6,3 +6,4 @@ out/
 credits_ledger.jsonl
 assets/synth/
 .DS_Store
+gemini_usage.jsonl

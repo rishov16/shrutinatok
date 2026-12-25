@@ -69,10 +69,40 @@ def _catalog_for_prompt(catalog: dict) -> list:
     return [{"voice": k, **{f: v[f] for f in keep if f in v}} for k, v in catalog.items()]
 
 
-def cast(bible: dict) -> tuple[dict, dict]:
-    """Returns (voices, notes). notes = {"note": ..., "reasons": {role: reason}}. Falls back to
-    the rule-based casting if the director's answer can't be used."""
+AUDITION = ROOT / "out" / "audition"
+
+
+def cast_by_ear(bible: dict) -> dict:
+    """Gemini hears every voice sample, reads the characters and casts. Returns its raw JSON."""
+    from . import gemini
     catalog = load_catalog()
+    clips = [(f"Voice id: {spk} (Bulbul {catalog[spk]['model'].split(':')[1]})", AUDITION / f"{spk}.wav")
+             for spk in catalog if (AUDITION / f"{spk}.wav").exists()]
+    chars = [{k: c.get(k) for k in ("id", "name", "gender", "age_group", "importance", "personality", "voice")}
+             for c in bible["characters"]]
+    prompt = (CAST_SYSTEM.replace("You get the story bible", "You have just LISTENED to every voice above. "
+              "Trust your ears over any numbers. You also get the story bible")
+              + f"\n\nSTORY: {bible.get('title')} ({bible.get('genre')}, {bible.get('tone')})\n"
+              f"NARRATOR: {json.dumps(bible.get('narrator', {}), ensure_ascii=False)}\n"
+              f"CHARACTERS:\n{json.dumps(chars, ensure_ascii=False, indent=1)}\n"
+              f"SCENES (who appears together): {json.dumps([s.get('characters', []) for s in bible['scenes']], ensure_ascii=False)}\n"
+              f"MEASURED DATA (secondary):\n{json.dumps(_catalog_for_prompt(catalog), ensure_ascii=False)}\n"
+              "Avoid voices that sound robotic or non-native in Bengali for big roles. "
+              "In each reason, say what you HEARD in the voice that fits the character.")
+    return gemini.ask(prompt, clips, temperature=0.3)
+
+
+def cast(bible: dict) -> tuple[dict, dict]:
+    """Returns (voices, notes). notes = {"note": ..., "reasons": {role: reason}, "by": ...}.
+    Gemini casts by ear when GEMINI_API_KEY is set; otherwise GLM 5.3 casts from the catalogue
+    (including any listening notes); if both fail, rule-based casting."""
+    from . import gemini
+    catalog = load_catalog()
+    if catalog and gemini.available():
+        try:
+            return _apply(bible, catalog, cast_by_ear(bible), by=f"Gemini by ear ({gemini.model()})")
+        except Exception as e:
+            print(f"Gemini casting failed ({e}); falling back to GLM 5.3")
     if not catalog:
         return V.cast(bible), {"note": "No voice catalogue yet: rule-based casting.", "reasons": {}}
     chars = [{k: c.get(k) for k in ("id", "name", "gender", "age_group", "importance", "personality", "voice")}
@@ -90,6 +120,10 @@ def cast(bible: dict) -> tuple[dict, dict]:
     except Exception as e:
         return V.cast(bible), {"note": f"Director unavailable ({type(e).__name__}): rule-based casting.",
                                "reasons": {}}
+    return _apply(bible, catalog, data, by=f"{DIRECTOR_MODEL} from the voice catalogue")
+
+
+def _apply(bible: dict, catalog: dict, data: dict, by: str) -> tuple[dict, dict]:
     fallback = V.cast(bible)
     voices, reasons = {}, {}
     for item in data.get("cast", []):
@@ -104,7 +138,7 @@ def cast(bible: dict) -> tuple[dict, dict]:
         if role not in voices:
             voices[role] = v
             reasons[role] = "(not cast by the director; rule-based choice)"
-    return voices, {"note": data.get("note", ""), "reasons": reasons}
+    return voices, {"note": data.get("note", ""), "reasons": reasons, "by": by}
 
 
 def review_scene(bible: dict, scene_n: int, events: list) -> dict:
@@ -135,7 +169,9 @@ def write_directed(bible: dict, on_progress=None) -> tuple[list, list]:
             on_progress(s["n"], total, "director reviewing")
         review = review_scene(bible, s["n"], draft["events"])
         entry = {"scene": s["n"], "first_verdict": review["verdict"], "notes": review["notes"]}
-        if review["verdict"] == "revise":
+        notes = (review["notes"] or "").strip()
+        # "approve" with concrete notes still gets a polish pass, so good direction isn't wasted
+        if review["verdict"] == "revise" or (notes and not notes.startswith("(review skipped")):
             if on_progress:
                 on_progress(s["n"], total, "rewriting with the director's notes")
             redo = write_scene(bible, s["n"], ending, notes=review["notes"])
