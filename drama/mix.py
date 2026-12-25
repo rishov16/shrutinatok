@@ -25,6 +25,15 @@ LINE_GAP, SCENE_GAP, INTRO_HOLD = 0.35, 1.8, 4.0
 EMOTION_GAIN = {"whisper": 0.55, "hushed": 0.75, "distant": 0.7, "shout": 1.15, "angry": 1.05}
 GHOST_WORDS = ("ghost", "spirit", "bhoot", "voice", "shadow")
 PANS = [-0.25, 0.25, -0.15, 0.15, -0.35, 0.35]
+FAR_WORDS = ("outside", "kitchen", "offstage", "off-stage", "distance", "another room", "from afar",
+             "calling from", "far away")
+OUTDOOR_WORDS = ("courtyard", "river", "garden", "field", "boat", "road", "village path", "forest", "pond",
+                 "ghat", "bank", "market", "street", "outdoor", "open", "terrace", "rooftop")
+ROOM_WORDS = ("room", "hut", "office", "house", "inside", "indoor", "আটচালা", "ঘর", "chamber", "hall")
+QUICK = {"excited", "angry", "shout", "scared", "laughing"}
+HEAVY = {"sad", "weary", "tender", "hushed"}
+HUMAN_LEVEL = {"breath": 0.16, "sigh": 0.2, "laugh": 0.22}
+HUMAN_COOLDOWN = 3          # lines between a character's human sounds
 
 _assets: dict[tuple, np.ndarray] = {}
 
@@ -62,6 +71,7 @@ from .directions import SFX_LOOPS as LOOP_NAMES  # noqa: E402
 class Timeline:
     def __init__(self):
         self.voices, self.speech, self.sfx, self.loops, self.music = [], [], [], [], []
+        self.roomtone = []
         self.chapters, self.log = [], []
 
     def end(self) -> float:
@@ -71,26 +81,73 @@ class Timeline:
         return max(ends, default=0) + 1.0
 
 
-def _voice_clip(paths: list[Path], speaker: str, emotion: str, bible_ids: list[str]) -> np.ndarray:
+def scene_space(bible: dict, n: int) -> str:
+    sc = next((s for s in bible["scenes"] if s["n"] == n), {})
+    where = f"{sc.get('location', '')} {sc.get('title', '')}".lower()
+    if any(w in where for w in ROOM_WORDS) and not any(w in where for w in ("courtyard", "river", "boat")):
+        return "room"
+    return "outdoor" if any(w in where for w in OUTDOOR_WORDS) else "room"
+
+
+def position(e: dict) -> str:
+    note = (e.get("note") or "").lower()
+    return "far" if e.get("emotion") == "distant" or any(w in note for w in FAR_WORDS) else "near"
+
+
+def _place_in_space(x: np.ndarray, speaker: str, pos: str, space: str, pan: float) -> np.ndarray:
+    """Near: the room's (or open air's) own small echo. Far: muffled, quieter, wetter and wider."""
+    if pos == "far":
+        x = dsp.reverb(dsp.lowpass(x, 3200), 1.4 if space == "room" else 0.9, 0.38)[: len(x) + dsp.secs(1.0)] * 0.6
+        pan = max(-0.7, min(0.7, (pan or 0.3) * 1.8))
+    else:
+        x = dsp.reverb(x, 0.45 if space == "room" else 0.3, 0.10 if space == "room" else 0.05)[: len(x) + dsp.secs(0.4)]
+    if pan:
+        x = dsp.stereo(x.mean(axis=1), pan)
+    return x
+
+
+def _voice_clip(paths: list[Path], speaker: str, emotion: str, bible_ids: list[str],
+                pos: str = "near", space: str = "room") -> np.ndarray:
     x = np.concatenate([dsp.load(p) for p in paths])
     x = dsp.rms_normalize(x, -20) * EMOTION_GAIN.get(emotion, 1.0)
+    if speaker == "narrator" or speaker not in bible_ids:
+        return x  # the narrator is outside the story world: dry and close
     ghostly = any(w in speaker for w in GHOST_WORDS)
-    if emotion == "distant" or ghostly:
-        x = dsp.reverb(dsp.lowpass(x, 3800), 2.8 if ghostly else 2.2, 0.5 if ghostly else 0.4)
-    elif emotion == "whisper":
-        x = dsp.reverb(x, 1.0, 0.2)
-    elif emotion == "shout":  # a call across a courtyard: a little room around it
+    if ghostly:
+        x = dsp.reverb(dsp.lowpass(x, 3800), 2.8, 0.5)
+    elif emotion == "shout":  # a call across a space: a little more room around it
         x = dsp.reverb(x, 1.2, 0.22)
-    pan = 0.0 if speaker == "narrator" or speaker not in bible_ids else PANS[bible_ids.index(speaker) % len(PANS)]
-    if pan:
-        mono = x.mean(axis=1)
-        x = dsp.stereo(mono, pan) / np.sqrt(2) * np.sqrt(2)
-    return x
+    pan = PANS[bible_ids.index(speaker) % len(PANS)]
+    return _place_in_space(x, speaker, pos, space, pan)
+
+
+def _gap_after(e: dict, nxt: dict | None) -> float:
+    """Quick exchanges sit tight, heavy lines get air, a broken-off line is cut into."""
+    if e["text"].rstrip().endswith(("—", "–", "-")):
+        return -0.25
+    gap = 0.25 if nxt and nxt.get("speaker") == e["speaker"] else 0.35
+    if e.get("emotion") in QUICK:
+        gap -= 0.1
+    elif e.get("emotion") in HEAVY:
+        gap += 0.15
+    return gap
+
+
+def _human_sound(e: dict, gender: str) -> str | None:
+    emo, pause = e.get("emotion"), e.get("pause_before", 0)
+    if emo == "laughing":
+        return f"laugh_{gender}"
+    if emo in ("sad", "weary") and pause >= 500:
+        return f"sigh_{gender}"
+    if (emo in ("tender", "hushed", "scared", "whisper") and pause >= 400) or len(e["text"]) > 110:
+        return f"breath_{gender}"
+    return None
 
 
 def build_timeline(bible: dict, scenes: list[dict], voices: dict, on_progress=None) -> Timeline:
     tl, t = Timeline(), 0.0
     ids = [c["id"] for c in bible["characters"]]
+    genders = {c["id"]: c.get("gender") for c in bible["characters"] if c.get("gender") in ("male", "female")}
     total = sum(1 for sc in scenes for e in sc["events"] if e["type"] == "line")
     done = 0
     for sc in scenes:
@@ -99,18 +156,39 @@ def build_timeline(bible: dict, scenes: list[dict], voices: dict, on_progress=No
         current = None
         running: dict[str, dict] = {}
         spoken_yet = False
+        space = scene_space(bible, sc["scene"])
+        scene_start = t
+        line_events = [x for x in sc["events"] if x["type"] == "line"]
+        last_human: dict[str, int] = {}
         for e in sc["events"]:
             typ, action = e["type"], e.get("action")
             if typ == "line":
                 v = voices.get(e["speaker"], voices["narrator"])
                 t += e.get("pause_before", 0) / 1000
+                pos = position(e)
+                k = line_events.index(e)
+                gender = genders.get(e["speaker"])
+                human = _human_sound(e, gender) if gender else None
+                placed = None
+                if human and k - last_human.get(e["speaker"], -99) >= HUMAN_COOLDOWN:
+                    hx = asset("human", human)
+                    if hx is not None:
+                        kind = human.split("_")[0]
+                        hx = _place_in_space(hx * HUMAN_LEVEL[kind], e["speaker"], pos, space,
+                                             PANS[ids.index(e["speaker"]) % len(PANS)])
+                        at = t - 0.3 if kind == "laugh" else max(scene_start, t - len(hx) / SR + 0.05)
+                        tl.voices.append((at, hx, human))
+                        last_human[e["speaker"]] = k
+                        placed = human
                 clip = _voice_clip(render_line(e["text"], v, e["emotion"], e.get("perf")),
-                                   e["speaker"], e["emotion"], ids)
+                                   e["speaker"], e["emotion"], ids, pos, space)
                 tl.voices.append((t, clip, e["speaker"]))
                 dur = len(clip) / SR
                 tl.speech.append((t, t + dur))
-                tl.log.append({"t": round(t, 2), "line": e["speaker"], "dur": round(dur, 2)})
-                t += dur + LINE_GAP
+                tl.log.append({"t": round(t, 2), "line": e["speaker"], "dur": round(dur, 2),
+                               "pos": pos, "human": placed})
+                nxt = line_events[k + 1] if k + 1 < len(line_events) else None
+                t += dur + _gap_after(e, nxt)
                 spoken_yet = True
                 done += 1
                 if on_progress:
@@ -176,6 +254,8 @@ def build_timeline(bible: dict, scenes: list[dict], voices: dict, on_progress=No
             loop.update(end=t, fade=1.5)
         if current:
             current.update(end=t, fade_out=2.5)
+        if space == "room":
+            tl.roomtone.append((scene_start, t))
         t += SCENE_GAP
     return tl
 
@@ -220,6 +300,10 @@ def mixdown(tl: Timeline) -> np.ndarray:
         x = dsp.fade(dsp.loop_to(src, dur), m["fade_in"], m["fade_out"])
         x = x * _level_curve(m["changes"], m["start"], len(x))[:, None]
         dsp.place(music, x, m["start"])
+    for a, b in tl.roomtone:  # a faint, constant room hum so silence never sounds like a dead studio
+        dur = b - a
+        tone = np.stack([dsp.lowpass(dsp.noise(dur, "brown"), 350) for _ in range(2)], axis=1)
+        dsp.place(loops, dsp.fade(dsp.rms_normalize(tone, -52), 1.0, 1.0), a)
     music *= _speech_mask(tl, n, DUCK_MUSIC)[:, None]
     loops *= _speech_mask(tl, n, DUCK_LOOPS)[:, None]
     return voices + music + loops + sfx

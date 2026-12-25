@@ -2,6 +2,9 @@
 
 All sounds are CC0 (public domain); credit is a courtesy.
 
+- `human/laugh_female`: [cute giggles.wav](https://freesound.org/people/martian/sounds/19260/) by martian
+- `human/sigh_female`: [woman sigh](https://freesound.org/people/threadzz/sounds/384992/) by threadzz
+- `human/sigh_male`: [male sigh.wav](https://freesound.org/people/Reitanna/sounds/215380/) by Reitanna
 - `sfx/clock_ticking`: [Clock ticking](https://freesound.org/people/Mortifreshman/sounds/237210/) by Mortifreshman
 - `sfx/dog_bark`: [Dogs Barking in Distance_Rural.wav](https://freesound.org/people/rvandemark/sounds/581478/) by rvandemark
 - `sfx/door_creak`: [Door - Creak 02.wav](https://freesound.org/people/JarredGibb/sounds/219492/) by JarredGibb

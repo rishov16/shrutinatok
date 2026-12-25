@@ -576,7 +576,23 @@ def o_ghost_whisper():
     return reverb(x, 3, 0.55)
 
 
+def breath(lo, hi, dur=0.45):
+    """A soft inhale through the nose/mouth: band-passed air with a swelling envelope."""
+    t = t_axis(dur)
+    env = np.sin(np.pi * np.minimum(1, t / (dur * 0.75)) / 2) ** 2 * np.minimum(1, (dur - t) / 0.08)
+    return st(lambda: bandpass(noise(dur, "pink"), lo, hi) * env * 0.5)
+
+
+def h_breath_female():
+    return breath(700, 5000, 0.42)
+
+
+def h_breath_male():
+    return breath(400, 3500, 0.5)
+
+
 GENERATORS = {
+    "human/breath_female": h_breath_female, "human/breath_male": h_breath_male,
     **{f"music/{n}": globals()[f"m_{n}"] for n in d.MUSIC_TRACKS},
     **{f"stings/{n}": globals()[f"s_{n}"] for n in d.STINGS},
     **{f"sfx/{n}": globals()[f"l_{n}"] for n in d.SFX_LOOPS},

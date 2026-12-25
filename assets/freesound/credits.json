@@ -229,5 +229,26 @@
   "url": "https://freesound.org/people/reelworldstudio/sounds/161122/",
   "license": "http://creativecommons.org/publicdomain/zero/1.0/",
   "duration": 2.25234
+ },
+ "human/sigh_female": {
+  "name": "woman sigh",
+  "username": "threadzz",
+  "url": "https://freesound.org/people/threadzz/sounds/384992/",
+  "license": "http://creativecommons.org/publicdomain/zero/1.0/",
+  "duration": 0.892083
+ },
+ "human/sigh_male": {
+  "name": "male sigh.wav",
+  "username": "Reitanna",
+  "url": "https://freesound.org/people/Reitanna/sounds/215380/",
+  "license": "http://creativecommons.org/publicdomain/zero/1.0/",
+  "duration": 1.82277
+ },
+ "human/laugh_female": {
+  "name": "cute giggles.wav",
+  "username": "martian",
+  "url": "https://freesound.org/people/martian/sounds/19260/",
+  "license": "http://creativecommons.org/publicdomain/zero/1.0/",
+  "duration": 0.922948
  }
 }

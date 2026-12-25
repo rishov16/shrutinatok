@@ -52,6 +52,11 @@ STINGS = {
     "reveal_hit": ("cinematic reveal riser hit", 1, 10), "sad_chord": ("sad piano chord", 1, 10),
     "comic_hit": ("cartoon boing", 0.3, 3),
 }
+HUMAN = {  # small human sounds placed between lines (breaths, sighs, soft laughs)
+    "breath_female": ("woman inhale", 0.2, 3), "breath_male": ("man inhale", 0.2, 3),
+    "sigh_female": ("woman sigh", 0.3, 4), "sigh_male": ("male sigh", 0.4, 3),
+    "laugh_female": ("giggle", 0.3, 4), "laugh_male": ("chuckle", 0.3, 4),
+}
 MUSIC = {
     "intro_theme": ("sitar melody", 30, 400), "suspense": ("dark suspense ambient drone", 30, 400),
     "eerie": ("eerie horror ambience drone", 30, 400), "melancholy": ("sad ambient piano", 30, 400),
@@ -63,7 +68,8 @@ MUSIC = {
 
 
 # Results whose title contains these don't fit a story set in old Bengal.
-AVOID = ("heel", "gun", "shot", "car ", "phone", "electr", "synth", "robot", "laser", "wind")
+AVOID = ("heel", "gun", "shot", "car ", "phone", "electr", "synth", "robot", "laser", "wind",
+         "ghost", "horror", "zombie", "monster", "evil", "creepy", "scary", "demon")
 
 
 def search(key: str, query: str, lo: float, hi: float) -> dict | None:
@@ -88,7 +94,8 @@ def main(args: list[str]) -> None:
     if not key:
         raise SystemExit("FREESOUND_API_KEY is not set. Create one at https://freesound.org/apiv2/apply "
                          "and add it to .env.")
-    wanted = [("sfx", LOOPS), ("sfx", ONCE), ("stings", STINGS)] + ([("music", MUSIC)] if "--music" in args else [])
+    wanted = [("sfx", LOOPS), ("sfx", ONCE), ("stings", STINGS), ("human", HUMAN)] + \
+        ([("music", MUSIC)] if "--music" in args else [])
     credits_file = OUT / "credits.json"
     credits = json.loads(credits_file.read_text()) if credits_file.exists() else {}
     for category, table in wanted:
