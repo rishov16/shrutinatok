@@ -126,9 +126,11 @@ def _split(text: str) -> list[str]:
     return parts + [cur] if cur else parts
 
 
-def _params(v: dict, emotion: str) -> dict:
+def _params(v: dict, emotion: str, perf: dict | None = None) -> dict:
     table = EMOTION_V1 if v.get("style") == "v1" else EMOTION
     pace, pitch, loud, temp = table.get(emotion, table["neutral"])
+    if perf:  # the director's acting marks for this line
+        pace, loud, temp = perf["pace"], perf["loudness"], perf["temperature"]
     return {
         "model": v["model"], "speaker": v["speaker"], "language_code": LANG,
         "pace": round(min(2.0, max(0.5, pace * v.get("pace", 1.0))), 2),
@@ -142,15 +144,15 @@ def _clip_path(chunk: str, params: dict) -> Path:
     return CACHE / f"{key}.wav"
 
 
-def uncached_chars(text: str, v: dict, emotion: str = "neutral") -> int:
+def uncached_chars(text: str, v: dict, emotion: str = "neutral", perf: dict | None = None) -> int:
     """How many characters this line would bill (0 if already cached)."""
-    params = _params(v, emotion)
+    params = _params(v, emotion, perf)
     return sum(len(c) for c in _split(text) if not _clip_path(c, params).exists())
 
 
-def render_line(text: str, v: dict, emotion: str = "neutral") -> list[Path]:
-    """Render one line; returns WAV clip paths. Cached: same text+voice+emotion is free."""
-    params = _params(v, emotion)
+def render_line(text: str, v: dict, emotion: str = "neutral", perf: dict | None = None) -> list[Path]:
+    """Render one line; returns WAV clip paths. Cached: same text+voice+delivery is free."""
+    params = _params(v, emotion, perf)
     CACHE.mkdir(parents=True, exist_ok=True)
     paths = []
     for chunk in _split(text):

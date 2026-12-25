@@ -34,14 +34,23 @@ def _req(method: str, path: str, body: dict | None = None, timeout: int = 600) -
     req = urllib.request.Request(f"{API}/{path}", method=method,
                                  headers={"Content-Type": "application/json", "x-goog-api-key": _key()},
                                  data=json.dumps(body).encode() if body is not None else None)
-    try:
-        with urllib.request.urlopen(req, timeout=timeout) as r:
-            return json.load(r)
-    except urllib.error.HTTPError as e:
-        raise RuntimeError(f"Gemini {e.code}: {e.read().decode()[:300]}") from None
+    import time
+    for attempt in range(4):
+        try:
+            with urllib.request.urlopen(req, timeout=timeout) as r:
+                return json.load(r)
+        except urllib.error.HTTPError as e:
+            raise RuntimeError(f"Gemini {e.code}: {e.read().decode()[:300]}") from None
+        except urllib.error.URLError:  # network blip (DNS, reset): wait and retry
+            if attempt == 3:
+                raise
+            time.sleep(5 * (attempt + 1))
 
 
 _current: list[str] = []
+
+
+_names: list[str] = []
 
 
 def candidates() -> list[str]:
@@ -50,8 +59,10 @@ def candidates() -> list[str]:
     tier they usually have no quota."""
     import re
     _load_env()
-    names = [m["name"].split("/", 1)[1] for m in _req("GET", "models?pageSize=200").get("models", [])
-             if "generateContent" in m.get("supportedGenerationMethods", [])]
+    if not _names:
+        _names.extend(m["name"].split("/", 1)[1] for m in _req("GET", "models?pageSize=200").get("models", [])
+                      if "generateContent" in m.get("supportedGenerationMethods", []))
+    names = _names
     ver = lambda n: tuple(int(x) for x in re.findall(r"\d+", n))
     plain = sorted((n for n in names if re.fullmatch(r"gemini-\d+(\.\d+)?-flash", n)), key=ver, reverse=True)
     omni = sorted((n for n in names if re.fullmatch(r"gemini-omni-[\d.]+-flash", n)), key=ver, reverse=True)

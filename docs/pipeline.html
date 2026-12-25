@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Shruti Natok pipeline</title>
-<meta name="claude:search" content="A simple step-by-step picture of how Shruti Natok turns a Bengali story into a full-cast audio drama: read the story, understand it, write each scene, check it against the original, review, cast and voice, mix. Below it, a real mixer timeline, costs and lessons learned. Red and white page, like a process diagram or flowchart.">
+<meta name="claude:search" content="A simple step-by-step picture of how Shruti Natok turns a Bengali story into a full-cast audio drama: read the story, understand it, write each scene, check it against the original, direct the acting, review, cast and voice, mix. Below it, a real mixer timeline, costs and lessons learned. Red and white page, like a process diagram or flowchart.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Anek+Bangla:wght@500;700;800&family=Hind+Siliguri:wght@400;600&display=swap" rel="stylesheet">
 <style>
@@ -56,13 +56,13 @@ ul.learn b{color:var(--red)}
 <header class="band">
   <div class="wrap">
     <h1>How a Bengali story becomes an audio drama</h1>
-    <p>Shruti Natok reads a story, writes it as a radio drama that stays true to the original, checks it, lets you edit it, then voices it with Sarvam's Bengali voices and mixes in music and sound.</p>
+    <p>Shruti Natok reads a story, writes it as a radio drama that stays true to the original, checks it, directs the acting, lets you edit it, then voices it with Sarvam's Bengali voices and mixes in music and sound.</p>
   </div>
 </header>
 
 <section class="band">
   <div class="wrap">
-    <ol class="flow" aria-label="The seven steps from story to drama">
+    <ol class="flow" aria-label="The eight steps from story to drama">
       <li><div class="dot">1</div><div class="step">
         <h3>Read the story</h3><span class="who sarvam">Sarvam Vision</span>
         <p>Upload text, a Word file, a PDF or photos of pages, up to 20 pages. Scans are read in Bengali.</p>
@@ -79,15 +79,19 @@ ul.learn b{color:var(--red)}
         <h3>Check it against the original</h3><span class="who">Gemini</span>
         <p>Compares each scene with the story: invented details, wrong order, unnatural or modern Bengali. A weak scene goes back to the writer once, with the notes.</p>
         <div class="out">Gives: <b>a checked script</b></div></div></li>
-      <li class="you"><div class="dot">5</div><div class="step">
+      <li><div class="dot">5</div><div class="step">
+        <h3>Direct the acting</h3><span class="who sarvam">GLM 5.3 on Sarvam</span>
+        <p>Reads the whole scene, maps its emotional arc, then marks every line: emotion, pace, volume, expressiveness, the pause before it and a note like "voice catching". A character's delivery changes gradually from line to line, unless the story turns.</p>
+        <div class="out">Gives: <b>a performance-marked script</b></div></div></li>
+      <li class="you"><div class="dot">6</div><div class="step">
         <h3>You review</h3><span class="who">you, in the web app</span>
-        <p>Read the script. An Edit button opens the lines, sounds, voices and the story itself. Nothing is voiced until you're happy, so fixes cost nothing.</p>
+        <p>Read the script with its acting notes. An Edit button opens the lines, acting marks, sounds, voices and the story itself. Nothing is voiced until you're happy, so fixes cost nothing.</p>
         <div class="out">Gives: <b>the approved script</b></div></div></li>
-      <li><div class="dot">6</div><div class="step">
-        <h3>Cast and voice</h3><span class="who sarvam">Bulbul + Prism</span>
-        <p>Sarvam's native Bengali voices play the main roles, and the narrator always sounds different from the characters. Prism picks voices for supporting roles. Each line is voiced once and kept, so an edit only pays for the lines that changed.</p>
-        <div class="out">Gives: <b>a voice clip for every line</b></div></div></li>
       <li><div class="dot">7</div><div class="step">
+        <h3>Cast and voice</h3><span class="who sarvam">Bulbul + Prism</span>
+        <p>Sarvam's native Bengali voices play the main roles, following the acting marks, and the narrator always sounds different from the characters. Prism picks voices for supporting roles. Each line is voiced once and kept, so an edit only pays for the lines that changed.</p>
+        <div class="out">Gives: <b>a voice clip for every line</b></div></div></li>
+      <li><div class="dot">8</div><div class="step">
         <h3>Mix</h3><span class="who">ffmpeg + Freesound</span>
         <p>Music drops under speech and swells between lines, real recorded sounds land on cue, and each scene becomes a chapter.</p>
         <div class="out">Gives: <b>the audio drama, an MP3</b></div></div></li>

@@ -95,7 +95,7 @@ Allowed ambience loops: {", ".join(d.SFX_LOOPS)}
 Allowed one-shot sounds: {", ".join(d.SFX_ONCE)}
 Allowed emotions: {", ".join(d.EMOTIONS)}"""
 
-LINE_RE = re.compile(r"^\s*\**([A-Za-z][A-Za-z0-9_ ]*?)\**\s*(?:\(\s*([a-z_]+)\s*\))?\s*[:：]\s*(.+)$")
+LINE_RE = re.compile(r"^\s*\**([A-Za-z][A-Za-z0-9_ ]*?)\**\s*(?:\(([^)]*)\))?\s*[:：]\s*(.+)$")
 CUE_RE = re.compile(r"^\s*\[\s*(MUSIC|SFX|PAUSE)\b([^\]]*)\]\s*$", re.I)
 ALL_NAMES = set(d.MUSIC_TRACKS + d.STINGS + d.SFX_LOOPS + d.SFX_ONCE)
 # Near-miss words the model invents, mapped to the allowed vocabulary.
@@ -144,11 +144,36 @@ def parse(text: str) -> list[dict]:
         m = LINE_RE.match(line)
         if m:
             speaker = m.group(1).strip().lower().replace(" ", "_")
-            events.append({"type": "line", "speaker": speaker,
-                           "emotion": EMOTION_ALIASES.get((m.group(2) or "neutral").lower(),
-                                                          (m.group(2) or "neutral").lower()),
-                           "text": m.group(3).strip()})
+            ev = {"type": "line", "speaker": speaker, "emotion": "neutral", "text": m.group(3).strip()}
+            _read_marks(ev, m.group(2) or "")
+            events.append(ev)
     return events
+
+
+def _read_marks(ev: dict, inside: str) -> None:
+    """(sad · slow · soft · expressive · pause 600 · "note") -> emotion, perf, pause_before, note."""
+    from .performance import EXPRESSION, PACE, VOLUME
+    note = re.search(r'"([^"]*)"', inside)
+    if note:
+        ev["note"] = note.group(1)
+        inside = inside.replace(note.group(0), "")
+    parts = [p.strip().lower() for p in re.split(r"[·,;|]", inside) if p.strip()]
+    marks = {}
+    for i, p in enumerate(parts):
+        if i == 0 and p not in PACE and p not in VOLUME and p not in EXPRESSION:
+            ev["emotion"] = EMOTION_ALIASES.get(p, p)
+        elif p in PACE:
+            marks["pace"] = p
+        elif p in VOLUME:
+            marks["volume"] = p
+        elif p in EXPRESSION:
+            marks["expressiveness"] = p
+        elif p.startswith("pause"):
+            ev["pause_before"] = int(re.sub(r"\D", "", p) or 0)
+    if marks:
+        ev["marks"] = marks
+        ev["perf"] = {"pace": PACE.get(marks.get("pace"), 1.0), "loudness": VOLUME.get(marks.get("volume"), 1.0),
+                      "temperature": EXPRESSION.get(marks.get("expressiveness"), 0.7)}
 
 
 def to_text(events: list[dict]) -> str:
@@ -157,7 +182,13 @@ def to_text(events: list[dict]) -> str:
     for e in events:
         t = e["type"]
         if t == "line":
-            out.append(f"{e['speaker'].upper()} ({e.get('emotion', 'neutral')}): {e['text']}")
+            mk = e.get("marks", {})
+            bits = [e.get("emotion", "neutral")] + [mk[k] for k in ("pace", "volume", "expressiveness") if mk.get(k)]
+            if e.get("pause_before"):
+                bits.append(f"pause {e['pause_before']}")
+            if e.get("note"):
+                bits.append(f'"{e["note"]}"')
+            out.append(f"{e['speaker'].upper()} ({' · '.join(bits)}): {e['text']}")
         elif t == "pause":
             out.append(f"[PAUSE {e.get('ms', 1000)}]")
         else:
@@ -270,7 +301,8 @@ def clean_events(events: list[dict], bible: dict) -> list[dict]:
     """Validate events so the mixer can always perform them: unknown speakers become
     the narrator, duplicate lines go, loops can't double-start, one-shots can't spam."""
     speakers = {"narrator"} | {c["id"] for c in bible["characters"]}
-    keep = {"line": ("speaker", "emotion", "text"), "music": ("action", "name", "level", "ms"),
+    keep = {"line": ("speaker", "emotion", "text", "perf", "pause_before", "note", "marks"),
+            "music": ("action", "name", "level", "ms"),
             "sfx": ("action", "name", "level", "ms"), "pause": ("ms",)}
     out, running, uses, seen_lines = [], set(), {}, set()
     for e in events:

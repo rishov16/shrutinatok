@@ -67,10 +67,13 @@ def script_md(bible: dict, scenes: list) -> str:
     for sc in scenes:
         title = next((s["title"] for s in bible["scenes"] if s["n"] == sc["scene"]), "")
         out.append(f"### দৃশ্য {sc['scene']}: {title}")
+        if sc.get("arc"):
+            out.append("<span style='opacity:.7'>Arc: " + " → ".join(b.get("mood", "") for b in sc["arc"]) + "</span>")
         for e in sc["events"]:
             if e["type"] == "line":
                 emo = EMO_BN.get(e["emotion"], "")
-                out.append(f"**{who.get(e['speaker'], e['speaker'])}**" + (f" *({emo})*" if emo else "")
+                note = f" — {e['note']}" if e.get("note") else ""
+                out.append(f"**{who.get(e['speaker'], e['speaker'])}**" + (f" *({emo}{note})*" if emo or note else "")
                            + f": {e['text']}")
             else:
                 out.append(f"<span style='opacity:.6;font-size:.9em'>— {describe(e)}</span>")
@@ -271,6 +274,10 @@ CUE_HELP = (
     "`[MUSIC start <track> <level> <ms>]` `[MUSIC crossfade <track> <level> <ms>]` `[MUSIC swell <level> <ms>]` "
     "`[MUSIC sting <sting>]` `[MUSIC fade_out <ms>]` `[MUSIC stop]` · `[SFX loop <ambience> <level>]` "
     "`[SFX once <sound> <level>]` `[SFX stop <ambience> <ms>]` · `[PAUSE <ms>]`\n\n"
+    "**Acting marks** inside the brackets, separated by `·`: emotion first, then pace "
+    "(slow, measured, normal, brisk, fast), volume (whisper, soft, normal, raised, loud), "
+    "expressiveness (restrained, natural, expressive, heightened), `pause 600` and a \"note\". "
+    "Example: `RATAN (sad · slow · soft · pause 600 · \"voice catching\"): …`\n\n"
     f"**Music:** {', '.join(D.MUSIC_TRACKS)} · **Stings:** {', '.join(D.STINGS)} · "
     f"**Ambience:** {', '.join(D.SFX_LOOPS)} · **Sounds:** {', '.join(D.SFX_ONCE)} · "
     f"**Emotions:** {', '.join(D.EMOTIONS)} · **Levels:** bed, low, mid, full")

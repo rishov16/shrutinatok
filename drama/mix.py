@@ -103,7 +103,9 @@ def build_timeline(bible: dict, scenes: list[dict], voices: dict, on_progress=No
             typ, action = e["type"], e.get("action")
             if typ == "line":
                 v = voices.get(e["speaker"], voices["narrator"])
-                clip = _voice_clip(render_line(e["text"], v, e["emotion"]), e["speaker"], e["emotion"], ids)
+                t += e.get("pause_before", 0) / 1000
+                clip = _voice_clip(render_line(e["text"], v, e["emotion"], e.get("perf")),
+                                   e["speaker"], e["emotion"], ids)
                 tl.voices.append((t, clip, e["speaker"]))
                 dur = len(clip) / SR
                 tl.speech.append((t, t + dur))

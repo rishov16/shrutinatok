@@ -190,7 +190,8 @@ def review_scene(bible: dict, scene_n: int, events: list, story: str = "") -> di
 def write_directed(bible: dict, on_progress=None, story: str = "") -> tuple[list, list]:
     """Writer drafts each scene; the director reviews it; one rewrite with the director's notes
     if needed. Returns (scenes, director_log)."""
-    scenes, log, ending = [], [], ""
+    from . import performance
+    scenes, log, ending, mood = [], [], "", ""
     total = len(bible["scenes"])
     for s in bible["scenes"]:
         if on_progress:
@@ -212,6 +213,15 @@ def write_directed(bible: dict, on_progress=None, story: str = "") -> tuple[list
             if redo["spoken_chars"] >= 0.5 * max(1, draft["spoken_chars"]):
                 draft = redo
                 entry["rewritten"] = True
+        if on_progress:
+            on_progress(s["n"], total, "director marking the acting")
+        try:  # the acting pass reads the whole scene and continues from the last scene's mood
+            marks = performance.direct(bible, draft, mood)
+            performance.apply(draft, marks)
+            mood = performance.end_mood(marks) or mood
+            entry["arc"] = draft.get("arc", [])
+        except Exception as e:
+            entry["acting"] = f"skipped ({type(e).__name__})"
         scenes.append(draft)
         log.append(entry)
         ending = "\n".join(e["text"] for e in draft["events"] if e["type"] == "line")[-400:]
