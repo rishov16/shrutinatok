@@ -39,6 +39,9 @@ in a character's mouth ("রামু দৌড়ে পালায়" is nar
 sound effects, or a short narrator line.
 - Never repeat a line or a sentence.
 - Family-friendly: no profanity or vulgar slang, even for rough characters.
+- Period-true words: no modern or English words in a story set in the past (no রেডি, ওকে, টেনশন); use what people of that time and place said.
+- Write for the voice, not the page: short sentences; commas and "…" where a speaker breathes or hesitates; questions end with "?" so the voice rises; put a [PAUSE] after a line that lands an emotional blow before the next line.
+- A call across a distance (calling someone from another room or the courtyard) is emotion shout or distant, never hushed.
 - Let listeners understand who is speaking: characters use each other's names naturally.
 - Give every line the emotion it is really played with; "neutral" should be rare.
 - Keep each line under 400 characters. Bengali script only (no English words unless the character \

@@ -134,8 +134,8 @@ ul.plan li{margin:4px 0}
         <g transform="translate(26,560)">
           <rect width="160" height="64" fill="none" stroke="var(--red)" stroke-width="1.5" stroke-dasharray="6 5"/>
           <text x="80" y="24" font-size="13" text-anchor="middle" font-weight="600" fill="var(--red)">Director's ears</text>
-          <text x="80" y="42" font-size="11" text-anchor="middle" fill="var(--muted)">Gemini hears voices</text>
-          <text x="80" y="56" font-size="11" text-anchor="middle" fill="var(--muted)">and scenes · built</text>
+          <text x="80" y="42" font-size="11" text-anchor="middle" fill="var(--muted)">Gemini: scene notes,</text>
+          <text x="80" y="56" font-size="11" text-anchor="middle" fill="var(--muted)">timing, mix, emotion</text>
         </g>
         <line x1="188" y1="592" x2="269" y2="592" stroke="var(--red)" stroke-width="1.5" stroke-dasharray="6 5" marker-end="url(#arr)"/>
       </svg>
@@ -171,8 +171,7 @@ ul.plan li{margin:4px 0}
     <h2 style="margin-top:36px">Planned next</h2>
     <ul class="plan">
       <li><span class="tag">Voice cloning:</span> narrate the drama in your own voice from a 10–15 second sample (Bengali supported).</li>
-      <li><span class="tag">Director's ears:</span> no model on Sarvam's API takes audio input, so Gemini listens: it hears all 40 voice samples and casts by ear, and it listens to rendered scenes to give line-by-line performance notes (robotic, flat, wrong emotion). Built; first run is next.</li>
-      <li><span class="tag">More natural voices:</span> audition about 16 storytelling personas from Bulbul v4 (narration, stories, documentary, character styles) in Bengali, and let Gemini judge which sound most human.</li>
+      <li><span class="tag">What listening taught us:</span> a native listener preferred Sarvam's three native Bengali personas (arnab, roopa, bimal) far above every v3 voice, even though Gemini rated many v3 voices nearly as high. So main roles always get the native voices, the narrator never shares a character's voice, and Prism (from Gemini's notes) only casts supporting roles. Gemini still listens to rendered scenes for timing, mix and emotion notes; its A/B test showed that shifting pitch for emotion made questions fall flat, so emotion now comes from pace, loudness and expressiveness.</li>
       <li><span class="tag">Hosting:</span> the Gradio web app (built: upload, pick 5, 10 or 15 minutes, read, edit behind a button, render) goes on Hugging Face Spaces for a public link.</li>
     </ul>
   </div>
@@ -205,7 +204,7 @@ ul.plan li{margin:4px 0}
   ];
   const r2 = [
     [26, "", "Your voice", ["10–15 s sample", "becomes the narrator", ""], {t: "Voice cloning · planned", sarvam: true}, {planned: true}],
-    [273, "5", "Director casts", ["hears every voice, reads", "the characters, casts", "with a reason each"], {t: "Gemini by ear · GLM backup"}],
+    [273, "5", "Cast voices", ["native Bengali voices for", "main roles; narrator always", "distinct; Prism: the rest"], {t: "Bulbul bn personas + Prism", sarvam: true}],
     [520, "6", "Voice lines", ["emotion → pace, pitch,", "loudness, temperature", ""], {t: "Bulbul v4 + v3", sarvam: true}],
     [767, "7", "Mix", ["music ducks under", "speech; fades, loops,", "stings, echo for ghosts"], {t: "ffmpeg + numpy"}],
     [1014, "", "drama.mp3", ["a chapter per scene", "loudness evened out", ""], {t: "ready to share"}, {input: true}],

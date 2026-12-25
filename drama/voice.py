@@ -34,23 +34,33 @@ V3 = {
 }
 
 # emotion -> (pace, pitch, loudness, temperature)
+# No pitch shifts: in a Gemini-judged A/B test (2026-12-25), shifting pitch for emotion made questions
+# fall flat and sound robotic (6/10); plain pitch, slightly slower pace and higher temperature scored 9/10.
 EMOTION = {
-    "neutral":  (1.00,  0.00, 1.0, 0.6),
-    "hushed":   (0.92, -0.04, 0.8, 0.6),
-    "whisper":  (0.88, -0.05, 0.6, 0.5),
-    "scared":   (1.12,  0.08, 0.95, 0.8),
-    "angry":    (1.08, -0.03, 1.4, 0.8),
-    "shout":    (1.05,  0.05, 1.8, 0.85),
-    "tender":   (0.90,  0.00, 0.85, 0.6),
-    "sad":      (0.85, -0.07, 0.85, 0.6),
-    "laughing": (1.10,  0.08, 1.1, 0.9),
-    "sly":      (0.95, -0.04, 0.9, 0.7),
-    "distant":  (1.00,  0.00, 0.75, 0.6),
-    "excited":  (1.15,  0.08, 1.2, 0.85),
-    "weary":    (0.85, -0.07, 0.85, 0.5),
+    "neutral":  (0.95, 0.0, 1.0, 0.7),
+    "hushed":   (0.90, 0.0, 0.8, 0.7),
+    "whisper":  (0.90, 0.0, 0.6, 0.65),
+    "scared":   (1.05, 0.0, 0.95, 0.85),
+    "angry":    (1.05, 0.0, 1.4, 0.85),
+    "shout":    (1.00, 0.0, 1.8, 0.85),
+    "tender":   (0.90, 0.0, 0.95, 0.75),
+    "sad":      (0.88, 0.0, 0.9, 0.75),
+    "laughing": (1.05, 0.0, 1.1, 0.9),
+    "sly":      (0.95, 0.0, 0.95, 0.8),
+    "distant":  (0.95, 0.0, 0.8, 0.7),
+    "excited":  (1.08, 0.0, 1.15, 0.9),
+    "weary":    (0.88, 0.0, 0.9, 0.7),
 }
-AGE = {"child": (1.05, 0.15), "young": (1.02, 0.04), "adult": (1.0, 0.0),
-       "middle_aged": (0.97, -0.04), "elderly": (0.9, -0.1)}  # (pace x, pitch +)
+# The first settings, kept only so clips already voiced with them stay cached (voice "style": "v1").
+EMOTION_V1 = {
+    "neutral": (1.00, 0.00, 1.0, 0.6), "hushed": (0.92, -0.04, 0.8, 0.6), "whisper": (0.88, -0.05, 0.6, 0.5),
+    "scared": (1.12, 0.08, 0.95, 0.8), "angry": (1.08, -0.03, 1.4, 0.8), "shout": (1.05, 0.05, 1.8, 0.85),
+    "tender": (0.90, 0.00, 0.85, 0.6), "sad": (0.85, -0.07, 0.85, 0.6), "laughing": (1.10, 0.08, 1.1, 0.9),
+    "sly": (0.95, -0.04, 0.9, 0.7), "distant": (1.00, 0.00, 0.75, 0.6), "excited": (1.15, 0.08, 1.2, 0.85),
+    "weary": (0.85, -0.07, 0.85, 0.5),
+}
+AGE = {"child": (1.03, 0.0), "young": (1.0, 0.0), "adult": (1.0, 0.0),
+       "middle_aged": (0.97, 0.0), "elderly": (0.92, 0.0)}  # (pace x, pitch +): age comes from the voice choice
 SUSPENSE_GENRES = {"ghost", "thriller", "detective", "tragedy"}
 
 
@@ -58,42 +68,49 @@ def voice(model: str, speaker: str, pace: float = 1.0, pitch: float = 0.0) -> di
     return {"model": model, "speaker": speaker, "pace": pace, "pitch": pitch}
 
 
+NATIVE = {"male_lead": "arnab_bn_conversation", "female_lead": "roopa_bn_conversational",
+          "deep": "bimal_bn_suspense"}
+
+
 def cast(bible: dict) -> dict:
-    """Return {speaker_id: voice}. Leads get the Bengali personas first, then Bulbul v3
-    voices by gender; age shifts pace and pitch; reused voices get a pitch offset."""
-    suspense = bible["genre"] in SUSPENSE_GENRES
-    first_person = bible.get("narrator", {}).get("perspective") == "first_person"
-    # quiet stories prefer the conversational persona; suspense stories the suspense one
-    free_v4 = sorted(BN_V4, key=lambda s: ("suspense" in s) != suspense)
+    """Main roles get the three native Bengali personas: on 2026-12-25 the user heard them as far
+    more expressive and more Bengali than any v3 voice. Male lead -> arnab, female lead -> roopa,
+    narrator -> bimal (deep, an older storyteller). The narrator never shares a character's voice,
+    even in first-person stories. Supporting roles take what's left, then v3 voices by gender."""
+    order = {"lead": 0, "supporting": 1, "minor": 2}
+    chars = sorted(bible["characters"], key=lambda c: order[c["importance"]])
+    free = list(BN_V4)
     result = {}
-    if not first_person:
-        narrator_v4 = "bimal_bn_suspense" if suspense else "arnab_bn_conversation"
-        result["narrator"] = voice("bulbul:v4-flash", narrator_v4)
-        free_v4.remove(narrator_v4)
+
+    def take(cid, spk):
+        free.remove(spk)
+        result[cid] = voice("bulbul:v4-flash", spk)
+
+    male = next((c for c in chars if c["gender"] == "male"), None)
+    female = next((c for c in chars if c["gender"] == "female"), None)
+    if male:
+        take(male["id"], NATIVE["male_lead"])
+    if female:
+        take(female["id"], NATIVE["female_lead"])
+    narrator = NATIVE["deep"] if NATIVE["deep"] in free else next((s for s in free if BN_V4[s] == "male"), None)
+    if narrator:
+        free.remove(narrator)
+        result["narrator"] = voice("bulbul:v4-flash", narrator)
     free_v3 = {"male": [s for s, g in V3.items() if g == "male"],
                "female": [s for s, g in V3.items() if g == "female"]}
-    used: dict[str, int] = {}
-    order = {"lead": 0, "supporting": 1, "minor": 2}
-    for c in sorted(bible["characters"], key=lambda c: order[c["importance"]]):
-        pace_x, pitch_add = AGE.get(c["age_group"], (1.0, 0.0))
-        pick = next((s for s in free_v4 if BN_V4[s] == c["gender"]), None)
+    for c in chars:
+        if c["id"] in result:
+            continue
+        pick = next((s for s in free if BN_V4[s] == c["gender"]), None)
         if pick:
-            free_v4.remove(pick)
-            v = voice("bulbul:v4-flash", pick)
+            take(c["id"], pick)
         else:
             pool = free_v3[c["gender"]]
-            name = pool.pop(0) if pool else list(V3)[len(used) % len(V3)]
-            v = voice("bulbul:v3", name)
-        n = used.get(v["speaker"], 0)
-        used[v["speaker"]] = n + 1
-        v["pace"] = round(pace_x, 2)
-        v["pitch"] = round(pitch_add + 0.06 * n, 2)
-        result[c["id"]] = v
-    if first_person:
-        # the story is told by one of its characters: the narrator is that character's voice
-        teller = next((c["id"] for c in sorted(bible["characters"], key=lambda c: order[c["importance"]])),
-                      None)
-        result["narrator"] = dict(result[teller]) if teller else voice("bulbul:v4-flash", "arnab_bn_conversation")
+            result[c["id"]] = voice("bulbul:v3", pool.pop(0) if pool else list(V3)[len(result) % len(V3)])
+    if "narrator" not in result:  # every native voice went to a character
+        result["narrator"] = voice("bulbul:v3", "anand")
+    for c in chars:
+        result[c["id"]]["pace"] = AGE.get(c["age_group"], (1.0, 0.0))[0]
     return result
 
 
@@ -110,7 +127,8 @@ def _split(text: str) -> list[str]:
 
 
 def _params(v: dict, emotion: str) -> dict:
-    pace, pitch, loud, temp = EMOTION.get(emotion, EMOTION["neutral"])
+    table = EMOTION_V1 if v.get("style") == "v1" else EMOTION
+    pace, pitch, loud, temp = table.get(emotion, table["neutral"])
     return {
         "model": v["model"], "speaker": v["speaker"], "language_code": LANG,
         "pace": round(min(2.0, max(0.5, pace * v.get("pace", 1.0))), 2),

@@ -47,7 +47,12 @@ def asset(category: str, name: str) -> np.ndarray | None:
         else:
             x = dsp.load(p)
             is_bed = category == "music" or name in LOOP_NAMES
-            _assets[key] = dsp.rms_normalize(x, -20) if is_bed else dsp.normalize(x, 0.9)
+            if is_bed:
+                _assets[key] = dsp.rms_normalize(x, -20)
+            else:  # one-shots: even out by average loudness (a bark and a match strike sit together)
+                y = dsp.rms_normalize(x, -22)
+                peak = float(np.max(np.abs(y))) or 1.0
+                _assets[key] = y * min(1.0, 0.95 / peak)
     return _assets[key]
 
 
@@ -74,6 +79,8 @@ def _voice_clip(paths: list[Path], speaker: str, emotion: str, bible_ids: list[s
         x = dsp.reverb(dsp.lowpass(x, 3800), 2.8 if ghostly else 2.2, 0.5 if ghostly else 0.4)
     elif emotion == "whisper":
         x = dsp.reverb(x, 1.0, 0.2)
+    elif emotion == "shout":  # a call across a courtyard: a little room around it
+        x = dsp.reverb(x, 1.2, 0.22)
     pan = 0.0 if speaker == "narrator" or speaker not in bible_ids else PANS[bible_ids.index(speaker) % len(PANS)]
     if pan:
         mono = x.mean(axis=1)

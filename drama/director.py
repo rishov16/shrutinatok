@@ -50,7 +50,8 @@ REVIEW_SYSTEM = """You are the director of a Bengali radio drama, reviewing a sc
 delivered, before it goes to the actors. Judge it as a demanding but practical director:
 1. Is it faithful to the scene's beats in the outline and to the story's characters?
 2. Is the Bengali natural spoken chalit Bengali that these characters would really say? Flag \
-stilted, translated-sounding or wrong words, and register slips (তুই/তুমি/আপনি inconsistencies).
+stilted, translated-sounding or wrong words, garbled idioms, modern or English words in a period \
+story, and register slips (তুই/তুমি/আপনি inconsistencies between the same two characters).
 3. Does any character speak actions or descriptions that belong to the narrator?
 4. Are emotions right for each line, and is the sound design (music, sounds, pauses) apt for the \
 mood, neither empty nor cluttered?
@@ -93,34 +94,33 @@ def cast_by_ear(bible: dict) -> dict:
 
 
 def cast(bible: dict) -> tuple[dict, dict]:
-    """Returns (voices, notes). notes = {"note": ..., "reasons": {role: reason}, "by": ...}.
-    Gemini casts by ear when GEMINI_API_KEY is set; otherwise GLM 5.3 casts from the catalogue
-    (including any listening notes); if both fail, rule-based casting."""
-    from . import gemini
+    """Main roles and the narrator get the native Bengali personas (the user's ear: much better
+    than any v3 voice; Gemini and Prism ratings didn't hear that). Remaining roles are cast by
+    Sarvam Prism from Gemini's listening notes, excluding voices already used."""
+    from . import prism_cast
+    voices = V.cast(bible)
+    who = {c["id"]: c for c in bible["characters"]}
+    reasons = {r: ("Narrator: native Bengali persona, a voice no character uses" if r == "narrator"
+                   else f"Native Bengali persona for a main {who[r]['gender']} role")
+               for r, v in voices.items() if v["model"] == "bulbul:v4-flash"}
+    rest = [r for r, v in voices.items() if v["model"] != "bulbul:v4-flash" and r != "narrator"]
     catalog = load_catalog()
-    if catalog and gemini.available():
+    by = "native Bengali personas for main roles"
+    if rest and catalog and all("listened" in v for v in catalog.values()):
         try:
-            return _apply(bible, catalog, cast_by_ear(bible), by=f"Gemini by ear ({gemini.model()})")
+            used = {v["speaker"] for r, v in voices.items() if r not in rest}
+            extra, notes = prism_cast.cast(bible, catalog, only=rest, exclude=used, include_narrator=False)
+            for r in rest:
+                if r in extra:
+                    voices[r] = {**extra[r], "pace": voices[r]["pace"]}
+                    reasons[r] = notes["reasons"].get(r, "")
+            by += "; Sarvam Prism for supporting roles"
         except Exception as e:
-            print(f"Gemini casting failed ({e}); falling back to GLM 5.3")
-    if not catalog:
-        return V.cast(bible), {"note": "No voice catalogue yet: rule-based casting.", "reasons": {}}
-    chars = [{k: c.get(k) for k in ("id", "name", "gender", "age_group", "importance", "personality", "voice")}
-             for c in bible["characters"]]
-    user = (f"STORY: {bible.get('title')} ({bible.get('genre')}, {bible.get('tone')})\n"
-            f"NARRATOR: {json.dumps(bible.get('narrator', {}), ensure_ascii=False)}\n"
-            f"CHARACTERS:\n{json.dumps(chars, ensure_ascii=False, indent=1)}\n\n"
-            f"SCENES (who appears together): "
-            f"{json.dumps([s.get('characters', []) for s in bible['scenes']], ensure_ascii=False)}\n\n"
-            f"VOICE CATALOGUE:\n{json.dumps(_catalog_for_prompt(catalog), ensure_ascii=False)}")
-    try:
-        text, _ = chat(DIRECTOR_MODEL, CAST_SYSTEM, user, thinking="light", temperature=0.3,
-                       note="director: casting", timeout=180)
-        data = _extract_json(text)
-    except Exception as e:
-        return V.cast(bible), {"note": f"Director unavailable ({type(e).__name__}): rule-based casting.",
-                               "reasons": {}}
-    return _apply(bible, catalog, data, by=f"{DIRECTOR_MODEL} from the voice catalogue")
+            print(f"Prism casting failed ({e}); keeping rule-based supporting voices")
+    for r in rest:
+        reasons.setdefault(r, "Supporting role: rule-based v3 voice")
+    return voices, {"note": "Main roles use Sarvam's native Bengali voices; the narrator never shares "
+                            "a character's voice.", "reasons": reasons, "by": by}
 
 
 def _apply(bible: dict, catalog: dict, data: dict, by: str) -> tuple[dict, dict]:

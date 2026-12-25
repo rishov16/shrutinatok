@@ -6,7 +6,6 @@ import json
 import os
 import urllib.error
 import urllib.request
-from functools import lru_cache
 from pathlib import Path
 
 from .client import _load_env
@@ -31,7 +30,7 @@ def available() -> bool:
         return False
 
 
-def _req(method: str, path: str, body: dict | None = None, timeout: int = 300) -> dict:
+def _req(method: str, path: str, body: dict | None = None, timeout: int = 600) -> dict:
     req = urllib.request.Request(f"{API}/{path}", method=method,
                                  headers={"Content-Type": "application/json", "x-goog-api-key": _key()},
                                  data=json.dumps(body).encode() if body is not None else None)
@@ -42,25 +41,45 @@ def _req(method: str, path: str, body: dict | None = None, timeout: int = 300) -
         raise RuntimeError(f"Gemini {e.code}: {e.read().decode()[:300]}") from None
 
 
-@lru_cache(maxsize=1)
-def model() -> str:
-    """GEMINI_MODEL from .env, else the newest 'pro' model that can generate content
-    (best listener), else the newest 'flash'."""
+_current: list[str] = []
+
+
+def candidates() -> list[str]:
+    """GEMINI_MODEL from .env first; then the newest plain gemini-X.Y-flash models, the omni
+    (audio-native) flash models, and the 'latest' aliases. Pro models are skipped: on the free
+    tier they usually have no quota."""
+    import re
     _load_env()
-    if os.environ.get("GEMINI_MODEL"):
-        return os.environ["GEMINI_MODEL"]
     names = [m["name"].split("/", 1)[1] for m in _req("GET", "models?pageSize=200").get("models", [])
              if "generateContent" in m.get("supportedGenerationMethods", [])]
-    bad = ("image", "tts", "embedding", "live", "lite", "audio", "exp", "preview", "learnlm", "gemma")
-    good = [n for n in names if n.startswith("gemini") and not any(b in n for b in bad)]
-    for tier in ("pro", "flash"):
-        tier_names = sorted((n for n in good if tier in n), reverse=True)
-        if tier_names:
-            return tier_names[0]
-    raise RuntimeError(f"No suitable Gemini model found among: {names[:20]}")
+    ver = lambda n: tuple(int(x) for x in re.findall(r"\d+", n))
+    plain = sorted((n for n in names if re.fullmatch(r"gemini-\d+(\.\d+)?-flash", n)), key=ver, reverse=True)
+    omni = sorted((n for n in names if re.fullmatch(r"gemini-omni-[\d.]+-flash", n)), key=ver, reverse=True)
+    order = ([os.environ["GEMINI_MODEL"]] if os.environ.get("GEMINI_MODEL") else []) + plain + omni + \
+        [n for n in ("gemini-flash-latest",) if n in names]
+    return list(dict.fromkeys(order))
+
+
+def model() -> str:
+    if not _current:
+        _current.append(candidates()[0])
+    return _current[0]
+
+
+def _listening_copy(path: Path) -> Path:
+    """Long or large files get a mono 64 kbps MP3 copy: enough to judge voices, much faster to send."""
+    import subprocess
+    if path.stat().st_size < 1_500_000:
+        return path
+    small = path.with_name(path.stem + ".listen.mp3")
+    if not small.exists() or small.stat().st_mtime < path.stat().st_mtime:
+        subprocess.run(["ffmpeg", "-loglevel", "error", "-y", "-i", str(path), "-ac", "1", "-ar", "32000",
+                        "-b:a", "64k", str(small)], check=True)
+    return small
 
 
 def _audio_part(path: Path) -> dict:
+    path = _listening_copy(path)
     mime = {".wav": "audio/wav", ".mp3": "audio/mp3", ".ogg": "audio/ogg", ".flac": "audio/flac"}[path.suffix.lower()]
     return {"inline_data": {"mime_type": mime, "data": base64.b64encode(path.read_bytes()).decode()}}
 
@@ -73,7 +92,18 @@ def ask(prompt: str, audio: list[tuple[str, Path]] = (), temperature: float = 0.
     parts.append({"text": prompt})
     body = {"contents": [{"role": "user", "parts": parts}],
             "generationConfig": {"temperature": temperature, "responseMimeType": "application/json"}}
-    r = _req("POST", f"models/{model()}:generateContent", body)
+    tried = []
+    for m in [model()] + [c for c in candidates() if c != model()]:
+        try:
+            r = _req("POST", f"models/{m}:generateContent", body)
+            _current[:] = [m]
+            break
+        except (RuntimeError, TimeoutError) as e:
+            tried.append(f"{m}: {str(e)[:80]}")
+            if not isinstance(e, TimeoutError) and not any(c in str(e) for c in ("429", "404", "500", "503")):
+                raise
+    else:
+        raise RuntimeError("No Gemini model had quota: " + " | ".join(tried))
     usage = r.get("usageMetadata", {})
     _log(usage)
     text = "".join(p.get("text", "") for p in r["candidates"][0]["content"]["parts"])

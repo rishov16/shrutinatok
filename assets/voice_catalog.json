@@ -8,7 +8,16 @@
   "pace_chars_per_sec": 14.2,
   "bengali_clarity": 1.0,
   "transcript": "আজ রাতে বড্ড ঝড় উঠেছে। দরজাটা ভালো করে বন্ধ করে দাও, কেউ যেন ভেতরে না আসে।",
-  "sarvam_notes": "Native Bengali persona, suspense style. One of only 3 Bengali v4 personas."
+  "sarvam_notes": "Native Bengali persona, suspense style. One of only 3 Bengali v4 personas.",
+  "listened": {
+   "gender": "male",
+   "age": "middle-aged",
+   "timbre": "deep, husky, tense, resonant",
+   "naturalness": 8,
+   "robotic": "minor pitch plateau on final clause",
+   "bengali": 9,
+   "best_for": "suspense narrator, detective, thriller protagonist"
+  }
  },
  "arnab_bn_conversation": {
   "model": "bulbul:v4-flash",
@@ -19,7 +28,16 @@
   "pace_chars_per_sec": 11.9,
   "bengali_clarity": 1.0,
   "transcript": "আজ রাতে বড্ড ঝড় উঠেছে, দরজাটা ভালো করে বন্ধ করে দাও, কেউ যেন ভেতরে না আসে।",
-  "sarvam_notes": "Native Bengali persona, conversational style."
+  "sarvam_notes": "Native Bengali persona, conversational style.",
+  "listened": {
+   "gender": "male",
+   "age": "adult",
+   "timbre": "bright, conversational, slightly raspy",
+   "naturalness": 8,
+   "robotic": "slight pitch jump on second clause",
+   "bengali": 9,
+   "best_for": "panicked neighbor, urgent dramatic dialogue, everyday conversational lead"
+  }
  },
  "roopa_bn_conversational": {
   "model": "bulbul:v4-flash",
@@ -30,7 +48,16 @@
   "pace_chars_per_sec": 13.0,
   "bengali_clarity": 1.0,
   "transcript": "আজ রাতে বড্ড ঝড় উঠেছে, দরজাটা ভালো করে বন্ধ করে দাও, কেউ যেন ভেতরে না আসে।",
-  "sarvam_notes": "Native Bengali persona, conversational style."
+  "sarvam_notes": "Native Bengali persona, conversational style.",
+  "listened": {
+   "gender": "female",
+   "age": "young adult",
+   "timbre": "warm, clear, concerned, feminine",
+   "naturalness": 9,
+   "robotic": "none",
+   "bengali": 9,
+   "best_for": "worried family member, female lead in peril, drama heroine"
+  }
  },
  "shubh": {
   "model": "bulbul:v3",
@@ -41,7 +68,16 @@
   "pace_chars_per_sec": 12.9,
   "bengali_clarity": 1.0,
   "transcript": "আজ রাতে বড্ড ঝড় উঠেছে। দরজাটা ভালো করে বন্ধ করে দাও। কেউ যেন ভেতরে না আসে।",
-  "sarvam_notes": "One of Sarvam's two top-rated v3 voices across languages, Bengali included. v4 styles: ads, customer care."
+  "sarvam_notes": "One of Sarvam's two top-rated v3 voices across languages, Bengali included. v4 styles: ads, customer care.",
+  "listened": {
+   "gender": "male",
+   "age": "adult",
+   "timbre": "calm, neutral, dry, clear",
+   "naturalness": 8,
+   "robotic": "slightly flat intonation across clauses",
+   "bengali": 8,
+   "best_for": "calm narrator, audiobooks, supporting male character"
+  }
  },
  "aditya": {
   "model": "bulbul:v3",
@@ -52,7 +88,16 @@
   "pace_chars_per_sec": 9.4,
   "bengali_clarity": 1.0,
   "transcript": "আজ রাতে বড্ড ঝড় উঠেছে, দরজাটা ভালো করে বন্ধ করে দাও, কেউ যেন ভেতরে না আসে।",
-  "sarvam_notes": "v4 styles: conversational, sales."
+  "sarvam_notes": "v4 styles: conversational, sales.",
+  "listened": {
+   "gender": "male",
+   "age": "middle-aged",
+   "timbre": "slow, heavy, measured, deep",
+   "naturalness": 6,
+   "robotic": "unnaturally deliberate pacing, stiff clause pauses",
+   "bengali": 7,
+   "best_for": "grave elder, ominous warning, supernatural villain"
+  }
  },
  "rahul": {
   "model": "bulbul:v3",
@@ -63,7 +108,16 @@
   "pace_chars_per_sec": 11.6,
   "bengali_clarity": 1.0,
   "transcript": "আজ রাতে বড্ড ঝড় উঠেছে। দরজাটা ভালো করে বন্ধ করে দাও, কেউ যেন ভেতরে না আসে।",
-  "sarvam_notes": ""
+  "sarvam_notes": "",
+  "listened": {
+   "gender": "male",
+   "age": "young adult",
+   "timbre": "clear, warm, expressive baritone",
+   "naturalness": 8,
+   "robotic": "minor vowel stretch on closing verb",
+   "bengali": 8,
+   "best_for": "romantic lead, protective brother, main protagonist"
+  }
  },
  "rohan": {
   "model": "bulbul:v3",
@@ -74,7 +128,16 @@
   "pace_chars_per_sec": 12.2,
   "bengali_clarity": 1.0,
   "transcript": "আজ রাতে বড্ড ঝড় উঠেছে, দরজাটা ভালো করে বন্ধ করে দাও, কেউ যেন ভেতরে না আসে।",
-  "sarvam_notes": "v4 style: recovery."
+  "sarvam_notes": "v4 style: recovery.",
+  "listened": {
+   "gender": "male",
+   "age": "young adult",
+   "timbre": "youthful, bright, slightly compressed",
+   "naturalness": 7,
+   "robotic": "mild metallic buzz, abrupt word cutoffs",
+   "bengali": 8,
+   "best_for": "panicked younger brother, sidekick, college student"
+  }
  },
  "amit": {
   "model": "bulbul:v3",
@@ -85,7 +148,16 @@
   "pace_chars_per_sec": 12.4,
   "bengali_clarity": 1.0,
   "transcript": "আজ রাতে বড্ড ঝড় উঠেছে। দরজাটা ভালো করে বন্ধ করে দাও, কেউ যেন ভেতরে না আসে।",
-  "sarvam_notes": ""
+  "sarvam_notes": "",
+  "listened": {
+   "gender": "male",
+   "age": "adult",
+   "timbre": "smooth, warm, muffled tenor",
+   "naturalness": 7,
+   "robotic": "mildly flat pitch contour near endings",
+   "bengali": 8,
+   "best_for": "calm husband, family doctor, steady narrator"
+  }
  },
  "dev": {
   "model": "bulbul:v3",
@@ -96,7 +168,16 @@
   "pace_chars_per_sec": 10.5,
   "bengali_clarity": 1.0,
   "transcript": "আজ রাতে বড্ড ঝড় উঠেছে। দরজাটা ভালো করে বন্ধ করে দাও। কেউ যেন ভেতরে না আসে।",
-  "sarvam_notes": "v4 styles: recovery, conversational."
+  "sarvam_notes": "v4 styles: recovery, conversational.",
+  "listened": {
+   "gender": "male",
+   "age": "adult",
+   "timbre": "breathy, textured, formal, cautious",
+   "naturalness": 7,
+   "robotic": "staccato phrase transitions",
+   "bengali": 8,
+   "best_for": "suspenseful bystander, cautious companion, supporting character"
+  }
  },
  "ratan": {
   "model": "bulbul:v3",
@@ -107,7 +188,16 @@
   "pace_chars_per_sec": 13.3,
   "bengali_clarity": 1.0,
   "transcript": "আজ রাতে বড্ড ঝড় উঠেছে। দরজাটা ভালো করে বন্ধ করে দাও, কেউ যেন ভেতরে না আসে।",
-  "sarvam_notes": "v4 styles: late-night, documentary, expressive customer care."
+  "sarvam_notes": "v4 styles: late-night, documentary, expressive customer care.",
+  "listened": {
+   "gender": "male",
+   "age": "middle-aged",
+   "timbre": "mellow, seasoned, mature baritone",
+   "naturalness": 8,
+   "robotic": "slight synthetic smoothing on clause boundary",
+   "bengali": 9,
+   "best_for": "father figure, experienced investigator, wise mentor"
+  }
  },
  "varun": {
   "model": "bulbul:v3",
@@ -118,7 +208,16 @@
   "pace_chars_per_sec": 11.3,
   "bengali_clarity": 1.0,
   "transcript": "আজ রাতে বড্ড ঝড় উঠেছে, দরজাটা ভালো করে বন্ধ করে দাও, কেউ যেন ভেতরে না আসে।",
-  "sarvam_notes": "Deep, dramatic character voice for suspense or villains. Not a neutral voice."
+  "sarvam_notes": "Deep, dramatic character voice for suspense or villains. Not a neutral voice.",
+  "listened": {
+   "gender": "male",
+   "age": "elderly",
+   "timbre": "gruff, low, gravelly, menacing",
+   "naturalness": 7,
+   "robotic": "forced gravel texture, slightly mechanical cadence",
+   "bengali": 8,
+   "best_for": "horror antagonist, eerie old caretaker, dark fantasy villain"
+  }
  },
  "manan": {
   "model": "bulbul:v3",
@@ -129,7 +228,16 @@
   "pace_chars_per_sec": 13.5,
   "bengali_clarity": 1.0,
   "transcript": "আজ রাতে বড্ড ঝড় উঠেছে। দরজাটা ভালো করে বন্ধ করে দাও, কেউ যেন ভেতরে না আসে।",
-  "sarvam_notes": ""
+  "sarvam_notes": "",
+  "listened": {
+   "gender": "male",
+   "age": "adult",
+   "timbre": "gentle, steady, clean tenor",
+   "naturalness": 8,
+   "robotic": "minor pitch stiffness on middle clause",
+   "bengali": 8,
+   "best_for": "dependable friend, thoughtful narrator, modern drama lead"
+  }
  },
  "sumit": {
   "model": "bulbul:v3",
@@ -140,7 +248,16 @@
   "pace_chars_per_sec": 14.0,
   "bengali_clarity": 1.0,
   "transcript": "আজ রাতে বড্ড ঝড় উঠেছে। দরজাটা ভালো করে বন্ধ করে দাও, কেউ যেন ভেতরে না আসে।",
-  "sarvam_notes": ""
+  "sarvam_notes": "",
+  "listened": {
+   "gender": "male",
+   "age": "adult",
+   "timbre": "direct, brisk, slightly pinched",
+   "naturalness": 7,
+   "robotic": "compressed dynamics, hasty syllable timing",
+   "bengali": 8,
+   "best_for": "urgent messenger, panicked shopkeeper, minor action roles"
+  }
  },
  "kabir": {
   "model": "bulbul:v3",
@@ -151,7 +268,16 @@
   "pace_chars_per_sec": 10.5,
   "bengali_clarity": 1.0,
   "transcript": "আজ রাতে বড্ড ঝড় উঠেছে। দরজাটা ভালো করে বন্ধ করে দাও। কেউ যেন ভেতরে না আসে।",
-  "sarvam_notes": ""
+  "sarvam_notes": "",
+  "listened": {
+   "gender": "male",
+   "age": "adult",
+   "timbre": "resonant, theatrical, deliberate, deep",
+   "naturalness": 7,
+   "robotic": "spaced word transitions, mild metallic edge",
+   "bengali": 8,
+   "best_for": "period drama general, authoritative figure, stage-style antagonist"
+  }
  },
  "aayan": {
   "model": "bulbul:v3",
@@ -162,7 +288,16 @@
   "pace_chars_per_sec": 10.7,
   "bengali_clarity": 1.0,
   "transcript": "আজ রাতে বড্ড ঝড় উঠেছে। দরজাটা ভালো করে বন্ধ করে দাও। কেউ যেন ভেতরে না আসে।",
-  "sarvam_notes": ""
+  "sarvam_notes": "",
+  "listened": {
+   "gender": "male",
+   "age": "young adult",
+   "timbre": "soft, earnest, breathy, youthful",
+   "naturalness": 8,
+   "robotic": "mechanical intonation drop on final words",
+   "bengali": 8,
+   "best_for": "vulnerable protagonist, college student, younger son"
+  }
  },
  "ashutosh": {
   "model": "bulbul:v3",
@@ -173,7 +308,16 @@
   "pace_chars_per_sec": 14.0,
   "bengali_clarity": 1.0,
   "transcript": "আজ রাতে বড্ড ঝড় উঠেছে, দরজাটা ভালো করে বন্ধ করে দাও, কেউ যেন ভেতরে না আসে।",
-  "sarvam_notes": ""
+  "sarvam_notes": "",
+  "listened": {
+   "gender": "male",
+   "age": "adult",
+   "timbre": "thin, nasal, muffled, flat",
+   "naturalness": 6,
+   "robotic": "metallic buzz, rigid pitch contour",
+   "bengali": 7,
+   "best_for": "radio operator, telephone voice, background civilian"
+  }
  },
  "advait": {
   "model": "bulbul:v3",
@@ -184,7 +328,16 @@
   "pace_chars_per_sec": 13.5,
   "bengali_clarity": 0.98,
   "transcript": "আজ রাতে বড্ড ঝড় উঠেছে, দরজাটা ভালো করে বন্ধ করে দাও, কেউ যেন ভিতরে না আসে।",
-  "sarvam_notes": "v4 style: character voice."
+  "sarvam_notes": "v4 style: character voice.",
+  "listened": {
+   "gender": "male",
+   "age": "adult",
+   "timbre": "low, hollow, muffled, dark",
+   "naturalness": 6,
+   "robotic": "metallic resonance, monotone pitch glide",
+   "bengali": 7,
+   "best_for": "ghost, disembodied voice, intercom broadcast"
+  }
  },
  "anand": {
   "model": "bulbul:v3",
@@ -195,7 +348,16 @@
   "pace_chars_per_sec": 12.2,
   "bengali_clarity": 1.0,
   "transcript": "আজ রাতে বড্ড ঝড় উঠেছে। দরজাটা ভালো করে বন্ধ করে দাও। কেউ যেন ভেতরে না আসে।",
-  "sarvam_notes": "v4 styles: news, documentary."
+  "sarvam_notes": "v4 styles: news, documentary.",
+  "listened": {
+   "gender": "male",
+   "age": "middle-aged",
+   "timbre": "mature, balanced, warm, steady",
+   "naturalness": 8,
+   "robotic": "slight digital artifact on first sentence end",
+   "bengali": 8,
+   "best_for": "family patriarch, drama narrator, seasoned physician"
+  }
  },
  "tarun": {
   "model": "bulbul:v3",
@@ -206,7 +368,16 @@
   "pace_chars_per_sec": 10.6,
   "bengali_clarity": 1.0,
   "transcript": "আজ রাতে বড্ড ঝড় উঠেছে। দরজাটা ভালো করে বন্ধ করে দাও। কেউ যেন ভেতরে না আসে।",
-  "sarvam_notes": "v4 styles: conversational, sales, narration."
+  "sarvam_notes": "v4 styles: conversational, sales, narration.",
+  "listened": {
+   "gender": "male",
+   "age": "adult",
+   "timbre": "crisp, alert, focused, dramatic",
+   "naturalness": 7,
+   "robotic": "abrupt clause boundaries",
+   "bengali": 8,
+   "best_for": "police officer, action lead, suspense drama narrator"
+  }
  },
  "sunny": {
   "model": "bulbul:v3",
@@ -217,7 +388,16 @@
   "pace_chars_per_sec": 8.6,
   "bengali_clarity": 1.0,
   "transcript": "আজ রাতে বড্ড ঝড় উঠেছে। দরজাটা ভালো করে বন্ধ করে দাও, কেউ যেন ভেতরে না আসে।",
-  "sarvam_notes": "v4 styles: social, ads, reels."
+  "sarvam_notes": "v4 styles: social, ads, reels.",
+  "listened": {
+   "gender": "male",
+   "age": "adult",
+   "timbre": "dry, deliberate, plain, neutral",
+   "naturalness": 6,
+   "robotic": "unnatural gaps between words, rigid rhythm",
+   "bengali": 7,
+   "best_for": "unemotional bystander, secondary instructional voice"
+  }
  },
  "mani": {
   "model": "bulbul:v3",
@@ -228,7 +408,16 @@
   "pace_chars_per_sec": 8.5,
   "bengali_clarity": 1.0,
   "transcript": "আজ রাতে বড্ড ঝড় উঠেছে। দরজাটা ভালো করে বন্ধ করে দাও। কেউ যেন ভেতরে না আসে।",
-  "sarvam_notes": "v4 styles: conversational, devotional."
+  "sarvam_notes": "v4 styles: conversational, devotional.",
+  "listened": {
+   "gender": "male",
+   "age": "middle-aged",
+   "timbre": "heavy, slow, solemn baritone",
+   "naturalness": 6,
+   "robotic": "excessively spaced words, unnatural meter",
+   "bengali": 7,
+   "best_for": "village elder delivering prophecy, grave messenger"
+  }
  },
  "gokul": {
   "model": "bulbul:v3",
@@ -239,7 +428,16 @@
   "pace_chars_per_sec": 12.4,
   "bengali_clarity": 1.0,
   "transcript": "আজ রাতে বড্ড ঝড় উঠেছে। দরজাটা ভালো করে বন্ধ করে দাও, কেউ যেন ভেতরে না আসে।",
-  "sarvam_notes": "v4 style: narration."
+  "sarvam_notes": "v4 style: narration.",
+  "listened": {
+   "gender": "male",
+   "age": "adult",
+   "timbre": "smooth, muted, gentle baritone",
+   "naturalness": 8,
+   "robotic": "mild flat intonation in middle section",
+   "bengali": 8,
+   "best_for": "soft-spoken husband, supportive friend, calm guide"
+  }
  },
  "vijay": {
   "model": "bulbul:v3",
@@ -250,7 +448,16 @@
   "pace_chars_per_sec": 11.1,
   "bengali_clarity": 0.98,
   "transcript": "আজ রাতে বড্ড ঝড় উঠেছে। দরজাটা ভালো করে বন্ধ করে দাও। কেউ যেন ভিতরে না আসে।",
-  "sarvam_notes": "v4 style: narration."
+  "sarvam_notes": "v4 style: narration.",
+  "listened": {
+   "gender": "male",
+   "age": "adult",
+   "timbre": "clear, straightforward, slightly formal",
+   "naturalness": 8,
+   "robotic": "slightly mechanical syllable cadence",
+   "bengali": 8,
+   "best_for": "news anchor, investigator, corporate character"
+  }
  },
  "mohit": {
   "model": "bulbul:v3",
@@ -261,7 +468,16 @@
   "pace_chars_per_sec": 12.6,
   "bengali_clarity": 1.0,
   "transcript": "আজ রাতে বড্ড ঝড় উঠেছে। দরজাটা ভালো করে বন্ধ করে দাও, কেউ যেন ভেতরে না আসে।",
-  "sarvam_notes": ""
+  "sarvam_notes": "",
+  "listened": {
+   "gender": "male",
+   "age": "young adult",
+   "timbre": "bright, conversational, light baritone",
+   "naturalness": 8,
+   "robotic": "subtle synthetic grain on high frequencies",
+   "bengali": 8,
+   "best_for": "urban hero, modern young professional, friendly neighbor"
+  }
  },
  "rehan": {
   "model": "bulbul:v3",
@@ -272,7 +488,16 @@
   "pace_chars_per_sec": 12.0,
   "bengali_clarity": 1.0,
   "transcript": "আজ রাতে বড্ড ঝড় উঠেছে। দরজাটা ভালো করে বন্ধ করে দাও, কেউ যেন ভেতরে না আসে।",
-  "sarvam_notes": "Sarvam's recommended male v3 voice for Bengali. v4 style: social."
+  "sarvam_notes": "Sarvam's recommended male v3 voice for Bengali. v4 style: social.",
+  "listened": {
+   "gender": "male",
+   "age": "adult",
+   "timbre": "husky, urgent, warm, tense",
+   "naturalness": 8,
+   "robotic": "minor synthetic pitch artifact at tail end",
+   "bengali": 8,
+   "best_for": "anxious companion, suspense drama, thriller co-lead"
+  }
  },
  "soham": {
   "model": "bulbul:v3",
@@ -283,7 +508,16 @@
   "pace_chars_per_sec": 12.7,
   "bengali_clarity": 1.0,
   "transcript": "আজ রাতে বড্ড ঝড় উঠেছে। দরজাটা ভালো করে বন্ধ করে দাও। কেউ যেন ভেতরে না আসে।",
-  "sarvam_notes": "v4 style: narration."
+  "sarvam_notes": "v4 style: narration.",
+  "listened": {
+   "gender": "male",
+   "age": "adult",
+   "timbre": "rich, warm, rounded, protective",
+   "naturalness": 8,
+   "robotic": "slight flattening on final cadence",
+   "bengali": 9,
+   "best_for": "protective elder brother, drama protagonist, lead storyteller"
+  }
  },
  "ishita": {
   "model": "bulbul:v3",
@@ -294,7 +528,16 @@
   "pace_chars_per_sec": 12.4,
   "bengali_clarity": 1.0,
   "transcript": "আজ রাতে বড্ড ঝড় উঠেছে। দরজাটা ভালো করে বন্ধ করে দাও, কেউ যেন ভেতরে না আসে।",
-  "sarvam_notes": "One of Sarvam's two top-rated v3 voices across languages, Bengali included. v4 styles: customer care, edtech."
+  "sarvam_notes": "One of Sarvam's two top-rated v3 voices across languages, Bengali included. v4 styles: customer care, edtech.",
+  "listened": {
+   "gender": "female",
+   "age": "young adult",
+   "timbre": "crisp, alert, youthful, expressive",
+   "naturalness": 8,
+   "robotic": "slight pitch leap on second clause",
+   "bengali": 8,
+   "best_for": "investigative journalist, courageous sister, modern heroine"
+  }
  },
  "ritu": {
   "model": "bulbul:v3",
@@ -305,7 +548,16 @@
   "pace_chars_per_sec": 12.9,
   "bengali_clarity": 1.0,
   "transcript": "আজ রাতে বড্ড ঝড় উঠেছে। দরজাটা ভালো করে বন্ধ করে দাও, কেউ যেন ভেতরে না আসে।",
-  "sarvam_notes": "v4 styles: customer care, sales, warm."
+  "sarvam_notes": "v4 styles: customer care, sales, warm.",
+  "listened": {
+   "gender": "female",
+   "age": "young adult",
+   "timbre": "soft, delicate, cautious, emotive",
+   "naturalness": 8,
+   "robotic": "very faint synthetic grain",
+   "bengali": 9,
+   "best_for": "frightened survivor, psychological thriller heroine, caring daughter"
+  }
  },
  "priya": {
   "model": "bulbul:v3",
@@ -316,7 +568,16 @@
   "pace_chars_per_sec": 11.3,
   "bengali_clarity": 1.0,
   "transcript": "আজ রাতে বড্ড ঝড় উঠেছে। দরজাটা ভালো করে বন্ধ করে দাও, কেউ যেন ভেতরে না আসে।",
-  "sarvam_notes": "v4 style: recovery."
+  "sarvam_notes": "v4 style: recovery.",
+  "listened": {
+   "gender": "female",
+   "age": "young adult",
+   "timbre": "light, clear, slightly breathy",
+   "naturalness": 8,
+   "robotic": "minor synthetic smoothing on opening clause",
+   "bengali": 8,
+   "best_for": "audio fiction heroine, nervous student, romantic lead"
+  }
  },
  "neha": {
   "model": "bulbul:v3",
@@ -327,7 +588,16 @@
   "pace_chars_per_sec": 8.1,
   "bengali_clarity": 1.0,
   "transcript": "আজ রাতে বড্ড ঝড় উঠেছে। দরজাটা ভালো করে বন্ধ করে দাও। কেউ যেন ভেতরে না আসে।",
-  "sarvam_notes": "v4 styles: customer care, late-night, narration."
+  "sarvam_notes": "v4 styles: customer care, late-night, narration.",
+  "listened": {
+   "gender": "female",
+   "age": "elderly",
+   "timbre": "slow, low, eerie, theatrical",
+   "naturalness": 7,
+   "robotic": "drawn-out unnatural rhythm, stiff cadence",
+   "bengali": 8,
+   "best_for": "spooky grandmother, folk horror witch, haunting narrator"
+  }
  },
  "pooja": {
   "model": "bulbul:v3",
@@ -338,7 +608,16 @@
   "pace_chars_per_sec": 10.2,
   "bengali_clarity": 1.0,
   "transcript": "আজ রাতে বড্ড ঝড় উঠেছে। দরজাটা ভালো করে বন্ধ করে দাও, কেউ যেন ভেতরে না আসে।",
-  "sarvam_notes": "v4 style: conversational."
+  "sarvam_notes": "v4 style: conversational.",
+  "listened": {
+   "gender": "female",
+   "age": "adult",
+   "timbre": "bright, clear, theatrical, anxious",
+   "naturalness": 8,
+   "robotic": "minor digital flutter on peak volumes",
+   "bengali": 9,
+   "best_for": "concerned mother, emotional housewife, family melodrama lead"
+  }
  },
  "simran": {
   "model": "bulbul:v3",
@@ -349,7 +628,16 @@
   "pace_chars_per_sec": 11.0,
   "bengali_clarity": 1.0,
   "transcript": "আজ রাতে বড্ড ঝড় উঠেছে। দরজাটা ভালো করে বন্ধ করে দাও, কেউ যেন ভেতরে না আসে।",
-  "sarvam_notes": "v4 styles: customer care, sales."
+  "sarvam_notes": "v4 styles: customer care, sales.",
+  "listened": {
+   "gender": "female",
+   "age": "young adult",
+   "timbre": "soft, hushed, sweet, intimate",
+   "naturalness": 8,
+   "robotic": "subtle synthetic breathiness",
+   "bengali": 8,
+   "best_for": "bedtime story teller, whispery suspense, introverted character"
+  }
  },
  "kavya": {
   "model": "bulbul:v3",
@@ -360,7 +648,16 @@
   "pace_chars_per_sec": 12.7,
   "bengali_clarity": 1.0,
   "transcript": "আজ রাতে বড্ড ঝড় উঠেছে। দরজাটা ভালো করে বন্ধ করে দাও, কেউ যেন ভেতরে না আসে।",
-  "sarvam_notes": ""
+  "sarvam_notes": "",
+  "listened": {
+   "gender": "female",
+   "age": "teen",
+   "timbre": "youthful, bright, slightly chirpy",
+   "naturalness": 7,
+   "robotic": "minor clipping/glitch in middle phrase",
+   "bengali": 8,
+   "best_for": "younger sister, school student, animated characters"
+  }
  },
  "shreya": {
   "model": "bulbul:v3",
@@ -371,7 +668,16 @@
   "pace_chars_per_sec": 11.3,
   "bengali_clarity": 1.0,
   "transcript": "আজ রাতে বড্ড ঝড় উঠেছে। দরজাটা ভালো করে বন্ধ করে দাও। কেউ যেন ভেতরে না আসে।",
-  "sarvam_notes": "v4 styles: conversational, news."
+  "sarvam_notes": "v4 styles: conversational, news.",
+  "listened": {
+   "gender": "female",
+   "age": "adult",
+   "timbre": "expressive, warm, theatrical, emotional",
+   "naturalness": 9,
+   "robotic": "none",
+   "bengali": 9,
+   "best_for": "lead actress, dramatic storyteller, high-stakes suspense scenes"
+  }
  },
  "roopa": {
   "model": "bulbul:v3",
@@ -382,7 +688,16 @@
   "pace_chars_per_sec": 12.2,
   "bengali_clarity": 0.95,
   "transcript": "আজ রাতে বড্ড ঝড় উঠেছে। দরজাটা ভালোভাবে বন্ধ করে দাও, কেউ যেন ভেতরে না আসে।",
-  "sarvam_notes": "Sarvam's recommended female v3 voice for Bengali. v4 style: narration."
+  "sarvam_notes": "Sarvam's recommended female v3 voice for Bengali. v4 style: narration.",
+  "listened": {
+   "gender": "female",
+   "age": "adult",
+   "timbre": "grounded, mature, warm, measured",
+   "naturalness": 8,
+   "robotic": "slight pitch stiffness on ending phrase",
+   "bengali": 8,
+   "best_for": "responsible elder sister, sensible homemaker, radio play narrator"
+  }
  },
  "tanya": {
   "model": "bulbul:v3",
@@ -393,7 +708,16 @@
   "pace_chars_per_sec": 11.0,
   "bengali_clarity": 1.0,
   "transcript": "আজ রাতে বড্ড ঝড় উঠেছে। দরজাটা ভালো করে বন্ধ করে দাও। কেউ যেন ভেতরে না আসে।",
-  "sarvam_notes": "v4 style: narration."
+  "sarvam_notes": "v4 style: narration.",
+  "listened": {
+   "gender": "female",
+   "age": "young adult",
+   "timbre": "bright, dramatic, crisp, tense",
+   "naturalness": 8,
+   "robotic": "slight robotic lilt at phrase transitions",
+   "bengali": 8,
+   "best_for": "thriller co-lead, young urban professional, panicked resident"
+  }
  },
  "shruti": {
   "model": "bulbul:v3",
@@ -404,7 +728,16 @@
   "pace_chars_per_sec": 11.9,
   "bengali_clarity": 1.0,
   "transcript": "আজ রাতে বড্ড ঝড় উঠেছে। দরজাটা ভালো করে বন্ধ করে দাও। কেউ যেন ভেতরে না আসে।",
-  "sarvam_notes": "v4 style: edtech."
+  "sarvam_notes": "v4 style: edtech.",
+  "listened": {
+   "gender": "female",
+   "age": "young adult",
+   "timbre": "light, thin, clear, nervous",
+   "naturalness": 7,
+   "robotic": "subtle metallic sheen on sibilants",
+   "bengali": 8,
+   "best_for": "terrified witness, anxious daughter, horror victim"
+  }
  },
  "suhani": {
   "model": "bulbul:v3",
@@ -415,7 +748,16 @@
   "pace_chars_per_sec": 11.1,
   "bengali_clarity": 0.98,
   "transcript": "আজ রাতে বড্ড ঝড় উঠেছে। দরজাটা ভালো করে বন্ধ করে দাও। কেউ যেন ভিতরে না আসে।",
-  "sarvam_notes": "Sarvam's recommended female v3 voice for Bengali. v4 style: social."
+  "sarvam_notes": "Sarvam's recommended female v3 voice for Bengali. v4 style: social.",
+  "listened": {
+   "gender": "female",
+   "age": "young adult",
+   "timbre": "gentle, melodious, soft-spoken, calm",
+   "naturalness": 8,
+   "robotic": "minimal, slight digital fade on endings",
+   "bengali": 8,
+   "best_for": "calm narrator, comforting sister, period romance lead"
+  }
  },
  "kavitha": {
   "model": "bulbul:v3",
@@ -426,7 +768,16 @@
   "pace_chars_per_sec": 10.2,
   "bengali_clarity": 1.0,
   "transcript": "আজ রাতে বড্ড ঝড় উঠেছে। দরজাটা ভালো করে বন্ধ করে দাও, কেউ যেন ভেতরে না আসে।",
-  "sarvam_notes": "v4 styles: narration, conversation."
+  "sarvam_notes": "v4 styles: narration, conversation.",
+  "listened": {
+   "gender": "female",
+   "age": "adult",
+   "timbre": "hollow, slow, deliberate, uninflected",
+   "naturalness": 5,
+   "robotic": "halting cadence, odd vowel stretching, metallic buzz",
+   "bengali": 6,
+   "best_for": "automated AI announcement, non-native Bengali speaker role"
+  }
  },
  "rupali": {
   "model": "bulbul:v3",
@@ -437,6 +788,15 @@
   "pace_chars_per_sec": 10.5,
   "bengali_clarity": 1.0,
   "transcript": "আজ রাতে বড্ড ঝড় উঠেছে, দরজাটা ভালো করে বন্ধ করে দাও, কেউ যেন ভেতরে না আসে।",
-  "sarvam_notes": ""
+  "sarvam_notes": "",
+  "listened": {
+   "gender": "female",
+   "age": "adult",
+   "timbre": "clear, domestic, articulate, warm",
+   "naturalness": 8,
+   "robotic": "slight digital flattening on second sentence",
+   "bengali": 9,
+   "best_for": "concerned mother, domestic drama heroine, warm narrator"
+  }
  }
 }
