@@ -281,6 +281,10 @@ def do_render(sess, progress=gr.Progress()):
     bible, scenes, voices = load(sess, "bible"), load(sess, "scenes"), load(sess, "cast")
     s = credits.summary()
     out = sdir(sess) / "drama.mp3"
+    if sess.startswith("example-") and not out.exists():
+        # the demo never voices anything: it only plays a finished drama when one is included
+        raise gr.Error("The full Postmaster drama is being remade with the current pipeline. "
+                       "Listen to the example excerpt and video in examples/postmaster/ meanwhile.")
     if sess.startswith("example-") and out.exists() and not any(
             uncached_chars(e["text"], voices.get(e["speaker"], voices["narrator"]), e["emotion"])
             for sc in scenes for e in sc["events"] if e["type"] == "line"):

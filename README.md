@@ -23,7 +23,7 @@ Built on Sarvam AI for the Sarvam Year-End Hackathon, December 2026.
 | Video | [YouTube](https://youtu.be/Doop3sNMs64) · [MP4 in this repository](examples/postmaster/scene1_video.mp4) |
 | Audio, latest pipeline | [scene1_excerpt.mp3](examples/postmaster/scene1_excerpt.mp3): script checked against Tagore, director's acting marks, native Bengali voices, Remotion mix |
 | Script with acting marks | [scene1_excerpt_script.txt](examples/postmaster/scene1_excerpt_script.txt) |
-| Full story, first version | [drama.mp3](examples/postmaster/drama.mp3): all five scenes (9:49), edited in Remotion; the script and voices come from the early pipeline, before the acting pass and the fidelity check |
+| Full story | All five scenes are being remade with the current pipeline, scene by scene. |
 
 ## How it works
 
@@ -104,7 +104,7 @@ echo "SARVAM_API_KEY=..." > .env              # optional: GEMINI_API_KEY, FREESO
 .venv/bin/python app.py                       # web app on http://127.0.0.1:7860
 ```
 
-In the web app, upload a story, choose a chapter and a length, and press **Write the drama**. **Try the demo** opens *Postmaster* without spending credits.
+In the web app, upload a story, choose a chapter and a length, and press **Write the drama**. **Try the demo** opens the *Postmaster* script and story bible without spending credits.
 
 From the command line, for a story saved as `out/mystory/story.txt`:
 
