@@ -1,0 +1,294 @@
+"""Step 3: write each scene as a dramatized cue sheet (dialogue + directions).
+
+Scenes are written in a compact screenplay format that is easy for the model to
+write and for people to edit in the review step:
+
+    [MUSIC start eerie full 2000]
+    [SFX loop rain low]
+    NARRATOR (hushed): সেই রাতে...
+    RAMU (scared): কে? কে ওখানে?
+    [SFX once anklet_bells mid]
+    [PAUSE 1500]
+    [MUSIC sting suspense_hit]
+    [MUSIC fade_out 4000]
+
+parse() turns it into events for the mixer; to_text() turns events back into it.
+"""
+import json
+import re
+
+from . import directions as d
+from .llm import ask_text
+
+MAX_ONE_SHOT_USES = 2  # per sound, per scene
+# Scene writer, chosen in a bake-off on a real Tagore story (tools/bakeoff.py, 2026-12-25):
+# GLM 5.3 wrote the most natural, faithful Bengali and the most tasteful directions.
+WRITER_MODEL = "glm5.3"
+FALLBACK_WRITER = "deepseekv4.1-flash-1017-interactive"
+
+SYSTEM = f"""You are the head writer and director of a celebrated Bengali radio-drama show. \
+You write one scene at a time as a SCRIPT WITH SOUND DIRECTIONS that the sound engineer performs exactly.
+
+WRITING
+- Dramatize, do not read the book aloud. Characters speak natural, colloquial spoken Bengali \
+(চলিত ভাষা), true to their age, class, period and personality. Convert সাধু ভাষা to চলিত.
+- Narration is short, vivid and atmospheric, and only where the listener needs it: setting the scene, \
+time jumps, inner feelings that cannot be spoken. Most of the scene should be dialogue.
+- Characters only say words a person would actually say out loud. NEVER put actions or descriptions \
+in a character's mouth ("রামু দৌড়ে পালায়" is narration, not dialogue). Show actions through \
+sound effects, or a short narrator line.
+- Never repeat a line or a sentence.
+- Family-friendly: no profanity or vulgar slang, even for rough characters.
+- Let listeners understand who is speaking: characters use each other's names naturally.
+- Give every line the emotion it is really played with; "neutral" should be rare.
+- Keep each line under 400 characters. Bengali script only (no English words unless the character \
+would really say them). Write numbers as Bengali words.
+- Hit every beat in the outline, in order, and end the scene on a hook.
+
+FORMAT (one item per line, nothing else: no headings, no markdown, no explanations)
+  SPEAKER (emotion): Bengali text          SPEAKER is NARRATOR or a character id in capitals
+  [MUSIC start <track> <level> <fade_ms>]
+  [MUSIC crossfade <track> <level> <fade_ms>]
+  [MUSIC swell <level> <ms>]               music-only moment between lines
+  [MUSIC sting <sting>]                    short hit on a reveal or shock
+  [MUSIC fade_out <ms>]   [MUSIC stop]     stop = sudden dead silence before a shock
+  [SFX loop <ambience> <level>]            keeps running under the scene
+  [SFX once <sound> <level>]               a single sound, exactly where it happens
+  [SFX stop <ambience> <fade_ms>]
+  [PAUSE <ms>]                             silence or music alone, 300-4000
+Levels: bed (under voices), low, mid, full.
+
+DIRECTING
+- Open the scene by establishing it in sound (music and/or ambience) BEFORE the first line.
+- Music is automatically lowered under every spoken line.
+- The sound design tells the story too: one-shot SFX whenever the action makes a sound (footsteps, \
+a knock, anklet bells, thunder), only at moments that matter (roughly one per 3-4 lines, never the \
+same sound twice in a row); the music changing at the turning point; 1-2 stings on reveals or \
+shocks; pauses to build suspense; at the end, the music fading out and loops stopping.
+- intro_theme is only for the very start of the first scene. comic_hit is only for comedy.
+- Match the music to the story's genre and the scene's mood; never chase music in a quiet, sad scene.
+
+EXAMPLE (a different story; copy the format and the density of directions, not the words):
+[MUSIC start pastoral full 2000]
+[SFX loop village_morning low]
+NARRATOR (tender): পোস্টমাস্টারের প্রথম কাজ উলাপুর গ্রামে। কলকাতার ছেলে, এই অজ পাড়াগাঁয়ে এসে যেন জলের মাছ ডাঙায় উঠেছে।
+[MUSIC crossfade melancholy bed 3000]
+POSTMASTER (weary): রতন! ও রতন!
+[SFX once footsteps_gravel mid]
+RATAN (excited): দাদাবাবু, ডাকছিলে?
+POSTMASTER (weary): উনুনটা ধরা তো। আর শোন, তোর মায়ের কথা মনে পড়ে?
+RATAN (tender): একটু একটু পড়ে, দাদাবাবু। বাবা আমাকে মায়ের চেয়ে বেশি ভালোবাসতেন।
+[SFX once thunder full]
+[PAUSE 1500]
+RATAN (scared): দাদাবাবু! তোমার গা যে জ্বরে পুড়ে যাচ্ছে!
+[MUSIC sting sad_chord]
+[MUSIC swell full 2000]
+[MUSIC fade_out 4000]
+[SFX stop village_morning 2000]
+
+Allowed music tracks: {", ".join(d.MUSIC_TRACKS)}
+Allowed stings: {", ".join(d.STINGS)}
+Allowed ambience loops: {", ".join(d.SFX_LOOPS)}
+Allowed one-shot sounds: {", ".join(d.SFX_ONCE)}
+Allowed emotions: {", ".join(d.EMOTIONS)}"""
+
+LINE_RE = re.compile(r"^\s*\**([A-Za-z][A-Za-z0-9_ ]*?)\**\s*(?:\(\s*([a-z_]+)\s*\))?\s*[:：]\s*(.+)$")
+CUE_RE = re.compile(r"^\s*\[\s*(MUSIC|SFX|PAUSE)\b([^\]]*)\]\s*$", re.I)
+ALL_NAMES = set(d.MUSIC_TRACKS + d.STINGS + d.SFX_LOOPS + d.SFX_ONCE)
+# Near-miss words the model invents, mapped to the allowed vocabulary.
+ALIASES = {
+    "faint": "low", "soft": "low", "quiet": "low", "medium": "mid", "loud": "full", "high": "full",
+    "wind_howl": "wind", "howling_wind": "wind", "storm": "heavy_rain", "crickets": "night_insects",
+    "footsteps": "footsteps_wood", "knock": "door_knock", "bell": "temple_bell", "anklets": "anklet_bells",
+    "fade": "fade_out", "fadeout": "fade_out",
+}
+EMOTION_ALIASES = {
+    "reflective": "tender", "nostalgic": "tender", "gentle": "tender", "calm": "neutral",
+    "suspicious": "sly", "mocking": "sly", "fearful": "scared", "terrified": "scared",
+    "nervous": "scared", "furious": "angry", "shouting": "shout", "crying": "sad", "sorrowful": "sad",
+    "happy": "excited", "joyful": "excited", "tired": "weary", "soft": "hushed", "quiet": "hushed",
+    "mysterious": "hushed", "eerie": "hushed", "echoing": "distant", "far": "distant",
+}
+
+
+def parse(text: str) -> list[dict]:
+    """Screenplay text -> raw events (validated later by clean_events)."""
+    events = []
+    for raw in text.splitlines():
+        line = raw.strip()
+        if not line:
+            continue
+        m = CUE_RE.match(line)
+        if m:
+            kind, args = m.group(1).lower(), m.group(2).split()
+            if kind == "pause":
+                ms = next((int(a) for a in args if a.isdigit()), 1000)
+                events.append({"type": "pause", "ms": ms})
+                continue
+            ev = {"type": kind}
+            for a in args:
+                al = ALIASES.get(a.lower(), a.lower())
+                if al.isdigit():
+                    ev["ms"] = int(al)
+                elif al in d.LEVELS:
+                    ev["level"] = al
+                elif al in ALL_NAMES:
+                    ev["name"] = al
+                elif al in d.MUSIC_ACTIONS + d.SFX_ACTIONS:
+                    ev["action"] = al
+            events.append(ev)
+            continue
+        m = LINE_RE.match(line)
+        if m:
+            speaker = m.group(1).strip().lower().replace(" ", "_")
+            events.append({"type": "line", "speaker": speaker,
+                           "emotion": EMOTION_ALIASES.get((m.group(2) or "neutral").lower(),
+                                                          (m.group(2) or "neutral").lower()),
+                           "text": m.group(3).strip()})
+    return events
+
+
+def to_text(events: list[dict]) -> str:
+    """Events -> screenplay text (for the review/edit step)."""
+    out = []
+    for e in events:
+        t = e["type"]
+        if t == "line":
+            out.append(f"{e['speaker'].upper()} ({e.get('emotion', 'neutral')}): {e['text']}")
+        elif t == "pause":
+            out.append(f"[PAUSE {e.get('ms', 1000)}]")
+        else:
+            parts = [t.upper(), e.get("action", ""), e.get("name", ""), e.get("level", ""),
+                     str(e["ms"]) if e.get("ms") else ""]
+            out.append("[" + " ".join(p for p in parts if p) + "]")
+    return "\n".join(out)
+
+
+def _scene_chars(bible: dict) -> int:
+    seconds = bible.get("minutes", 10) * 60 / max(len(bible["scenes"]), 1)
+    return int(seconds * 0.8 * d.CHARS_PER_SECOND)  # ~80% of the time is speech
+
+
+def write_scene(bible: dict, scene_n: int, previous_ending: str = "") -> dict:
+    scene = next(s for s in bible["scenes"] if s["n"] == scene_n)
+    context = {k: bible[k] for k in ("title", "author", "genre", "tone", "setting", "period",
+                                     "synopsis", "narrator", "characters")}
+    outline = [{"n": s["n"], "title": s["title"], "purpose": s["purpose"]} for s in bible["scenes"]]
+    target = _scene_chars(bible)
+    user = (
+        f"STORY BIBLE:\n{json.dumps(context, ensure_ascii=False, indent=1)}\n\n"
+        f"FULL OUTLINE:\n{json.dumps(outline, ensure_ascii=False)}\n\n"
+        f"WRITE THIS SCENE NOW:\n{json.dumps(scene, ensure_ascii=False, indent=1)}\n\n"
+        f"Character ids to use as SPEAKER: NARRATOR, "
+        f"{', '.join(c['id'].upper() for c in bible['characters'])}\n"
+        f"Spoken text in this scene should total about {target} Bengali characters "
+        f"(roughly {max(8, target // 60)} lines or more).\n"
+        + (f"The previous scene ended with:\n{previous_ending}\n" if previous_ending else
+           "This is the opening scene: begin with the intro_theme music, then establish the world.\n")
+    )
+    best = None
+    for _ in range(2):  # one retry if the scene comes back far too short
+        try:
+            text = ask_text(SYSTEM, user, reasoning="none", temperature=0.8, model=WRITER_MODEL,
+                            note=f"scene {scene_n}")
+        except Exception:
+            text = ask_text(SYSTEM, user, reasoning="none", temperature=0.8, model=FALLBACK_WRITER,
+                            note=f"scene {scene_n} (fallback)")
+        events = clean_events(parse(text), bible)
+        cues = {"scene": scene_n, "events": events, "spoken_chars": spoken_chars(events)}
+        if best is None or cues["spoken_chars"] > best["spoken_chars"]:
+            best = cues
+        if best["spoken_chars"] >= 0.6 * target:
+            break
+    return best
+
+
+def spoken_chars(events: list[dict]) -> int:
+    return sum(len(e["text"]) for e in events if e["type"] == "line")
+
+
+def clean_events(events: list[dict], bible: dict) -> list[dict]:
+    """Validate events so the mixer can always perform them: unknown speakers become
+    the narrator, duplicate lines go, loops can't double-start, one-shots can't spam."""
+    speakers = {"narrator"} | {c["id"] for c in bible["characters"]}
+    keep = {"line": ("speaker", "emotion", "text"), "music": ("action", "name", "level", "ms"),
+            "sfx": ("action", "name", "level", "ms"), "pause": ("ms",)}
+    out, running, uses, seen_lines = [], set(), {}, set()
+    for e in events:
+        t = e.get("type")
+        if t not in keep:
+            continue
+        ev = {"type": t} | {k: e[k] for k in keep[t] if e.get(k) not in ("", None)}
+        if t == "line":
+            text = ev.get("text", "").strip()
+            if not text or text in seen_lines:
+                continue
+            seen_lines.add(text)
+            if ev.get("speaker") not in speakers:
+                ev["speaker"] = "narrator"
+            if ev.get("emotion") not in d.EMOTIONS:
+                ev["emotion"] = "neutral"
+        elif t == "sfx":
+            name, action = ev.get("name"), ev.get("action")
+            if name in d.SFX_LOOPS:
+                if action == "stop":
+                    if name not in running:
+                        continue
+                    running.discard(name)
+                elif name in running:
+                    continue  # already looping
+                else:
+                    ev["action"] = "loop"
+                    running.add(name)
+            elif name in d.SFX_ONCE:
+                ev["action"] = "once"
+                prev = out[-1] if out else {}
+                if uses.get(name, 0) >= MAX_ONE_SHOT_USES or prev.get("name") == name:
+                    continue
+                uses[name] = uses.get(name, 0) + 1
+            else:
+                continue
+        elif t == "music":
+            action, name = ev.get("action"), ev.get("name")
+            if action not in d.MUSIC_ACTIONS:
+                continue
+            if action in ("start", "crossfade") and name not in d.MUSIC_TRACKS:
+                continue
+            if action == "sting" and name not in d.STINGS:
+                continue
+        elif t == "pause":
+            ev["ms"] = min(4000, max(300, int(ev.get("ms", 1000))))
+        out.append(ev)
+    return close_scene(out)
+
+
+def close_scene(events: list[dict]) -> list[dict]:
+    """Make sure the scene ends cleanly: running loops stop and the music fades out."""
+    loops: set[str] = set()
+    music_on = False
+    for e in events:
+        if e["type"] == "sfx" and e.get("action") == "loop":
+            loops.add(e.get("name", ""))
+        elif e["type"] == "sfx" and e.get("action") == "stop":
+            loops.discard(e.get("name", ""))
+        elif e["type"] == "music" and e.get("action") in ("start", "crossfade"):
+            music_on = True
+        elif e["type"] == "music" and e.get("action") in ("fade_out", "stop"):
+            music_on = False
+    if music_on:
+        events.append({"type": "music", "action": "fade_out", "ms": 3000})
+    for name in sorted(loops - {""}):
+        events.append({"type": "sfx", "action": "stop", "name": name, "ms": 2000})
+    return events
+
+
+def write_all(bible: dict, on_progress=None) -> list[dict]:
+    scenes, ending = [], ""
+    for s in bible["scenes"]:
+        if on_progress:
+            on_progress(s["n"], len(bible["scenes"]))
+        cues = write_scene(bible, s["n"], ending)
+        scenes.append(cues)
+        last_lines = [e["text"] for e in cues["events"] if e["type"] == "line"][-2:]
+        ending = "\n".join(last_lines)
+    return scenes

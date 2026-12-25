@@ -1,0 +1,270 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Golpo Natok pipeline</title>
+<meta name="claude:search" content="A diagram of how Golpo Natok turns an uploaded Bengali story into a full-cast audio drama: reading the file, writing a story bible and dramatized scenes, review, casting voices, voicing lines and mixing music and sound effects. A second figure shows the mixer's layered timeline for a real scene. Red and white page, like a pipeline or architecture diagram.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Anek+Bangla:wght@500;700;800&family=Hind+Siliguri:wght@400;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#160708);--ink:light-dark(#1b1212,#f5eded);--muted:light-dark(#6d5f5f,#b9a9a9);--red:light-dark(#b3001b,#ff5a64);--band:light-dark(#b3001b,#5c0712);--card:light-dark(#fff,#211012);--line:light-dark(#d9cccc,#4a2c2f);--soft:light-dark(#fbeef0,#2a1215)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.55 "Hind Siliguri",system-ui,sans-serif;overflow-x:clip}
+.band{padding-block:clamp(28px,4vw,56px);padding-left:max(5vw,16px);padding-right:max(5vw,16px)}
+.wrap{max-width:1240px;margin:0 auto}
+header{background:var(--band);color:#fff;border-bottom:6px solid light-dark(#1b1212,#000)}
+h1,h2{font-family:"Anek Bangla","Hind Siliguri",sans-serif;line-height:1.05;margin:0}
+h1{font-size:clamp(32px,5vw,52px);font-weight:800}
+h2{font-size:clamp(24px,3vw,34px);font-weight:700;margin-bottom:10px}
+header p{max-width:68ch;margin:14px 0 0;font-size:17px;opacity:.95}
+.scroll{overflow-x:auto}
+figure{margin:0}
+svg{display:block;width:100%;height:auto;color:var(--ink)}
+.dia{min-width:820px}
+figcaption{color:var(--muted);font-size:15px;max-width:75ch;margin-top:12px}
+.lede{max-width:70ch;margin:0 0 18px}
+.costs{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr));gap:2px;background:var(--line);border:2px solid var(--line);margin-top:8px}
+.costs div{background:var(--bg);padding:16px}
+.costs b{display:block;font-family:"Anek Bangla",sans-serif;font-size:30px;color:var(--red);line-height:1.1}
+.costs span{color:var(--muted);font-size:14px}
+.costs strong{display:block;margin:6px 0 2px}
+ul.plan{padding-left:20px;max-width:75ch}
+ul.plan li{margin:4px 0}
+.tag{color:var(--red);font-weight:600}
+</style>
+</head>
+<body>
+<header class="band">
+  <div class="wrap">
+    <h1>From a Bengali story to an audio drama, in seven steps</h1>
+    <p>Golpo Natok reads the whole story, writes a new radio-drama script with its own sound directions, casts and voices every character with Sarvam's Bulbul, then mixes in music and sound effects like a sound engineer would.</p>
+  </div>
+</header>
+
+<section class="band">
+  <div class="wrap">
+    <figure>
+      <div class="scroll">
+      <svg class="dia" viewBox="0 0 1200 660" role="img" aria-label="Pipeline: upload, ingest with Sarvam Vision, story bible and scene writing with sarvam-105b, human review, casting and voicing with Bulbul, then mixing with the sound library into an MP3.">
+        <defs>
+          <marker id="ar" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="currentColor"/></marker>
+          <marker id="arr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="var(--red)"/></marker>
+        </defs>
+
+        <!-- row labels -->
+        <text x="26" y="40" font-size="13" fill="var(--muted)" font-weight="600">WRITING: costs paise, takes seconds</text>
+        <text x="26" y="350" font-size="13" fill="var(--muted)" font-weight="600">SOUND: where the credits go</text>
+
+        <g id="row1"></g>
+        <g id="row2"></g>
+
+        <!-- row 1 arrows -->
+        <g stroke="currentColor" stroke-width="2" fill="none" marker-end="url(#ar)">
+          <line x1="186" y1="130" x2="270" y2="130"/>
+          <line x1="433" y1="130" x2="517" y2="130"/>
+          <line x1="680" y1="130" x2="764" y2="130"/>
+          <line x1="927" y1="130" x2="1011" y2="130"/>
+        </g>
+        <g font-size="12" text-anchor="middle" fill="currentColor">
+          <text x="229" y="120">file</text>
+          <text x="476" y="114">Bengali</text><text x="476" y="150">text</text>
+          <text x="723" y="114">bible +</text><text x="723" y="150">outline</text>
+          <text x="969" y="114">scripts</text><text x="969" y="150">+ cues</text>
+        </g>
+
+        <!-- review loop back to writer -->
+        <path d="M1094,70 C1094,22 847,22 847,66" stroke="var(--red)" stroke-width="2" fill="none" stroke-dasharray="6 5" marker-end="url(#arr)"/>
+        <text x="970" y="22" font-size="12" text-anchor="middle" fill="var(--red)">not happy? rewrite a scene</text>
+
+        <!-- review to cast -->
+        <path d="M1094,190 L1094,270 L353,270 L353,376" stroke="currentColor" stroke-width="2" fill="none" marker-end="url(#ar)"/>
+        <text x="724" y="262" font-size="12" text-anchor="middle" fill="currentColor">approved script: dialogue, emotions, music and SFX cues</text>
+
+        <!-- row 2 arrows -->
+        <g stroke="currentColor" stroke-width="2" fill="none" marker-end="url(#ar)">
+          <line x1="433" y1="440" x2="517" y2="440"/>
+          <line x1="680" y1="440" x2="764" y2="440"/>
+          <line x1="927" y1="440" x2="1011" y2="440"/>
+        </g>
+        <line x1="186" y1="440" x2="270" y2="440" stroke="currentColor" stroke-width="2" stroke-dasharray="6 5" marker-end="url(#ar)"/>
+        <g font-size="12" text-anchor="middle" fill="currentColor">
+          <text x="229" y="430">narrator</text>
+          <text x="476" y="424">voice per</text><text x="476" y="460">role</text>
+          <text x="723" y="424">WAV clip</text><text x="723" y="460">per line</text>
+          <text x="969" y="430">export</text>
+        </g>
+
+        <!-- clip cache under Voice -->
+        <g transform="translate(520,560)">
+          <ellipse cx="80" cy="6" rx="62" ry="10" fill="var(--soft)" stroke="currentColor" stroke-width="1.5"/>
+          <path d="M18,6 L18,52 A62,10 0 0 0 142,52 L142,6" fill="var(--soft)" stroke="currentColor" stroke-width="1.5"/>
+          <text x="80" y="32" font-size="13" text-anchor="middle" font-weight="600" fill="currentColor">clip cache</text>
+          <text x="80" y="48" font-size="11" text-anchor="middle" fill="var(--muted)">same line = free</text>
+        </g>
+        <line x1="600" y1="500" x2="600" y2="556" stroke="currentColor" stroke-width="1.5" marker-end="url(#ar)" marker-start="url(#ar)"/>
+
+        <!-- sound library under Mix -->
+        <g transform="translate(767,548)" font-size="12" fill="currentColor">
+          <rect x="0" y="0" width="160" height="28" fill="var(--card)" stroke="currentColor" stroke-width="1.5"/>
+          <text x="80" y="19" text-anchor="middle">1. your own files</text>
+          <rect x="0" y="32" width="160" height="28" fill="var(--card)" stroke="currentColor" stroke-width="1.5"/>
+          <text x="80" y="51" text-anchor="middle">2. Freesound (CC0)</text>
+          <rect x="0" y="64" width="160" height="28" fill="var(--card)" stroke="currentColor" stroke-width="1.5"/>
+          <text x="80" y="83" text-anchor="middle">3. synthesized pack</text>
+          <text x="172" y="40" fill="var(--muted)">first match</text>
+          <text x="172" y="56" fill="var(--muted)">wins</text>
+        </g>
+        <line x1="847" y1="546" x2="847" y2="504" stroke="currentColor" stroke-width="2" marker-end="url(#ar)"/>
+        <text x="856" y="530" font-size="12" fill="currentColor">music, SFX</text>
+
+        <!-- planned: Saaras check -->
+        <g transform="translate(1014,560)">
+          <rect width="160" height="64" fill="none" stroke="var(--red)" stroke-width="1.5" stroke-dasharray="6 5"/>
+          <text x="80" y="26" font-size="13" text-anchor="middle" font-weight="600" fill="var(--red)">Saaras check</text>
+          <text x="80" y="44" font-size="11" text-anchor="middle" fill="var(--muted)">flag garbled lines</text>
+          <text x="80" y="58" font-size="11" text-anchor="middle" fill="var(--muted)">planned</text>
+        </g>
+        <path d="M680,480 C720,600 900,640 1010,600" stroke="var(--red)" stroke-width="1.5" fill="none" stroke-dasharray="6 5" marker-end="url(#arr)"/>
+      </svg>
+      </div>
+      <figcaption>Solid boxes are built and working; dashed ones are planned. Red labels name the Sarvam product doing the work; scenes are written by Gemma 4 through Sarvam's Token Factory, which wrote the most natural Bengali in a side-by-side test. Nothing is voiced until you approve the script, so mistakes in the writing never cost speech credits.</figcaption>
+    </figure>
+  </div>
+</section>
+
+<section class="band" style="background:var(--soft)">
+  <div class="wrap">
+    <h2>Inside the mixer: how one scene is layered</h2>
+    <p class="lede">This is the real timeline of scene 1 of the test drama (a monsoon-night ghost story). The script's cues become four layers. Watch the music line: it drops whenever someone speaks, swells when the script says so, and fades out at the end.</p>
+    <figure>
+      <div class="scroll">
+        <svg class="dia" id="tl" viewBox="0 0 1200 330" role="img" aria-label="Timeline of scene 1: narrator and Ramu's lines, intro music ducking under speech with one swell, rain ambience throughout with wind at the end, and five sound effects placed between lines."></svg>
+      </div>
+      <figcaption>Ramu is voiced by Bulbul's bimal_bn_suspense persona, the narrator by arnab_bn_conversation. Rendering this whole 3:42 drama took 11 seconds once the voices were cached.</figcaption>
+    </figure>
+  </div>
+</section>
+
+<section class="band">
+  <div class="wrap">
+    <h2>What the test drama cost</h2>
+    <p class="lede">A 3:42 three-scene drama, from a short story to a finished MP3. Speech is almost the whole bill; writing and mixing are close to free.</p>
+    <div class="costs">
+      <div><b>3 s</b><strong>Story bible</strong><span>sarvam-105b, whole story in one call</span></div>
+      <div><b>7 s</b><strong>Three scenes</strong><span>sarvam-105b, reasoning off, under ₹0.10 together</span></div>
+      <div><b>≈ ₹3.50</b><strong>Voicing 27 lines</strong><span>1,760 characters on Bulbul v4 at ₹2 per 1,000</span></div>
+      <div><b>11 s</b><strong>Mixing</strong><span>free, runs locally with ffmpeg and numpy</span></div>
+    </div>
+    <h2 style="margin-top:36px">Planned next</h2>
+    <ul class="plan">
+      <li><span class="tag">Voice cloning:</span> narrate the drama in your own voice from a 10–15 second sample (Bengali supported).</li>
+      <li><span class="tag">Saaras check:</span> transcribe each voiced line and flag ones that don't match the script.</li>
+      <li><span class="tag">Freesound recordings:</span> real CC0 sound effects replace the synthesized ones once an API key is added.</li>
+      <li><span class="tag">Web app:</span> Gradio on Hugging Face Spaces: upload, pick 5, 10 or 15 minutes, review, render, listen.</li>
+    </ul>
+  </div>
+</section>
+
+<script>
+{
+  const NS = "http://www.w3.org/2000/svg";
+  const esc = s => String(s).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+
+  // ---- pipeline boxes ----
+  const box = (x, y, n, name, desc, prod, opts = {}) => {
+    const dash = opts.planned ? ' stroke-dasharray="6 5"' : "";
+    const stroke = opts.planned ? "var(--red)" : "currentColor";
+    const fill = opts.input ? "var(--soft)" : "var(--card)";
+    return `<g transform="translate(${x},${y})">
+      <rect width="160" height="120" fill="${opts.planned ? "none" : fill}" stroke="${stroke}" stroke-width="${opts.planned ? 1.5 : 2}"${dash}/>
+      ${n ? `<text x="12" y="26" font-size="13" font-weight="700" fill="var(--red)">${n}</text>` : ""}
+      <text x="${n ? 30 : 12}" y="26" font-size="15" font-weight="700" fill="currentColor">${esc(name)}</text>
+      ${desc.map((d, i) => `<text x="12" y="${52 + i * 17}" font-size="12" fill="var(--muted)">${esc(d)}</text>`).join("")}
+      <text x="12" y="106" font-size="12" font-weight="600" fill="${prod.sarvam ? "var(--red)" : "currentColor"}">${esc(prod.t)}</text>
+    </g>`;
+  };
+  const r1 = [
+    [26, "", "Upload", [".txt .docx .pdf, photos", "up to 20 pages", "and 40,000 characters"], {t: "you"}, {input: true}],
+    [273, "1", "Read the file", ["OCR in Bengali for", "scans, PDFs and Word", ""], {t: "Sarvam Vision", sarvam: true}],
+    [520, "2", "Understand", ["whole story → tone,", "characters, voices,", "scene outline"], {t: "sarvam-105b", sarvam: true}],
+    [767, "3", "Write scenes", ["new dialogue in chalit", "Bengali + music, SFX,", "pause, emotion cues"], {t: "Gemma 4 · Sarvam API", sarvam: true}],
+    [1014, "4", "Review", ["you edit lines, move", "cues, swap voices", ""], {t: "free: no audio yet"}],
+  ];
+  const r2 = [
+    [26, "", "Your voice", ["10–15 s sample", "becomes the narrator", ""], {t: "Voice cloning · planned", sarvam: true}, {planned: true}],
+    [273, "5", "Cast voices", ["role → voice by gender,", "age; pitch and pace", "keep voices apart"], {t: "Bulbul personas", sarvam: true}],
+    [520, "6", "Voice lines", ["emotion → pace, pitch,", "loudness, temperature", ""], {t: "Bulbul v4 + v3", sarvam: true}],
+    [767, "7", "Mix", ["music ducks under", "speech; fades, loops,", "stings, echo for ghosts"], {t: "ffmpeg + numpy"}],
+    [1014, "", "drama.mp3", ["a chapter per scene", "loudness evened out", ""], {t: "ready to share"}, {input: true}],
+  ];
+  document.getElementById("row1").innerHTML = r1.map(a => box(a[0], 70, ...a.slice(1))).join("");
+  document.getElementById("row2").innerHTML = r2.map(a => box(a[0], 380, ...a.slice(1))).join("");
+
+  // ---- mixer timeline, scene 1 (seconds) ----
+  const lines = [
+    [5.2, 12.65, "narrator", "tender"], [16.0, 20.37, "ramu", "weary"], [23.23, 26.94, "ramu", "scared"],
+    [28.29, 32.59, "ramu", "hushed"], [35.66, 37.63, "ramu", "angry"], [38.98, 42.46, "ramu", "scared"],
+    [42.81, 45.59, "ramu", "shout"],
+  ];
+  const sfx = [[15.0, "footsteps"], [20.73, "thunder"], [27.29, "match"], [34.94, "rustle"], [37.98, "anklet bells"]];
+  const loops = [[4.0, 49.4, "rain"], [42.81, 49.4, "wind"]];
+  const music = {start: 0, fadeIn: 3, end: 45.94, fadeOut: 3, base: 0.40, swell: [32.93, 34.93, 0.85]};
+  const T = 50, L = 130, R = 1185, px = t => L + (t / T) * (R - L);
+  const lanes = [["Voices", 40], ["Music level", 120], ["Ambience", 210], ["Sound effects", 270]];
+
+  const level = t => {
+    if (t < music.start || t > music.end + music.fadeOut) return 0;
+    let g = music.base;
+    const [s0, s1, full] = music.swell;
+    if (t >= s0 && t < s1) g = music.base + (full - music.base) * Math.min(1, (t - s0) / 0.6);
+    else if (t >= s1 && t < s1 + 1) g = full + (music.base - full) * (t - s1);
+    g *= Math.min(1, (t - music.start) / music.fadeIn);
+    if (t > music.end) g *= Math.max(0, 1 - (t - music.end) / music.fadeOut);
+    let duck = 0;
+    for (const [a, b] of lines) {
+      const d = t < a - 0.45 || t > b + 0.55 ? 0 : t < a - 0.15 ? (t - a + 0.45) / 0.3 : t > b + 0.25 ? 1 - (t - b - 0.25) / 0.3 : 1;
+      duck = Math.max(duck, d);
+    }
+    return g * (1 - 0.7 * duck);
+  };
+
+  let s = "";
+  for (let t = 0; t <= T; t += 5) {
+    s += `<line x1="${px(t)}" y1="20" x2="${px(t)}" y2="300" stroke="var(--line)" stroke-width="1"/>`;
+    s += `<text x="${px(t)}" y="318" font-size="12" text-anchor="middle" fill="var(--muted)">${t}s</text>`;
+  }
+  for (const [name, y] of lanes) s += `<text x="10" y="${y + 18}" font-size="13" font-weight="600" fill="currentColor">${name}</text>`;
+  for (const [a, b, who, emo] of lines) {
+    const w = px(b) - px(a), nar = who === "narrator";
+    s += `<rect x="${px(a)}" y="40" width="${w}" height="34" fill="${nar ? "currentColor" : "var(--red)"}"><title>${esc(who)} · ${esc(emo)}</title></rect>`;
+    s += `<text x="${px(a) + 5}" y="61" font-size="12" fill="var(--bg)" font-weight="600">${esc(w > 70 ? (nar ? "narrator · " : "Ramu · ") + emo : emo)}</text>`;
+  }
+  let path = "", area = "";
+  const y0 = 180, hgt = 70;
+  for (let t = 0; t <= T; t += 0.1) {
+    const x = px(t).toFixed(1), y = (y0 - level(t) / 0.85 * hgt).toFixed(1);
+    path += (path ? " L" : "M") + x + "," + y;
+  }
+  area = path + ` L${px(T)},${y0} L${px(0)},${y0} Z`;
+  s += `<path d="${area}" fill="var(--red)" opacity=".15"/><path d="${path}" fill="none" stroke="var(--red)" stroke-width="2"/>`;
+  s += `<line x1="${L}" y1="${y0}" x2="${R}" y2="${y0}" stroke="currentColor" stroke-width="1"/>`;
+  s += `<text x="${px(1)}" y="${y0 - 52}" font-size="12" fill="currentColor">intro theme</text>`;
+  s += `<text x="${px(33.9)}" y="${y0 - 76}" font-size="12" text-anchor="middle" fill="var(--red)">swell</text>`;
+  s += `<text x="${px(8.9)}" y="${y0 + 16}" font-size="12" text-anchor="middle" fill="var(--muted)">ducked under speech</text>`;
+  for (const [a, b, name] of loops) {
+    const y = name === "rain" ? 210 : 232;
+    s += `<rect x="${px(a)}" y="${y}" width="${px(b) - px(a)}" height="18" fill="currentColor" opacity="${name === "rain" ? .25 : .45}"/>`;
+    s += `<text x="${px(a) + 6}" y="${y + 13}" font-size="12" fill="currentColor">${name}</text>`;
+  }
+  sfx.forEach(([t, name], i) => {
+    s += `<line x1="${px(t)}" y1="270" x2="${px(t)}" y2="296" stroke="currentColor" stroke-width="3"/>`;
+    s += `<text x="${px(t) + 6}" y="${i % 2 ? 296 : 282}" font-size="12" fill="currentColor">${name}</text>`;
+  });
+  document.getElementById("tl").innerHTML = s;
+}
+</script>
+</body>
+</html>

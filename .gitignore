@@ -1,0 +1,8 @@
+.env
+.venv/
+__pycache__/
+cache/
+out/
+credits_ledger.jsonl
+assets/synth/
+.DS_Store
