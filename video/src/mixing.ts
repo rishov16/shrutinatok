@@ -1,16 +1,14 @@
 // The mixing rules, as code. Remotion calls these every frame to set each track's volume.
 // Same behaviour as drama/mix.py: music and ambience duck under speech, fades are squared ramps,
 // music level changes (swells, ducks) are piecewise-linear.
-import edl from '../public/edl.json';
-
 export type Change = [number, number, number]; // [time (s), level, ramp (s)]
 
 const sq = (x: number) => x * x;
 
 /** 1 when nobody speaks, `duck` while someone speaks, with ~0.3 s ramps around each line. */
-export const speechDuck = (t: number, duck: number): number => {
+export const speechDuck = (t: number, duck: number, speech: [number, number][]): number => {
 	let m = 0;
-	for (const [s, e] of edl.speech as [number, number][]) {
+	for (const [s, e] of speech) {
 		let d = 0;
 		if (t >= s - 0.45 && t <= e + 0.55) {
 			if (t < s - 0.15) d = (t - (s - 0.45)) / 0.3;

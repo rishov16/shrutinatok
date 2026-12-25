@@ -39,7 +39,7 @@ export const Soundtrack: React.FC = () => (
 					volume={(f) => {
 						const tr = f / fps;
 						return fadeGain(tr, m.dur, m.fadeIn, m.fadeOut) * levelAt(m.changes as Change[], m.start, tr) *
-							speechDuck(m.start + tr, edl.duck.music);
+							speechDuck(m.start + tr, edl.duck.music, edl.speech as [number, number][]);
 					}}
 				/>
 			</Sequence>
@@ -50,7 +50,7 @@ export const Soundtrack: React.FC = () => (
 					src={staticFile(l.src)}
 					volume={(f) => {
 						const tr = f / fps;
-						return l.gain * fadeGain(tr, l.dur, 1.0, l.fade) * speechDuck(l.start + tr, edl.duck.loops);
+						return l.gain * fadeGain(tr, l.dur, 1.0, l.fade) * speechDuck(l.start + tr, edl.duck.loops, edl.speech as [number, number][]);
 					}}
 				/>
 			</Sequence>
