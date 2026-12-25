@@ -22,6 +22,10 @@ EXPRESSION = {"restrained": 0.55, "natural": 0.7, "expressive": 0.85, "heightene
 STEP = {"pace": 0.08, "loudness": 0.35, "temperature": 0.12}   # largest change between a character's lines
 
 CHUNK = 18   # lines marked per call; the director always reads the whole scene
+# Words an actor may add to carry emotion the TTS can't be told about (interjections, tone particles).
+PERF_WORDS = ["আহা", "আহ", "উঃ", "উফ", "ইস", "ওমা", "ও", "হুম", "আচ্ছা", "আরে", "এ্যাই", "এই", "হায়", "বাবা",
+              "তো", "রে", "গো", "গা", "না", "কি", "যে", "ই", "বুঝি", "বইকি", "হ্যাঁ", "উঁহু", "ইশ"]
+MAX_ADDED = 2
 
 PROMPT = """You are the director of a Bengali radio drama, at the table read before recording. \
 Read the WHOLE scene first and understand its emotional arc, then mark how the requested lines \
@@ -36,19 +40,45 @@ Rules:
 a sudden change only at a real turn in the story (a shock, a revelation, an outburst): mark turn yes.
 - Begin from the mood the previous scene (or the previous marks) ended in.
 - Pauses carry meaning: a beat before a painful answer, almost none in a quick exchange (0-2500 ms).
-- The last field may give the line with punctuation adjusted for delivery (commas for breath, "…" \
-for hesitation, "!" or "?" where the voice rises). Do NOT change any word. Leave it empty if the \
-punctuation is already right.
+- The voices cannot take direction, so the WORDS must carry the emotion. In the last field you may \
+give the line with (a) punctuation for delivery (commas for breath, "…" for hesitation or trailing \
+off, "!" or "?" where the voice rises) and (b) at most TWO performance words that a real actor would \
+add: an interjection or a tone particle from this list only: PERFWORDS, or a repeat of a word already \
+in the line ("দিচ্ছি, দিচ্ছি"). Keep every original word, in order. Change nothing else. Use them \
+the way a real actor would: in roughly one in three of the CHARACTERS' lines (never the narrator's), \
+where they add feeling, e.g. "এ্যাই, তুই কী করছিস রে?", "ওমা, তোমারও দিদি আছে?", "হুম… আচ্ছা রতন, \
+তোর মাকে মনে পড়ে?". Leave the field empty if the line is already right.
+- If the emotion TURNS inside a line (e.g. a soft confession that brightens at the end), split it \
+into phrases: write rows "<n>.1", "<n>.2" (… at most 3) instead of "<n>", each with its own marks \
+and its own phrase text in the last field; together the phrases must contain the whole line. The \
+pause of a later phrase is the small beat inside the line (100-600 ms).
 - emotion is one of: EMOTIONS. intensity is 1-5.
 
 Answer in this exact plain-text format and nothing else:
 ARC: <from>-<to> <mood> ; <from>-<to> <mood> ; ...
-<n> | <emotion> | <intensity> | <pace> | <volume> | <expressiveness> | <pause ms> | <turn yes/no> | <short acting note in English> | <line with new punctuation, or empty>
-""".replace("EMOTIONS", ", ".join(d.EMOTIONS))
+<n or n.1> | <emotion> | <intensity> | <pace> | <volume> | <expressiveness> | <pause ms> | <turn yes/no> | <short acting note in English> | <performed text, or empty>
+Example of a split line:
+7.1 | tender | 3 | slow | soft | natural | 900 | no | soft confession | একটু একটু পড়ে, দাদাবাবু…
+7.2 | tender | 3 | measured | normal | expressive | 300 | no | warmer, a small lift for the father | মায়ের চেয়ে বাপ আমাকে বেশি ভালোবাসত।
+""".replace("EMOTIONS", ", ".join(d.EMOTIONS)).replace("PERFWORDS", ", ".join(PERF_WORDS))
 
 
 def _words(text: str) -> list[str]:
     return re.findall(r"[^\s,।.!?…—\-–'\"“”‘’;:]+", text)
+
+
+def performed_ok(original: str, performed: str) -> bool:
+    """Every original word kept, in order; additions only from PERF_WORDS or repeats; at most MAX_ADDED."""
+    orig, new = _words(original), _words(performed)
+    i, added = 0, 0
+    for w in new:
+        if i < len(orig) and w == orig[i]:
+            i += 1
+        elif w in PERF_WORDS or w in orig:
+            added += 1
+        else:
+            return False
+    return i == len(orig) and added <= MAX_ADDED
 
 
 def _parse(text: str) -> dict:
@@ -62,8 +92,9 @@ def _parse(text: str) -> dict:
                     arc.append({"from": int(m.group(1)), "to": int(m.group(2)), "mood": m.group(3).strip()})
             continue
         f = [x.strip() for x in line.split("|")]
-        if len(f) >= 9 and f[0].isdigit():
-            lines.append({"n": int(f[0]), "emotion": f[1].lower(), "intensity": int(re.sub(r"\D", "", f[2]) or 3),
+        if len(f) >= 9 and re.fullmatch(r"\d+(\.\d+)?", f[0]):
+            n, _, part = f[0].partition(".")
+            lines.append({"n": int(n), "part": int(part) if part else 0, "emotion": f[1].lower(), "intensity": int(re.sub(r"\D", "", f[2]) or 3),
                           "pace": f[3].lower(), "volume": f[4].lower(), "expressiveness": f[5].lower(),
                           "pause_before_ms": int(re.sub(r"\D", "", f[6]) or 0), "turn": f[7].lower().startswith("y"),
                           "note": f[8], "text": f[9] if len(f) > 9 else ""})
@@ -102,35 +133,62 @@ def direct(bible: dict, scene: dict, previous_mood: str = "", save_raw=None, upt
     return result
 
 
+def _perf(m: dict) -> dict:
+    intensity = min(5, max(1, int(m.get("intensity", 3))))
+    return {"pace": PACE.get(m.get("pace"), 1.0), "loudness": VOLUME.get(m.get("volume"), 1.0),
+            "temperature": round(min(1.0, EXPRESSION.get(m.get("expressiveness"), 0.7) + 0.02 * (intensity - 3)), 2)}
+
+
 def apply(scene: dict, marks: dict) -> dict:
-    """Write the director's marks into the scene's line events, with continuity smoothing."""
-    lines = [e for e in scene["events"] if e["type"] == "line"]
-    by_n = {m.get("n"): m for m in marks.get("lines", [])}
-    last: dict[str, dict] = {}
-    for i, e in enumerate(lines, start=1):
-        m = by_n.get(i)
-        if not m:
+    """Write the director's marks into the scene: emotion, delivery, pauses, notes, performed text,
+    and phrase splits; then smooth each character's delivery for continuity."""
+    by_n: dict[int, list] = {}
+    for m in marks.get("lines", []):
+        by_n.setdefault(m["n"], []).append(m)
+    out, k = [], 0
+    for e in scene["events"]:
+        if e["type"] != "line":
+            out.append(e)
             continue
-        if m.get("emotion") in d.EMOTIONS:
-            e["emotion"] = m["emotion"]
-        intensity = min(5, max(1, int(m.get("intensity", 3))))
-        perf = {"pace": PACE.get(m.get("pace"), 1.0),
-                "loudness": VOLUME.get(m.get("volume"), 1.0),
-                "temperature": round(min(1.0, EXPRESSION.get(m.get("expressiveness"), 0.7) + 0.02 * (intensity - 3)), 2)}
+        k += 1
+        rows = sorted(by_n.get(k, []), key=lambda m: m.get("part", 0))
+        if not rows:
+            out.append(e)
+            continue
+        phrases = [r for r in rows if r.get("part")]
+        joined = " ".join(str(r.get("text", "")).strip() for r in phrases)
+        if len(phrases) >= 2 and performed_ok(e["text"], joined):
+            for j, r in enumerate(phrases):
+                out.append(_marked(dict(e), r, str(r.get("text", "")).strip(), first=(j == 0)))
+        else:
+            r = rows[0]
+            new = str(r.get("text", "")).strip()
+            out.append(_marked(e, r, new if new and performed_ok(e["text"], new) else e["text"], first=True))
+    # continuity: a character's delivery moves by small steps unless the director marked a turn
+    last: dict[str, dict] = {}
+    for e in out:
+        if e["type"] != "line" or "perf" not in e:
+            continue
         prev = last.get(e["speaker"])
-        if prev and not m.get("turn"):
-            for k, step in STEP.items():
-                perf[k] = round(min(prev[k] + step, max(prev[k] - step, perf[k])), 2)
-        last[e["speaker"]] = perf
-        e["perf"] = perf
-        e["pause_before"] = min(2500, max(0, int(m.get("pause_before_ms", 0))))
-        e["note"] = str(m.get("note", ""))[:120]
-        e["marks"] = {k: m.get(k) for k in ("pace", "volume", "expressiveness") if m.get(k)}
-        new = str(m.get("text", "")).strip()
-        if new and _words(new) == _words(e["text"]):   # punctuation only, never the words
-            e["text"] = new
+        if prev and not e.get("turn"):
+            for key, step in STEP.items():
+                e["perf"][key] = round(min(prev[key] + step, max(prev[key] - step, e["perf"][key])), 2)
+        last[e["speaker"]] = e["perf"]
+    scene["events"] = out
     scene["arc"] = marks.get("arc", [])
     return scene
+
+
+def _marked(e: dict, m: dict, text: str, first: bool) -> dict:
+    if m.get("emotion") in d.EMOTIONS:
+        e["emotion"] = m["emotion"]
+    e["perf"] = _perf(m)
+    e["pause_before"] = min(2500, max(0, int(m.get("pause_before_ms", 0))))
+    e["note"] = str(m.get("note", ""))[:120]
+    e["marks"] = {k: m.get(k) for k in ("pace", "volume", "expressiveness") if m.get(k)}
+    e["turn"] = bool(m.get("turn"))
+    e["text"] = text
+    return e
 
 
 def end_mood(marks: dict) -> str:

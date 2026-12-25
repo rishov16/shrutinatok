@@ -38,6 +38,9 @@ time jumps, inner feelings that cannot be spoken. Most of the scene should be di
 in a character's mouth ("রামু দৌড়ে পালায়" is narration, not dialogue). Show actions through \
 sound effects, or a short narrator line.
 - Never repeat a line or a sentence.
+- Write for voices that cannot take direction: the emotion must be readable from the words alone. \
+Short sentences at emotional peaks, real questions, feelings shown in the wording (a hesitation, a \
+repeated word, an exclamation), not only in the emotion tag.
 - Let dialogue breathe like real talk: an occasional small filler or reaction (হুম…, আচ্ছা, ওমা, \
 বইকি), a sentence trailing off, a gentle interruption, and the address words people of that place \
 use at the end of a line (গো, রে, গা). Sparingly: at most one in three lines.
@@ -304,7 +307,7 @@ def clean_events(events: list[dict], bible: dict) -> list[dict]:
     """Validate events so the mixer can always perform them: unknown speakers become
     the narrator, duplicate lines go, loops can't double-start, one-shots can't spam."""
     speakers = {"narrator"} | {c["id"] for c in bible["characters"]}
-    keep = {"line": ("speaker", "emotion", "text", "perf", "pause_before", "note", "marks"),
+    keep = {"line": ("speaker", "emotion", "text", "perf", "pause_before", "note", "marks", "turn"),
             "music": ("action", "name", "level", "ms"),
             "sfx": ("action", "name", "level", "ms"), "pause": ("ms",)}
     out, running, uses, seen_lines = [], set(), {}, set()
