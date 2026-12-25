@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Golpo Natok pipeline</title>
-<meta name="claude:search" content="A diagram of how Golpo Natok turns an uploaded Bengali story into a full-cast audio drama: reading the file, writing a story bible and dramatized scenes, review, casting voices, voicing lines and mixing music and sound effects. A second figure shows the mixer's layered timeline for a real scene. Red and white page, like a pipeline or architecture diagram.">
+<meta name="claude:search" content="A diagram of how Shruti Natok turns an uploaded Bengali story into a full-cast audio drama: reading the file, writing a story bible and dramatized scenes, review, casting voices, voicing lines and mixing music and sound effects. A second figure shows the mixer's layered timeline for a real scene. Red and white page, like a pipeline or architecture diagram.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Anek+Bangla:wght@500;700;800&family=Hind+Siliguri:wght@400;600&display=swap" rel="stylesheet">
 <style>
@@ -130,7 +130,7 @@ ul.plan li{margin:4px 0}
         <path d="M680,480 C720,600 900,640 1010,600" stroke="var(--red)" stroke-width="1.5" fill="none" stroke-dasharray="6 5" marker-end="url(#arr)"/>
       </svg>
       </div>
-      <figcaption>Solid boxes are built and working; dashed ones are planned. Red labels name the Sarvam product doing the work; scenes are written by Gemma 4 through Sarvam's Token Factory, which wrote the most natural Bengali in a side-by-side test. Nothing is voiced until you approve the script, so mistakes in the writing never cost speech credits.</figcaption>
+      <figcaption>Solid boxes are built and working; dashed ones are planned. Red labels name the Sarvam product doing the work; the story bible and the scenes are written by GLM 5.3 through Sarvam's Token Factory. It won a bake-off of seven models on Tagore's Postmaster for understanding and for natural Bengali; DeepSeek V4.1 Flash is the fallback writer. The editor in the web app re-voices only the lines you change. Nothing is voiced until you approve the script, so mistakes in the writing never cost speech credits.</figcaption>
     </figure>
   </div>
 </section>
@@ -150,20 +150,20 @@ ul.plan li{margin:4px 0}
 
 <section class="band">
   <div class="wrap">
-    <h2>What the test drama cost</h2>
-    <p class="lede">A 3:42 three-scene drama, from a short story to a finished MP3. Speech is almost the whole bill; writing and mixing are close to free.</p>
+    <h2>What Tagore's Postmaster cost</h2>
+    <p class="lede">The full 10,900-character story became a 9:23 drama in five scenes. Speech is almost the whole bill; writing and mixing are close to free. Every call is logged in a credit ledger, and a render shows its cost before it spends anything.</p>
     <div class="costs">
-      <div><b>3 s</b><strong>Story bible</strong><span>sarvam-105b, whole story in one call</span></div>
-      <div><b>7 s</b><strong>Three scenes</strong><span>sarvam-105b, reasoning off, under ₹0.10 together</span></div>
-      <div><b>≈ ₹3.50</b><strong>Voicing 27 lines</strong><span>1,760 characters on Bulbul v4 at ₹2 per 1,000</span></div>
-      <div><b>11 s</b><strong>Mixing</strong><span>free, runs locally with ffmpeg and numpy</span></div>
+      <div><b>68 s</b><strong>Bible + five scenes</strong><span>GLM 5.3, about ₹0.45 (estimated: its rate isn't published)</span></div>
+      <div><b>₹9.47</b><strong>Voicing</strong><span>4,735 characters on Bulbul v4 at ₹2 per 1,000</span></div>
+      <div><b>100 s</b><strong>Render</strong><span>voicing every line plus the mix, done locally</span></div>
+      <div><b>₹0.05</b><strong>Editing one line</strong><span>only the changed line is voiced again</span></div>
     </div>
     <h2 style="margin-top:36px">Planned next</h2>
     <ul class="plan">
       <li><span class="tag">Voice cloning:</span> narrate the drama in your own voice from a 10–15 second sample (Bengali supported).</li>
       <li><span class="tag">Saaras check:</span> transcribe each voiced line and flag ones that don't match the script.</li>
       <li><span class="tag">Freesound recordings:</span> real CC0 sound effects replace the synthesized ones once an API key is added.</li>
-      <li><span class="tag">Web app:</span> Gradio on Hugging Face Spaces: upload, pick 5, 10 or 15 minutes, review, render, listen.</li>
+      <li><span class="tag">Hosting:</span> the Gradio web app (built: upload, pick 5, 10 or 15 minutes, read, edit behind a button, render) goes on Hugging Face Spaces for a public link.</li>
     </ul>
   </div>
 </section>
@@ -189,9 +189,9 @@ ul.plan li{margin:4px 0}
   const r1 = [
     [26, "", "Upload", [".txt .docx .pdf, photos", "up to 20 pages", "and 40,000 characters"], {t: "you"}, {input: true}],
     [273, "1", "Read the file", ["OCR in Bengali for", "scans, PDFs and Word", ""], {t: "Sarvam Vision", sarvam: true}],
-    [520, "2", "Understand", ["whole story → tone,", "characters, voices,", "scene outline"], {t: "sarvam-105b", sarvam: true}],
-    [767, "3", "Write scenes", ["new dialogue in chalit", "Bengali + music, SFX,", "pause, emotion cues"], {t: "Gemma 4 · Sarvam API", sarvam: true}],
-    [1014, "4", "Review", ["you edit lines, move", "cues, swap voices", ""], {t: "free: no audio yet"}],
+    [520, "2", "Understand", ["whole story → tone,", "characters, voices,", "scene outline"], {t: "GLM 5.3 · Sarvam API", sarvam: true}],
+    [767, "3", "Write scenes", ["new dialogue in chalit", "Bengali + music, SFX,", "pause, emotion cues"], {t: "GLM 5.3 · Sarvam API", sarvam: true}],
+    [1014, "4", "Review", ["read the script; the", "Edit button opens lines,", "cues, cast, bible, story"], {t: "web app · no audio yet"}],
   ];
   const r2 = [
     [26, "", "Your voice", ["10–15 s sample", "becomes the narrator", ""], {t: "Voice cloning · planned", sarvam: true}, {planned: true}],

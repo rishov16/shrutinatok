@@ -1,0 +1,20 @@
+{
+ "postmaster": {
+  "model": "bulbul:v4-flash",
+  "speaker": "arnab_bn_conversation",
+  "pace": 1.02,
+  "pitch": 0.04
+ },
+ "ratan": {
+  "model": "bulbul:v4-flash",
+  "speaker": "roopa_bn_conversational",
+  "pace": 1.05,
+  "pitch": 0.15
+ },
+ "narrator": {
+  "model": "bulbul:v4-flash",
+  "speaker": "arnab_bn_conversation",
+  "pace": 1.02,
+  "pitch": 0.04
+ }
+}

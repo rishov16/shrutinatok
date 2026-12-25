@@ -61,9 +61,15 @@ def voice(model: str, speaker: str, pace: float = 1.0, pitch: float = 0.0) -> di
 def cast(bible: dict) -> dict:
     """Return {speaker_id: voice}. Leads get the Bengali personas first, then Bulbul v3
     voices by gender; age shifts pace and pitch; reused voices get a pitch offset."""
-    narrator_v4 = "bimal_bn_suspense" if bible["genre"] in SUSPENSE_GENRES else "arnab_bn_conversation"
-    result = {"narrator": voice("bulbul:v4-flash", narrator_v4)}
-    free_v4 = [s for s in BN_V4 if s != narrator_v4]
+    suspense = bible["genre"] in SUSPENSE_GENRES
+    first_person = bible.get("narrator", {}).get("perspective") == "first_person"
+    # quiet stories prefer the conversational persona; suspense stories the suspense one
+    free_v4 = sorted(BN_V4, key=lambda s: ("suspense" in s) != suspense)
+    result = {}
+    if not first_person:
+        narrator_v4 = "bimal_bn_suspense" if suspense else "arnab_bn_conversation"
+        result["narrator"] = voice("bulbul:v4-flash", narrator_v4)
+        free_v4.remove(narrator_v4)
     free_v3 = {"male": [s for s, g in V3.items() if g == "male"],
                "female": [s for s, g in V3.items() if g == "female"]}
     used: dict[str, int] = {}
@@ -83,6 +89,11 @@ def cast(bible: dict) -> dict:
         v["pace"] = round(pace_x, 2)
         v["pitch"] = round(pitch_add + 0.06 * n, 2)
         result[c["id"]] = v
+    if first_person:
+        # the story is told by one of its characters: the narrator is that character's voice
+        teller = next((c["id"] for c in sorted(bible["characters"], key=lambda c: order[c["importance"]])),
+                      None)
+        result["narrator"] = dict(result[teller]) if teller else voice("bulbul:v4-flash", "arnab_bn_conversation")
     return result
 
 

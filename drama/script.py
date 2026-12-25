@@ -169,7 +169,7 @@ def _scene_chars(bible: dict) -> int:
     return int(seconds * 0.8 * d.CHARS_PER_SECOND)  # ~80% of the time is speech
 
 
-def write_scene(bible: dict, scene_n: int, previous_ending: str = "") -> dict:
+def write_scene(bible: dict, scene_n: int, previous_ending: str = "", notes: str = "") -> dict:
     scene = next(s for s in bible["scenes"] if s["n"] == scene_n)
     context = {k: bible[k] for k in ("title", "author", "genre", "tone", "setting", "period",
                                      "synopsis", "narrator", "characters")}
@@ -185,6 +185,7 @@ def write_scene(bible: dict, scene_n: int, previous_ending: str = "") -> dict:
         f"(roughly {max(8, target // 60)} lines or more).\n"
         + (f"The previous scene ended with:\n{previous_ending}\n" if previous_ending else
            "This is the opening scene: begin with the intro_theme music, then establish the world.\n")
+        + (f"\nDIRECTOR'S NOTES FOR THIS REWRITE (follow them closely):\n{notes}\n" if notes.strip() else "")
     )
     best = None
     for _ in range(2):  # one retry if the scene comes back far too short

@@ -1,0 +1,137 @@
+{
+ "title": "পোস্টমাস্টার",
+ "author": "রবীন্দ্রনাথ ঠাকুর",
+ "genre": "social_drama",
+ "tone": "Tender, melancholic, quietly devastating — a portrait of loneliness and one-sided affection in rural Bengal",
+ "setting": "The tiny village of Ulapur with its indigo factory, a dark eight-roofed post office beside a mossy pond, and the rain-swollen river",
+ "period": "Late 19th century rural Bengal, during the monsoon",
+ "synopsis": "A young postmaster from Calcutta, exiled to the tiny village of Ulapur, finds his only companionship in Ratan, a twelve-year-old orphan girl who does his chores. Their evening talks about family — his mother, sister and brother, her dead father and lost little brother — create a fragile intimacy: she begins to call his people her own. He teaches her to read. When he falls ill in the monsoon, she nurses him like a mother through the night. Recovered, he applies for a transfer; it is refused, and he resigns. When he tells Ratan he is leaving for good, she asks to be taken along; he only laughs — 'how could that be?' He offers her money; she throws herself at his feet, refusing everything, and flees. As his boat carries him away, he feels a brief ache to return for her, but the current is swift and philosophy wins: what partings, what deaths has life not seen — whose is anyone in this world? Ratan, however, has no philosophy; she circles the post office in tears, still hoping her dada-babu will come back.",
+ "narrator": {
+  "perspective": "first_person",
+  "style": "The postmaster himself, years later, looking back with rueful tenderness; his narration bridges scenes and carries the story's famous closing reflections, but the drama lives in the dialogue between him and Ratan"
+ },
+ "characters": [
+  {
+   "id": "postmaster",
+   "name": "পোস্টমাস্টার",
+   "gender": "male",
+   "age_group": "young",
+   "importance": "lead",
+   "personality": "A Calcutta boy, dreamy, poetic, awkward with strangers, self-absorbed but capable of genuine if careless affection; lonely and restless in exile",
+   "speech_style": "Refined Calcutta Bengali, literary flourishes when musing aloud, soft and hesitant with Ratan, gentle but evasive at parting",
+   "voice": "Young male, light baritone, cultured urban diction, unhurried and slightly wistful; weakens to a feverish rasp during illness"
+  },
+  {
+   "id": "ratan",
+   "name": "রতন",
+   "gender": "female",
+   "age_group": "child",
+   "importance": "lead",
+   "personality": "Orphaned village girl of twelve or thirteen; earnest, devoted, quietly yearning for family; fierce dignity beneath her meekness",
+   "speech_style": "Rural village Bengali, short direct sentences, calls him 'দাদাবাবু', answers a call only after asking why he wants her",
+   "voice": "High child soprano, bright but fragile, quick breathless pace; breaks into raw sobbing at the end"
+  }
+ ],
+ "scenes": [
+  {
+   "n": 1,
+   "title": "প্রবাসীর সন্ধ্যা",
+   "location": "The dark post office under the great eight-roofed house, beside the mossy pond",
+   "time_of_day": "Evening",
+   "music": "melancholy",
+   "ambience": "night_insects",
+   "purpose": "Establish the postmaster's exile and the fragile evening ritual of talk that binds him to Ratan",
+   "beats": [
+    "Narrator introduces Ulapur, the indigo factory's post office, and himself — a fish out of water, a Calcutta boy in a village",
+    "Evening falls: cowshed smoke, crickets, distant baul songs; he lights a dim lamp and calls 'রতন'",
+    "Ratan answers from the doorway — 'কী গা বাবু, কেন ডাকছ' — brings the tobacco pipe, and settles at his feet",
+    "He asks if she remembers her mother; she recalls her father's evening returns and a lost little brother, fishing with a broken branch at a pond",
+    "He speaks of his own mother, sister and brother; Ratan begins to call them মা, দিদি, দাদা as if they were her own family"
+   ],
+   "characters": [
+    "postmaster",
+    "ratan"
+   ]
+  },
+  {
+   "n": 2,
+   "title": "স্বরে অ, স্বরে আ",
+   "location": "The post office veranda overlooking the rain-washed trees",
+   "time_of_day": "Midday",
+   "music": "pastoral",
+   "ambience": "forest_day",
+   "purpose": "Show the deepening bond through the teaching of letters, and the postmaster's unspoken longing for kinship",
+   "beats": [
+    "Narrator describes a cloudless monsoon noon, warm wind, the complaining bird — and the postmaster's wish for someone of his very own",
+    "He sighs and calls Ratan; she comes running from the guava orchard, breathless",
+    "He announces he will teach her to read; the afternoon passes in 'স্বরে অ', 'স্বরে আ'",
+    "Narration: within days she conquers the joined letters; a small, warm comedy of learning",
+    "Narrator hints that this small village postmaster's heart, in the silent noon, held a longing no one knows of"
+   ],
+   "characters": [
+    "postmaster",
+    "ratan"
+   ]
+  },
+  {
+   "n": 3,
+   "title": "শ্রাবণের শয্যাপাশে",
+   "location": "The post office room, the postmaster on his cot, rain hammering the roof",
+   "time_of_day": "Morning, deep in the rains",
+   "music": "suspense",
+   "ambience": "heavy_rain",
+   "purpose": "The turning point: illness makes Ratan a mother to him, and he resolves to leave",
+   "beats": [
+    "Narration: Sravan without end, canals and fields flooded, travel only by boat",
+    "Ratan waits at the door, hears no call, slips in with her primer — finds him lying on the cot; he calls her weakly",
+    "'শরীরটা ভালো বোধ হচ্ছে না — দেখ্ তো আমার কপালে হাত দিয়ে'",
+    "She touches his burning forehead; in his fever he imagines mother and sister beside him — and Ratan becomes the mother: she fetches the village doctor, doses him with medicine, cooks his gruel, sits up all night, asking a hundred times if he feels a little better",
+    "Narration: recovered and weak, he decides — no more; he applies for a transfer to Calcutta, citing ill health"
+   ],
+   "characters": [
+    "postmaster",
+    "ratan"
+   ]
+  },
+  {
+   "n": 4,
+   "title": "সে কী করে হবে",
+   "location": "The post office room at night, lamp guttering, rain dripping into an earthen pot",
+   "time_of_day": "Night",
+   "music": "melancholy",
+   "ambience": "rain",
+   "purpose": "The parting of hearts: he tells her he is leaving forever; her hope is refused with a laugh",
+   "beats": [
+    "Ratan waits outside for days, rereading her old lessons for fear of forgetting; at last one evening the call comes",
+    "'রতন, কালই আমি যাচ্ছি' — 'কোথায়?' — 'বাড়ি' — 'আবার কবে আসবে?' — 'আর আসব না'",
+    "He explains: the transfer was refused, so he has resigned his post; long silence, the lamp flickers, rain drips into the pot",
+    "She goes slowly to knead bread, distracted; after his meal she asks — 'আমাকে তোমাদের বাড়ি নিয়ে যাবে?'",
+    "He laughs: 'সে কী করে হবে' — and does not think it necessary to explain why it is impossible; all night the words ring in her ears"
+   ],
+   "characters": [
+    "postmaster",
+    "ratan"
+   ]
+  },
+  {
+   "n": 5,
+   "title": "নদীর প্রবাহে",
+   "location": "The post office at dawn, then the swollen river and the departing boat",
+   "time_of_day": "Dawn",
+   "music": "warm_resolution",
+   "ambience": "river",
+   "purpose": "The ending: her refusal of charity, his passing ache and philosophy, her hopeless vigil",
+   "beats": [
+    "Dawn: he finds his bath water ready — she fetched river water at night, unable to ask when he leaves; he tells her the new postmaster will care for her like him",
+    "She bursts out crying: 'না না, তোমার কাউকে কিছু বলতে হবে না, আমি থাকতে চাই নে' — he is astonished",
+    "He hands over charge, offers her his remaining money; she clings to his feet in the dust — 'তোমার দুটি পায়ে পড়ি, আমাকে কিছু দিতে হবে না' — and runs away",
+    "On the boat, the flooded river glitters; her small sorrowing face seems to hold the world's grief; he almost turns back — but the sail has caught wind, the current is swift, the cremation ground passes by",
+    "Narrator's closing reflection: how many partings, how many deaths — what use in turning back? whose is anyone in this world? But Ratan circles the post office, floating on tears, still hoping her দাদাবাবু will return"
+   ],
+   "characters": [
+    "postmaster",
+    "ratan"
+   ]
+  }
+ ]
+}
