@@ -98,9 +98,19 @@ BIBLE_MODEL = "glm5.3"
 REQUIRED = ("title", "genre", "characters", "scenes")
 
 
-def make_bible(story: str, minutes: int = 10, model: str = BIBLE_MODEL) -> dict:
+def make_bible(story: str, minutes: int = 10, model: str = BIBLE_MODEL, known: list | None = None,
+               previously: str = "") -> dict:
+    """known: characters established in earlier chapters (reused with the same ids);
+    previously: what happened in earlier chapters, for continuity."""
     n_scenes = SCENES_FOR_MINUTES.get(minutes, 5)
-    user = (f"Target length: about {minutes} minutes, in exactly {n_scenes} scenes.\n\n"
+    series = ""
+    if known:
+        series += ("This is one chapter of a longer story. These characters are already established; reuse "
+                   "exactly these ids, names, genders, ages and voices, and add new characters only if they "
+                   f"appear for the first time in this chapter:\n{json.dumps(known, ensure_ascii=False)}\n\n")
+    if previously:
+        series += f"What happened in earlier chapters:\n{previously}\n\n"
+    user = (series + f"Target length: about {minutes} minutes, in exactly {n_scenes} scenes.\n\n"
             f"Return ONLY one JSON object (no markdown) that follows this JSON Schema:\n"
             f"{json.dumps(SCHEMA, ensure_ascii=False)}\n\nSTORY:\n<<<\n{story}\n>>>")
     bible = None

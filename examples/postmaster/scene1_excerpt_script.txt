@@ -1,0 +1,16 @@
+[MUSIC start intro_theme full 3000]
+[MUSIC crossfade melancholy bed 4000]
+[SFX loop night_insects low]
+NARRATOR (weary · measured · normal · restrained · "flat, matter-of-fact opening of reminiscence"): প্রথম কাজেই পোস্টমাস্টারকে আসতে হল উলাপুর গ্রামে। নীলকুঠির সাহেবের জোগাড়ে সেখানে নতুন পোস্ট অফিস।
+NARRATOR (sad · slow · soft · natural · pause 600 · "fish out of water; quiet self-pity"): কলকাতার ছেলে সে। জলের মাছ ডাঙায় উঠলে যেমন হয়, এই গণ্ডগ্রামে তারও তেমনই দশা।
+[SFX once distant_song low]
+NARRATOR (tender · slow · soft · expressive · pause 800 · "evening atmosphere, the call drawn out gently"): সন্ধ্যা নামে। গোয়ালঘরের ধোঁয়া, ঝিল্লির ডাক, আর দূরে বাউলের গান। ঘরের কোণে ক্ষীণ প্রদীপ জ্বেলে পোস্টমাস্টার ডাকল।
+POSTMASTER (tender · measured · normal · natural · pause 300 · "gentle call across the dusk"): রতন!
+[PAUSE 800]
+RATAN (distant · measured · normal · restrained · pause 400 · "calling back from the courtyard, busy"): কী গা বাবু, কেন ডাকছ?
+POSTMASTER (tender · measured · normal · natural · pause 300 · "idle, affectionate question"): তুই কী করছিস?
+RATAN (neutral · brisk · normal · natural · pause 200 · "practical, matter-of-fact"): এখনই চুলো ধরাতে হবে হেঁশেলে।
+POSTMASTER (weary · measured · soft · natural · pause 500 · "mild, dreamy; tobacco before chores"): তোর হেঁশেলের কাজ পরে হবে। একবার তামাকটা সেজে দে তো।
+[SFX once footsteps_wood low]
+[MUSIC fade_out 3000]
+[SFX stop night_insects 2000]

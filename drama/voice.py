@@ -163,3 +163,28 @@ def render_line(text: str, v: dict, emotion: str = "neutral", perf: dict | None 
             credits.log_tts(params["model"], len(chunk), v["speaker"])
         paths.append(out)
     return paths
+
+
+def series_cast(bible: dict, existing: dict | None = None) -> dict:
+    """Cast for a chapter of a longer story: characters cast in earlier chapters keep their voices;
+    only new characters get voices, from those not yet used."""
+    existing = dict(existing or {})
+    if not existing:
+        return cast(bible)
+    fresh = cast(bible)
+    used = {v["speaker"] for v in existing.values()}
+    pool = [(m, s, g) for m, s, g in [("bulbul:v4-flash", s, g) for s, g in BN_V4.items()] +
+            [("bulbul:v3", s, g) for s, g in V3.items()] if s not in used]
+    for c in bible["characters"]:
+        if c["id"] in existing:
+            continue
+        v = fresh.get(c["id"])
+        if v and v["speaker"] in used:  # the rule-based pick is taken: next free voice of that gender
+            m, s, _ = next(((m, s, g) for m, s, g in pool if g == c.get("gender")), pool[0])
+            v = voice(m, s, AGE.get(c.get("age_group"), (1.0, 0.0))[0])
+        if v:
+            existing[c["id"]] = v
+            used.add(v["speaker"])
+            pool = [p for p in pool if p[1] != v["speaker"]]
+    existing.setdefault("narrator", fresh["narrator"])
+    return existing

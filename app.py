@@ -12,10 +12,11 @@ import gradio as gr
 from drama import credits, director
 from drama import directions as D
 from drama.bible import make_bible
-from drama.ingest import IngestError, from_file, from_text
+from drama.chapters import split_chapters
+from drama.ingest import IngestError, from_file, from_text, reading_cost
 from drama.mix import render
 from drama.script import clean_events, parse, spoken_chars, to_text, write_scene
-from drama.voice import BN_V4, TTS_COST, V3, uncached_chars
+from drama.voice import BN_V4, TTS_COST, V3, series_cast, uncached_chars
 
 ROOT = Path(__file__).resolve().parent
 SESSIONS = ROOT / "out" / "sessions"
@@ -95,6 +96,20 @@ def director_md(sess: str) -> str:
     return "\n".join(out)
 
 
+def chapters_md(sess: str) -> str:
+    f = sdir(sess) / "chapters.json"
+    if not f.exists():
+        return ""
+    chs = json.loads(f.read_text())
+    cur = next((c["current"] for c in chs if "current" in c), 1)
+    chs = [c for c in chs if "n" in c]
+    if len(chs) < 2:
+        return ""
+    rows = "\n".join(f"- {'**' if c['n'] == cur else ''}{c['n']}. {c['title'] or 'অংশ'} ({c['chars']:,} characters)"
+                     f"{'** ← this drama' if c['n'] == cur else ''}" for c in chs)
+    return f"\n\n**Chapters found ({len(chs)})**: each becomes its own episode.\n{rows}"
+
+
 def overview_md(bible: dict, scenes: list) -> str:
     chars = "\n".join(f"- **{c['name']}**: {c['personality']}" for c in bible["characters"])
     outline = "\n".join(f"{s['n']}. **{s['title']}**: {s['purpose']}" for s in bible["scenes"])
@@ -132,7 +147,7 @@ def all_views(sess: str):
     bible, scenes, voices = load(sess, "bible"), load(sess, "scenes"), load(sess, "cast")
     story_file = sdir(sess) / "story.txt"
     choices = [f"{s['n']}. {s['title']}" for s in bible["scenes"]]
-    return (sess, overview_md(bible, scenes) + director_md(sess), script_md(bible, scenes),
+    return (sess, overview_md(bible, scenes) + chapters_md(sess) + director_md(sess), script_md(bible, scenes),
             gr.update(choices=choices, value=choices[0]), to_text(scenes[0]["events"]),
             cast_rows(bible, voices, sess), json.dumps(bible, ensure_ascii=False, indent=1),
             story_file.read_text() if story_file.exists() else "", cost_md(sess),
@@ -153,7 +168,7 @@ def direct_and_cast(sess: str, bible: dict, progress) -> None:
     save(sess, "director", {**notes, "scene_reviews": log})
 
 
-def write_drama(upload, pasted, minutes, rights, progress=gr.Progress()):
+def write_drama(upload, pasted, minutes, rights, chapter, progress=gr.Progress()):
     if not rights:
         raise gr.Error("Please confirm the story is public domain or yours to use.")
     try:
@@ -161,15 +176,29 @@ def write_drama(upload, pasted, minutes, rights, progress=gr.Progress()):
         story = from_file(upload) if upload else from_text(pasted or "")
     except IngestError as e:
         raise gr.Error(str(e))
+    chapters = split_chapters(story)
+    k = min(max(1, int(chapter or 1)), len(chapters))
+    ch = chapters[k - 1]
     sess = uuid.uuid4().hex[:12]
     sdir(sess).mkdir(parents=True)
-    (sdir(sess) / "story.txt").write_text(story)
-    minutes = int(minutes)
-    progress(0.1, desc="Understanding the whole story…")
-    bible = make_bible(story, minutes)
+    (sdir(sess) / "full_story.txt").write_text(story)
+    (sdir(sess) / "story.txt").write_text(ch["text"])
+    save(sess, "chapters", [{"n": c["n"], "title": c["title"], "chars": len(c["text"])} for c in chapters] + [{"current": k}])
+    progress(0.1, desc=f"Understanding chapter {k} of {len(chapters)}…" if len(chapters) > 1 else "Understanding the whole story…")
+    bible = make_bible(ch["text"], int(minutes))
     save(sess, "bible", bible)
     direct_and_cast(sess, bible, progress)
     return all_views(sess)
+
+
+def reading_note(upload):
+    if not upload:
+        return ""
+    try:
+        cost = reading_cost(upload)
+    except Exception:
+        return ""
+    return "Reading this file is free." if cost == 0 else f"Reading this file with Sarvam Vision costs about ₹{cost:.2f}."
 
 
 def load_example():
@@ -296,11 +325,13 @@ with gr.Blocks(title="Shruti Natok") as app:
 
     with gr.Row():
         with gr.Column(scale=3):
-            upload = gr.File(label="Upload a story (.txt, .docx, .pdf, .jpg, .png · up to 20 pages)",
+            upload = gr.File(label="Upload a story (.txt, .docx, .pdf, .jpg, .png · up to 100 pages)",
                              file_types=[".txt", ".docx", ".pdf", ".jpg", ".jpeg", ".png"], type="filepath")
             pasted = gr.Textbox(label="…or paste the story in Bengali", lines=6, max_lines=12)
         with gr.Column(scale=2):
-            minutes = gr.Radio(["5", "10", "15"], value="10", label="Drama length (minutes)")
+            minutes = gr.Radio(["5", "10", "15"], value="10", label="Drama length per chapter (minutes)")
+            chapter = gr.Number(value=1, precision=0, minimum=1, label="Chapter to dramatize (long stories are split into chapters)")
+            read_cost = gr.Markdown()
             rights = gr.Checkbox(label="This story is public domain or I have the rights to it")
             go = gr.Button("Write the drama", variant="primary")
             demo = gr.Button("Try the demo: Tagore's Postmaster (no credits)")
@@ -349,7 +380,8 @@ with gr.Blocks(title="Shruti Natok") as app:
 
     views = [sess, overview, script_view, scene_pick, scene_text, cast_table, bible_text, story_text,
              cost, result, credit]
-    go.click(write_drama, [upload, pasted, minutes, rights], views)
+    go.click(write_drama, [upload, pasted, minutes, rights, chapter], views)
+    upload.change(reading_note, upload, read_cost)
     demo.click(load_example, None, views)
     edit_open = gr.State(False)
     edit_btn.click(lambda o: (not o, gr.update(visible=not o),
