@@ -38,6 +38,9 @@ time jumps, inner feelings that cannot be spoken. Most of the scene should be di
 in a character's mouth ("রামু দৌড়ে পালায়" is narration, not dialogue). Show actions through \
 sound effects, or a short narrator line.
 - Never repeat a line or a sentence.
+- Let dialogue breathe like real talk: an occasional small filler or reaction (হুম…, আচ্ছা, ওমা, \
+বইকি), a sentence trailing off, a gentle interruption, and the address words people of that place \
+use at the end of a line (গো, রে, গা). Sparingly: at most one in three lines.
 - Family-friendly: no profanity or vulgar slang, even for rough characters.
 - Period-true words: no modern or English words in a story set in the past (no রেডি, ওকে, টেনশন); use what people of that time and place said.
 - Write for the voice, not the page: short sentences; commas and "…" where a speaker breathes or hesitates; questions end with "?" so the voice rises; put a [PAUSE] after a line that lands an emotional blow before the next line.
