@@ -7,3 +7,7 @@ credits_ledger.jsonl
 assets/synth/
 .DS_Store
 gemini_usage.jsonl
+video/node_modules/
+video/public/edl/
+video/public/edl.json
+video/out/

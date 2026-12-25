@@ -186,7 +186,8 @@ def build_timeline(bible: dict, scenes: list[dict], voices: dict, on_progress=No
                 dur = len(clip) / SR
                 tl.speech.append((t, t + dur))
                 tl.log.append({"t": round(t, 2), "line": e["speaker"], "dur": round(dur, 2),
-                               "pos": pos, "human": placed})
+                               "pos": pos, "human": placed, "text": e["text"], "emotion": e["emotion"],
+                               "scene": sc["scene"]})
                 nxt = line_events[k + 1] if k + 1 < len(line_events) else None
                 t += dur + _gap_after(e, nxt)
                 spoken_yet = True
