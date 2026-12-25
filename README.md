@@ -2,7 +2,7 @@
 
 **Any Bengali story, from a short story to a whole novel, turned into a directed, full-cast audio drama.**
 
-Shruti Natok adapts a story the way a radio-drama company would. It breaks the text into chapters and scenes, writes a script that stays true to the original, checks the script against the source, directs the acting line by line, and voices every character with Sarvam's native Bengali voices. The result is mixed like a studio production, with music, real sound effects and a sense of space. Every drama comes as audio, and can also come as a video with captions.
+Shruti Natok adapts a story the way a radio-drama company would. It breaks the text into chapters and scenes, writes a script that stays true to the original, checks the script against the source, directs the acting line by line, and voices every character with Sarvam's native Bengali voices. Remotion then edits and mixes it like a studio production, with music, real sound effects and a sense of space. Every drama comes as audio, and can also come as a video with captions.
 
 Built on Sarvam AI for the Sarvam Year-End Hackathon, December 2026.
 
@@ -23,7 +23,7 @@ Built on Sarvam AI for the Sarvam Year-End Hackathon, December 2026.
 | Video | [YouTube](https://youtu.be/Doop3sNMs64) · [MP4 in this repository](examples/postmaster/scene1_video.mp4) |
 | Audio, latest pipeline | [scene1_excerpt.mp3](examples/postmaster/scene1_excerpt.mp3): script checked against Tagore, director's acting marks, native Bengali voices, Remotion mix |
 | Script with acting marks | [scene1_excerpt_script.txt](examples/postmaster/scene1_excerpt_script.txt) |
-| Full story, first version | [drama.mp3](examples/postmaster/drama.mp3): all five scenes (9:21), made with the early pipeline before the acting pass and the fidelity check |
+| Full story, first version | [drama.mp3](examples/postmaster/drama.mp3): all five scenes (9:49), edited in Remotion; the script and voices come from the early pipeline, before the acting pass and the fidelity check |
 
 ## How it works
 
@@ -41,7 +41,7 @@ flowchart TD
         K -- "faithful" --> A["Direct the acting<br/>emotion, pace, pauses, notes<br/>GLM 5.3"]
         A --> V["Review and edit<br/>web app"]
         V --> S["Cast and voice<br/>native Bengali voices<br/>Sarvam Bulbul"]
-        S --> M["Mix and edit<br/>space, breaths, music, sound<br/>Remotion or ffmpeg"]
+        S --> M["Edit and mix<br/>space, breaths, music, sound<br/>Remotion"]
     end
 
     M --> O1["Audio drama<br/>MP3 with chapter markers"]
@@ -68,7 +68,7 @@ flowchart TD
 | **Direct** | The director reads the whole scene, maps its emotional arc and marks every line: emotion, pace, volume, expressiveness, the pause before it and an acting note. Lines are split where the emotion turns, and small performance words are added where an actor would add them. The code checks that the original words are unchanged. |
 | **Review** | The script, with its acting marks, can be read and edited before anything is voiced, so corrections cost nothing. |
 | **Cast and voice** | Sarvam's native Bengali voices play the main roles, the narrator never shares a character's voice, and voices stay the same across chapters. Prism casts supporting roles. Each line is voiced once and cached, so an edit only pays for the lines that changed. |
-| **Mix and edit** | Each voice is placed in the scene's space (a room's echo, offstage lines muffled and distant), with breaths and sighs, timing that follows the emotion, room tone, music that drops under speech, and real recorded sound effects. Remotion can assemble the edit on a visual timeline. |
+| **Edit and mix** | Remotion is the editor. Every line, breath, sound and music cue becomes a track on its timeline, and the mixing runs as code: music drops under speech, swells between lines and fades, and ambience loops under each scene. Each voice is first placed in the scene's space (a room's echo, offstage lines muffled and distant), with timing that follows the emotion and a faint room tone. The result is mastered to broadcast loudness with a chapter marker per scene. A built-in Python mixer takes over if Remotion is not installed. |
 
 ## Built with
 
@@ -81,7 +81,7 @@ flowchart TD
 | **Sarvam Saaras** (speech-to-text) | Checking how clearly each voice speaks Bengali |
 | **Sarvam Voice Agents** | An experiment in improvised rehearsal ([tools/rehearse.py](tools/rehearse.py)) |
 | Gemini | Checking each scene against the original, and listening to voices and scenes |
-| Remotion | Editing, mixing, the video and the animation above |
+| Remotion | The editor and mixer for every drama, the video, and the animation above |
 | Freesound (CC0), ffmpeg, Gradio | Sound effects, audio processing, the web app |
 
 ## What we learned
@@ -116,12 +116,11 @@ From the command line, for a story saved as `out/mystory/story.txt`:
 .venv/bin/python tools/credits.py                        # credits spent and left
 ```
 
-Remotion, for any voiced chapter:
+`render.py` and the web app edit with Remotion automatically when Node.js and `video/node_modules` are present (run `npm install` in `video/` once). The video and the visual timeline:
 
 ```bash
 cd video && npm install
 ../.venv/bin/python ../tools/export_edl.py ../out/mystory/ch01     # edit decision list
-npx remotion render src/index.ts Soundtrack ../out/mystory/ch01/drama_remotion.mp3 --codec=mp3
 npx remotion render src/index.ts DramaVideo ../out/mystory/ch01/drama.mp4
 npx remotion studio src/index.ts                                    # the edit on a timeline
 ```
@@ -139,11 +138,12 @@ drama/
   performance.py       acting pass: arc, marks, phrases, performance words
   voice.py             casting rules and voicing with cache (Bulbul)
   prism_cast.py        supporting-role casting (Sarvam Prism)
-  mix.py, dsp.py       mixing: space, distance, breaths, timing, music and sound
+  remotion.py          the default editor: edit list → Remotion mix → mastering, chapters
   edl.py               edit decision list for Remotion
+  mix.py, dsp.py       voice placement (space, distance, breaths, timing); fallback mixer
   credits.py           credit ledger
 tools/                 command-line tools (write, render, assemble, bake-off, voices, sounds)
-video/                 Remotion project: soundtrack, video, animation, control room
+video/                 Remotion project: the editor (Edit), video, animation, thumbnail
 examples/postmaster/   the worked example: video, audio, script, story bible
 assets/                sound effects (Freesound CC0), voice catalogue
 ```

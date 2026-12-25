@@ -330,6 +330,16 @@ def export_mp3(x: np.ndarray, out: Path, chapters: list, title: str) -> float:
 
 
 def render(bible: dict, scenes: list[dict], voices: dict, out: Path, on_progress=None) -> dict:
+    """Remotion is the default editor; the Python mixer below is the fallback when Remotion isn't
+    installed (or when SHRUTI_EDITOR=python)."""
+    import os
+    from . import remotion
+    if os.environ.get("SHRUTI_EDITOR", "remotion") != "python" and remotion.available():
+        return remotion.render(bible, scenes, voices, Path(out), on_progress)
+    return render_python(bible, scenes, voices, out, on_progress)
+
+
+def render_python(bible: dict, scenes: list[dict], voices: dict, out: Path, on_progress=None) -> dict:
     tl = build_timeline(bible, scenes, voices, on_progress)
     x = mixdown(tl)
     dur = export_mp3(x, out, tl.chapters, bible.get("title", "Golpo Natok"))

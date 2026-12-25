@@ -5,10 +5,13 @@ import {Soundtrack} from './Soundtrack';
 import {DramaVideo, END_CARD} from './DramaVideo';
 import {HowItWorks, HOW_SECONDS} from './HowItWorks';
 import {Poster} from './Poster';
+import {Edit, calculateEditMetadata, editSchema} from './Edit';
 import {Production, calculateProductionMetadata, productionSchema} from './studio/Production';
 
 export const RemotionRoot: React.FC = () => (
 	<>
+		<Composition id="Edit" component={Edit} schema={editSchema} calculateMetadata={calculateEditMetadata}
+			durationInFrames={30} fps={30} width={320} height={180} defaultProps={{edlPath: 'edl.json'}} />
 		<Composition id="Production" component={Production} schema={productionSchema}
 			calculateMetadata={calculateProductionMetadata} durationInFrames={300} fps={30} width={1920} height={1080}
 			defaultProps={{project: 'postmaster', scene: 1, lines: 8, runWrite: 0, runAct: 0, runVoice: 0, costCap: 2}} />

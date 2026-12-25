@@ -75,5 +75,6 @@ def export(bible: dict, scenes: list, voices: dict, public: Path, on_progress=No
         src = f"{sub}/roomtone_{i}.wav"
         _wav(public / src, dsp.fade(dsp.rms_normalize(tone, -52), 1.0, 1.0))
         out["roomtone"].append({"src": src, "start": round(a, 3), "dur": round(dur, 3)})
-    (json_path or public / "edl.json").write_text(json.dumps(out, ensure_ascii=False, indent=1), encoding="utf-8")
+    if json_path is not False:
+        (json_path or public / "edl.json").write_text(json.dumps(out, ensure_ascii=False, indent=1), encoding="utf-8")
     return out
