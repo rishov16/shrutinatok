@@ -139,8 +139,9 @@ def all_views(sess: str):
 # ---------- actions ----------
 def direct_and_cast(sess: str, bible: dict, progress) -> None:
     """Writer drafts, director reviews (one rewrite at most), then the director casts."""
+    story_file = sdir(sess) / "story.txt"
     scenes, log = director.write_directed(
-        bible, on_progress=lambda n, total, what: progress(0.25 + 0.65 * (n - 1) / total,
+        bible, story=story_file.read_text() if story_file.exists() else "", on_progress=lambda n, total, what: progress(0.25 + 0.65 * (n - 1) / total,
                                                            desc=f"Scene {n} of {total}: {what}…"))
     save(sess, "scenes", scenes)
     progress(0.92, desc="The director is casting the voices…")
@@ -198,7 +199,9 @@ def rewrite(sess, choice, notes, progress=gr.Progress()):
     i = scene_index(choice)
     prev = "\n".join(e["text"] for e in scenes[i - 1]["events"] if e["type"] == "line")[-400:] if i else ""
     progress(0.2, desc="Rewriting the scene…")
-    scenes[i] = write_scene(bible, bible["scenes"][i]["n"], prev, notes or "")
+    story_file = sdir(sess) / "story.txt"
+    scenes[i] = write_scene(bible, bible["scenes"][i]["n"], prev, notes or "",
+                            story=story_file.read_text() if story_file.exists() else "")
     save(sess, "scenes", scenes)
     return script_md(bible, scenes), to_text(scenes[i]["events"]), cost_md(sess), "Scene rewritten.", badge()
 

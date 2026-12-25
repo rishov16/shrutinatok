@@ -27,8 +27,9 @@ def main(args: list[str]) -> None:
         bible = make_bible(from_text((d / "story.txt").read_text()), minutes)
         bible_file.write_text(json.dumps(bible, ensure_ascii=False, indent=1))
         print(f"story bible: {len(bible['characters'])} characters, {len(bible['scenes'])} scenes")
+    story = (d / "story.txt").read_text()
     scenes, log = director.write_directed(
-        bible, on_progress=lambda n, total, what: print(f"  scene {n}/{total}: {what}…", flush=True))
+        bible, story=story, on_progress=lambda n, total, what: print(f"  scene {n}/{total}: {what}…", flush=True))
     (d / "scenes.json").write_text(json.dumps(scenes, ensure_ascii=False, indent=1))
     voices, notes = director.cast(bible)
     (d / "cast.json").write_text(json.dumps(voices, ensure_ascii=False, indent=1))

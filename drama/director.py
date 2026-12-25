@@ -141,7 +141,38 @@ def _apply(bible: dict, catalog: dict, data: dict, by: str) -> tuple[dict, dict]
     return voices, {"note": data.get("note", ""), "reasons": reasons, "by": by}
 
 
-def review_scene(bible: dict, scene_n: int, events: list) -> dict:
+FIDELITY_PROMPT = """You are the director of a Bengali radio drama and a careful reader of Bengali \
+literature. Below are the ORIGINAL STORY and one SCENE your writer adapted from it (with sound \
+directions in brackets). Check the scene against the part of the original it covers:
+1. Fidelity: list every event, detail, relationship or line that contradicts, invents or distorts \
+the original, or that belongs to a different part of the story. Note important moments of this \
+part that are missing.
+2. Bengali: list lines that are unnatural, garbled, ungrammatical, anachronistic or inconsistent \
+in register (তুই/তুমি) for the period and characters.
+3. Character: does each person speak and behave as in the original?
+Then decide: approve (faithful and natural enough to record) or revise. Give concrete notes the \
+writer can apply in one rewrite, quoting the original where it helps.
+Return ONLY JSON: {"fidelity": 1-10, "bengali": 1-10, "verdict": "approve" or "revise", \
+"problems": ["..."], "notes": "..."}"""
+
+
+def review_fidelity(story: str, events: list) -> dict:
+    """Gemini compares the scene with the original story (no Sarvam credits)."""
+    from . import gemini
+    r = gemini.ask(f"{FIDELITY_PROMPT}\n\nORIGINAL STORY:\n<<<\n{story}\n>>>\n\nSCENE:\n{to_text(events)}",
+                   temperature=0.2)
+    r["verdict"] = "revise" if r.get("verdict") == "revise" else "approve"
+    r["by"] = f"Gemini ({gemini.model()})"
+    return r
+
+
+def review_scene(bible: dict, scene_n: int, events: list, story: str = "") -> dict:
+    from . import gemini
+    if story and gemini.available():
+        try:
+            return review_fidelity(story, events)
+        except Exception as e:
+            print(f"Gemini review failed ({e}); GLM 5.3 reviews instead")
     scene = next(s for s in bible["scenes"] if s["n"] == scene_n)
     ctx = {k: bible.get(k) for k in ("title", "genre", "tone", "period", "characters")}
     user = (f"STORY BIBLE:\n{json.dumps(ctx, ensure_ascii=False)}\n\n"
@@ -156,7 +187,7 @@ def review_scene(bible: dict, scene_n: int, events: list) -> dict:
         return {"verdict": "approve", "notes": f"(review skipped: {type(e).__name__})"}
 
 
-def write_directed(bible: dict, on_progress=None) -> tuple[list, list]:
+def write_directed(bible: dict, on_progress=None, story: str = "") -> tuple[list, list]:
     """Writer drafts each scene; the director reviews it; one rewrite with the director's notes
     if needed. Returns (scenes, director_log)."""
     scenes, log, ending = [], [], ""
@@ -164,17 +195,20 @@ def write_directed(bible: dict, on_progress=None) -> tuple[list, list]:
     for s in bible["scenes"]:
         if on_progress:
             on_progress(s["n"], total, "writing")
-        draft = write_scene(bible, s["n"], ending)
+        draft = write_scene(bible, s["n"], ending, story=story)
         if on_progress:
             on_progress(s["n"], total, "director reviewing")
-        review = review_scene(bible, s["n"], draft["events"])
-        entry = {"scene": s["n"], "first_verdict": review["verdict"], "notes": review["notes"]}
+        review = review_scene(bible, s["n"], draft["events"], story)
+        entry = {"scene": s["n"], "first_verdict": review["verdict"], "notes": review.get("notes", ""),
+                 "fidelity": review.get("fidelity"), "bengali": review.get("bengali"),
+                 "problems": review.get("problems", []), "reviewer": review.get("by", DIRECTOR_MODEL)}
+        review["notes"] = "\n".join(review.get("problems", [])) + "\n" + review.get("notes", "")
         notes = (review["notes"] or "").strip()
         # "approve" with concrete notes still gets a polish pass, so good direction isn't wasted
         if review["verdict"] == "revise" or (notes and not notes.startswith("(review skipped")):
             if on_progress:
                 on_progress(s["n"], total, "rewriting with the director's notes")
-            redo = write_scene(bible, s["n"], ending, notes=review["notes"])
+            redo = write_scene(bible, s["n"], ending, notes=review["notes"], story=story)
             if redo["spoken_chars"] >= 0.5 * max(1, draft["spoken_chars"]):
                 draft = redo
                 entry["rewritten"] = True

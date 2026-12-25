@@ -172,14 +172,27 @@ def _scene_chars(bible: dict) -> int:
     return int(seconds * 0.8 * d.CHARS_PER_SECOND)  # ~80% of the time is speech
 
 
-def write_scene(bible: dict, scene_n: int, previous_ending: str = "", notes: str = "") -> dict:
+SOURCE_RULES = """FIDELITY TO THE ORIGINAL (most important):
+- The ORIGINAL STORY above is the source. This scene dramatizes only the part of it that the scene \
+outline covers. Find that passage and follow it: the same events, in the same order, with the same \
+details (places, objects, what each person does and feels). Do not invent events, backstory or \
+relationships the original doesn't have, and do not move events between scenes.
+- Where the original has dialogue, use it: keep its meaning and its key words, converted to \
+spoken chalit Bengali. Where it only describes a conversation, write the lines it implies.
+- Keep the original's own images and phrases where they are memorable."""
+
+
+def write_scene(bible: dict, scene_n: int, previous_ending: str = "", notes: str = "",
+                story: str = "", model: str | None = None) -> dict:
     scene = next(s for s in bible["scenes"] if s["n"] == scene_n)
     context = {k: bible[k] for k in ("title", "author", "genre", "tone", "setting", "period",
                                      "synopsis", "narrator", "characters")}
     outline = [{"n": s["n"], "title": s["title"], "purpose": s["purpose"]} for s in bible["scenes"]]
     target = _scene_chars(bible)
     user = (
-        f"STORY BIBLE:\n{json.dumps(context, ensure_ascii=False, indent=1)}\n\n"
+        # the story comes first so later scenes reuse the cached prefix
+        (f"ORIGINAL STORY:\n<<<\n{story}\n>>>\n\n{SOURCE_RULES}\n\n" if story else "")
+        + f"STORY BIBLE:\n{json.dumps(context, ensure_ascii=False, indent=1)}\n\n"
         f"FULL OUTLINE:\n{json.dumps(outline, ensure_ascii=False)}\n\n"
         f"WRITE THIS SCENE NOW:\n{json.dumps(scene, ensure_ascii=False, indent=1)}\n\n"
         f"Character ids to use as SPEAKER: NARRATOR, "
@@ -192,12 +205,7 @@ def write_scene(bible: dict, scene_n: int, previous_ending: str = "", notes: str
     )
     best = None
     for _ in range(2):  # one retry if the scene comes back far too short
-        try:
-            text = ask_text(SYSTEM, user, reasoning="none", temperature=0.8, model=WRITER_MODEL,
-                            note=f"scene {scene_n}")
-        except Exception:
-            text = ask_text(SYSTEM, user, reasoning="none", temperature=0.8, model=FALLBACK_WRITER,
-                            note=f"scene {scene_n} (fallback)")
+        text = _write(user, model or WRITER_MODEL, scene_n)
         events = clean_events(parse(text), bible)
         cues = {"scene": scene_n, "events": events, "spoken_chars": spoken_chars(events)}
         if best is None or cues["spoken_chars"] > best["spoken_chars"]:
@@ -205,6 +213,17 @@ def write_scene(bible: dict, scene_n: int, previous_ending: str = "", notes: str
         if best["spoken_chars"] >= 0.6 * target:
             break
     return best
+
+
+def _write(user: str, model: str, scene_n: int) -> str:
+    if model.startswith("gemini"):
+        from . import gemini
+        return gemini.text(SYSTEM + "\n\n" + user, temperature=0.8)
+    try:
+        return ask_text(SYSTEM, user, reasoning="none", temperature=0.8, model=model, note=f"scene {scene_n}")
+    except Exception:
+        return ask_text(SYSTEM, user, reasoning="none", temperature=0.8, model=FALLBACK_WRITER,
+                        note=f"scene {scene_n} (fallback)")
 
 
 def spoken_chars(events: list[dict]) -> int:

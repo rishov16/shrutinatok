@@ -84,14 +84,20 @@ def _audio_part(path: Path) -> dict:
     return {"inline_data": {"mime_type": mime, "data": base64.b64encode(path.read_bytes()).decode()}}
 
 
-def ask(prompt: str, audio: list[tuple[str, Path]] = (), temperature: float = 0.3) -> dict:
-    """Send a prompt plus labelled audio clips; returns parsed JSON and records token usage."""
+def text(prompt: str, temperature: float = 0.7) -> str:
+    """Plain-text answer (no audio)."""
+    return ask(prompt, (), temperature, as_json=False)
+
+
+def ask(prompt: str, audio: list[tuple[str, Path]] = (), temperature: float = 0.3, as_json: bool = True):
+    """Send a prompt plus labelled audio clips; returns parsed JSON (or text) and records token usage."""
     parts = []
     for label, path in audio:
         parts += [{"text": label}, _audio_part(path)]
     parts.append({"text": prompt})
     body = {"contents": [{"role": "user", "parts": parts}],
-            "generationConfig": {"temperature": temperature, "responseMimeType": "application/json"}}
+            "generationConfig": {"temperature": temperature,
+                                 **({"responseMimeType": "application/json"} if as_json else {})}}
     tried = []
     for m in [model()] + [c for c in candidates() if c != model()]:
         try:
@@ -106,8 +112,8 @@ def ask(prompt: str, audio: list[tuple[str, Path]] = (), temperature: float = 0.
         raise RuntimeError("No Gemini model had quota: " + " | ".join(tried))
     usage = r.get("usageMetadata", {})
     _log(usage)
-    text = "".join(p.get("text", "") for p in r["candidates"][0]["content"]["parts"])
-    return _extract_json(text)
+    out = "".join(p.get("text", "") for p in r["candidates"][0]["content"]["parts"])
+    return _extract_json(out) if as_json else out
 
 
 def _log(usage: dict) -> None:
