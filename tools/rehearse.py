@@ -65,13 +65,18 @@ def env() -> dict:
 
 def call(e: dict, method: str, path: str, body: dict | None = None) -> dict:
     url = f"{BASE}/{e['SARVAM_ORG_ID']}/{e['SARVAM_WORKSPACE_ID']}/{path}"
-    req = urllib.request.Request(url, method=method, data=json.dumps(body).encode() if body else None,
-                                 headers={"X-API-Key": e["key"], "Content-Type": "application/json"})
-    try:
-        with urllib.request.urlopen(req, timeout=60) as r:
-            return json.load(r)
-    except urllib.error.HTTPError as err:
-        raise SystemExit(f"Voice Agents API {err.code}: {err.read().decode()[:400]}")
+    for attempt in range(6):
+        req = urllib.request.Request(url, method=method, data=json.dumps(body).encode() if body else None,
+                                     headers={"X-API-Key": e["key"], "Content-Type": "application/json"})
+        try:
+            with urllib.request.urlopen(req, timeout=60) as r:
+                return json.load(r)
+        except urllib.error.HTTPError as err:
+            if err.code == 429 and method == "GET":   # never retry a POST: a run is billed once
+                time.sleep(30 * (attempt + 1))
+                continue
+            raise SystemExit(f"Voice Agents API {err.code}: {err.read().decode()[:400]}")
+    raise SystemExit("Voice Agents API: still rate-limited after several waits")
 
 
 def setup() -> None:
@@ -104,7 +109,7 @@ def run() -> None:
         s = call(e, "GET", f"test-suites/{st['test_suite_id']}/runs/{run_id}")
         if s.get("status") in ("completed", "failed"):
             break
-        time.sleep(10)
+        time.sleep(30)
     res = call(e, "GET", f"test-suites/{st['test_suite_id']}/runs/{run_id}/test-cases/{st['test_case_id']}")
     (OUT / f"run_{run_id}.json").write_text(json.dumps(res, ensure_ascii=False, indent=1))
     ex = res["executions"][0]
@@ -117,7 +122,7 @@ def run() -> None:
     (OUT / "script.txt").write_text("\n".join(lines))
     print("\n".join(lines))
     print("\nJudge:")
-    for b in ex.get("evaluations", ex.get("behaviors", [])):
+    for b in ex.get("evaluation_results", []):
         print(f"  {b.get('verdict')}: {b.get('name')} — {b.get('reasoning', '')[:140]}")
     print(credits.line())
 
