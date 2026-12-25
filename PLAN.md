@@ -1,4 +1,6 @@
-# Golpo Natok: Bengali stories into audio dramas
+> **Development notes.** This is the working plan from the first days of the project. Several details have since changed (for example, scenes are now written by GLM 5.3 from the original text, stories of any length are split into chapters, and an acting pass directs every line). The [README](README.md) describes the current system.
+
+# Shruti Natok: development notes (working title: Golpo Natok)
 
 Upload a Bengali story (text, Word, PDF or scanned pages) and get back a full-cast audio drama: a narrator, a distinct voice for each character, background music that follows the mood, and sound effects. The style is inspired by Bengali audio-story shows like *Goppo Mirer Thek*.
 

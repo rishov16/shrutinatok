@@ -1,87 +1,155 @@
-# Shruti Natok (শ্রুতি নাটক): any Bengali story into an audio drama
+# Shruti Natok · শ্রুতি নাটক
 
-Upload a Bengali story (a short story, a long story or a whole novel) and get it back as a directed, full-cast audio drama. It has a narrator, a voice for every character, acting that follows the emotion of each scene, music and real sound effects. You can also get it as a video with captions.
+**Any Bengali story, from a short story to a whole novel, turned into a directed, full-cast audio drama.**
 
-The story is **adapted, not read aloud**. Long texts are broken into chapters, and each chapter into scenes. Every scene is written as a radio-drama script that stays true to the original, checked against the source, directed line by line, voiced with Sarvam's Bengali voices and mixed like a studio production.
+Shruti Natok adapts a story the way a radio-drama company would. It breaks the text into chapters and scenes, writes a script that stays true to the original, checks the script against the source, directs the acting line by line, and voices every character with Sarvam's native Bengali voices. The result is mixed like a studio production, with music, real sound effects and a sense of space. Every drama comes as audio, and can also come as a video with captions.
 
-Built for the Sarvam Year-End Hackathon (Dec 2026).
+Built on Sarvam AI for the Sarvam Year-End Hackathon, December 2026.
 
-![A frame from the Postmaster audio-drama video](examples/postmaster/still.png)
+<p align="center">
+  <img src="examples/postmaster/how_it_works.gif" width="864" alt="Animation: a passage of Tagore's Postmaster becomes a plan, a script with acting marks, voiced and mixed tracks, and a finished audio-drama scene">
+</p>
+<p align="center"><sub>One moment of Tagore's <i>Postmaster</i>, from the original text to the finished scene.</sub></p>
 
-## How a story becomes a drama
+## Watch and listen
 
-```
-upload → read → chapters → (per chapter) understand → scenes → write → check → act → review → cast & voice → mix → MP3 / video
-```
+<p align="center">
+  <a href="https://youtu.be/Doop3sNMs64"><img src="examples/postmaster/video_thumbnail.jpg" width="720" alt="Play the Postmaster audio-drama video on YouTube"></a>
+</p>
+<p align="center"><b><a href="https://youtu.be/Doop3sNMs64">Watch on YouTube</a></b> · Tagore's <i>Postmaster</i>, opening of scene 1, with sound and captions (1:06)</p>
 
-| Step | What happens | Runs on |
-|---|---|---|
-| 1. Read | Text, Word, PDF (up to 100 pages, read in 20-page batches) or photos of pages; Bengali OCR for scans; the reading cost is shown first | Sarvam Vision (Document AI) |
-| 2. Chapters | Long stories are split into chapters, using their own headings (পরিচ্ছেদ, অধ্যায়, পর্ব, numbered sections, "Chapter") or paragraph breaks. Each chapter becomes an episode. Characters, voices and what happened before are carried from chapter to chapter | `drama/chapters.py` |
-| 3. Understand | For each chapter, a story bible: tone, characters and how they sound, and a scene-by-scene outline | GLM 5.3 on Sarvam Token Factory |
-| 4. Write | Each scene is written **with the original text in front of the writer**: its events, order and key lines are kept, in spoken (chalit) Bengali, with music, sound, pause and emotion cues | GLM 5.3 |
-| 5. Check | Each scene is compared with the original: invented details, wrong order, unnatural or modern Bengali; weak scenes go back for one rewrite | Gemini (GLM 5.3 as fallback) |
-| 6. Act | The director reads the whole scene, maps its emotional arc and marks every line: emotion, pace, volume, expressiveness, the pause before it, an acting note. Lines are split where the emotion turns, and small performance words are added where an actor would add them (the original words are checked to be unchanged) | GLM 5.3 |
-| 7. Review | Read the script with its acting marks, and edit lines, marks, sounds, voices or the story before anything is voiced | Web app (Gradio) |
-| 8. Cast and voice | Sarvam's native Bengali voices play the main roles, the narrator never shares a character's voice, and voices stay the same across chapters. Each line is voiced once and cached | Bulbul v4, Sarvam Prism |
-| 9. Mix and edit | Each voice is placed in the scene's space (room echo, offstage lines muffled), with breaths and sighs, emotion-aware timing, room tone, music that ducks under speech, and real CC0 sounds; chapters are joined with chapter markers | Python + ffmpeg, or **Remotion** as the editor |
-| Output | An MP3 with chapters, and a 1080p video: a scene drawn in code, a lamp that flickers with the voices, captions in each speaker's colour | Remotion |
-
-The design and decisions are in [PLAN.md](PLAN.md). The pipeline diagram is in [docs/pipeline.html](docs/pipeline.html).
-
-## Example: Rabindranath Tagore's *Postmaster*
-
-A public-domain classic of about 11,000 characters (one chapter, five scenes), used to develop and test the pipeline. Everything is in [examples/postmaster/](examples/postmaster/):
-
-| File | What it is |
+| | |
 |---|---|
-| [scene1_video.mp4](examples/postmaster/scene1_video.mp4) | **Latest pipeline, as video** (1:06): the opening of scene 1 with captions, made in Remotion |
-| [scene1_excerpt.mp3](examples/postmaster/scene1_excerpt.mp3) | The same excerpt as audio: GLM 5.3 script checked against Tagore, director's acting marks, native Bengali voices, Remotion mix |
-| [scene1_excerpt_script.txt](examples/postmaster/scene1_excerpt_script.txt) | That excerpt's script, with every acting mark, e.g. `RATAN (tender · slow · soft · pause 900 · "soft confession"): …` |
-| [drama.mp3](examples/postmaster/drama.mp3) | The first full version (9:21, all five scenes), from the early pipeline before the acting pass and the fidelity check; also the free demo in the web app |
-| [story.txt](examples/postmaster/story.txt), [bible.json](examples/postmaster/bible.json), [scenes.json](examples/postmaster/scenes.json) | The source text, the story bible and the scene scripts behind the full version |
+| Video | [YouTube](https://youtu.be/Doop3sNMs64) · [MP4 in this repository](examples/postmaster/scene1_video.mp4) |
+| Audio, latest pipeline | [scene1_excerpt.mp3](examples/postmaster/scene1_excerpt.mp3): script checked against Tagore, director's acting marks, native Bengali voices, Remotion mix |
+| Script with acting marks | [scene1_excerpt_script.txt](examples/postmaster/scene1_excerpt_script.txt) |
+| Full story, first version | [drama.mp3](examples/postmaster/drama.mp3): all five scenes (9:21), made with the early pipeline before the acting pass and the fidelity check |
 
-## What we learned by testing and listening
+## How it works
 
-- **The writer must read the original.** Writing from a summary invented family members and backstory. With the source in the prompt, the scenes became faithful.
-- **Model choice:** seven Token Factory models were compared on *Postmaster* (`tools/bakeoff.py`). GLM 5.3 understood the story best and wrote the most natural Bengali, so it writes, directs and acts.
-- **Native Bengali voices win.** A Bengali listener preferred Sarvam's three native personas (Arnab, Roopa, Bimal) to every general voice, even where automatic ratings disagreed.
-- **Acting marks changed everything.** Bulbul takes no written directions, so the director's notes become pace, loudness and expressiveness, phrase splits and performance words. Pitch is never shifted: in an A/B test, pitch shifts made questions fall flat.
-- **Credits are tracked per call.** Every paid step shows its cost first, chapters are processed one at a time, and only changed lines are voiced again (`tools/credits.py`).
+```mermaid
+flowchart TD
+    U["Bengali story<br/>text, Word, PDF or photos of pages"] --> R["Read<br/>Sarvam Vision"]
+    R --> C["Split into chapters<br/>by headings or paragraph breaks"]
+    C --> P
 
-## Run it
+    subgraph EP["Each chapter becomes an episode"]
+        direction TB
+        P["Understand<br/>story bible: tone, characters, scenes<br/>GLM 5.3"] --> W["Write each scene<br/>from the original text<br/>GLM 5.3"]
+        W --> K{"Check against<br/>the original<br/>Gemini"}
+        K -- "needs work" --> W
+        K -- "faithful" --> A["Direct the acting<br/>emotion, pace, pauses, notes<br/>GLM 5.3"]
+        A --> V["Review and edit<br/>web app"]
+        V --> S["Cast and voice<br/>native Bengali voices<br/>Sarvam Bulbul"]
+        S --> M["Mix and edit<br/>space, breaths, music, sound<br/>Remotion or ffmpeg"]
+    end
 
-Needs Python 3, ffmpeg and (for Remotion) Node.js.
+    M --> O1["Audio drama<br/>MP3 with chapter markers"]
+    M --> O2["Video<br/>scene, captions, credits<br/>Remotion"]
 
-```bash
-python -m venv .venv && .venv/bin/pip install -r requirements.txt
-# .env: SARVAM_API_KEY=...   optional: GEMINI_API_KEY, FREESOUND_API_KEY
-.venv/bin/python tools/make_sounds.py          # synthesized fallback sounds (assets/synth)
-.venv/bin/python app.py                         # web app at http://127.0.0.1:7860
+    classDef sarvam fill:#b3001b,stroke:#7a0012,color:#ffffff
+    classDef step fill:#fff7f7,stroke:#b3001b,color:#1b1212
+    classDef io fill:#1b1212,stroke:#1b1212,color:#ffffff
+    class R,P,W,A,S sarvam
+    class C,K,V,M step
+    class U,O1,O2 io
+    style EP fill:#fbeef0,stroke:#b3001b,color:#1b1212
 ```
 
-In the web app, upload a story, pick a chapter and a length, and press **Write the drama**. **Try the demo** loads *Postmaster* without spending credits.
+<sub>Red: Sarvam products. White: other tools. Dark: input and output.</sub>
 
-Command line, for a story in `out/mystory/story.txt`:
+| Step | What happens |
+|---|---|
+| **Read** | Text, Word, PDF (up to 100 pages, read in batches of 20) or photos of pages. Scans are read with Bengali OCR, and the reading cost is shown first. |
+| **Chapters** | Long stories are split by their own headings (পরিচ্ছেদ, অধ্যায়, পর্ব, numbered sections, "Chapter") or at paragraph breaks. Each chapter becomes an episode, and characters, voices and the story so far carry over from one chapter to the next. |
+| **Understand** | A story bible for each chapter: tone, period, the characters and how each should sound, and a scene-by-scene outline. |
+| **Write** | Each scene is written with the original text in front of the writer. Its events, their order and its key lines are kept, in natural spoken (chalit) Bengali, with cues for music, sound, pauses and emotion. |
+| **Check** | Each scene is compared with the original for invented details, wrong order and unnatural or modern Bengali. A weak scene goes back to the writer once, with notes. |
+| **Direct** | The director reads the whole scene, maps its emotional arc and marks every line: emotion, pace, volume, expressiveness, the pause before it and an acting note. Lines are split where the emotion turns, and small performance words are added where an actor would add them. The code checks that the original words are unchanged. |
+| **Review** | The script, with its acting marks, can be read and edited before anything is voiced, so corrections cost nothing. |
+| **Cast and voice** | Sarvam's native Bengali voices play the main roles, the narrator never shares a character's voice, and voices stay the same across chapters. Prism casts supporting roles. Each line is voiced once and cached, so an edit only pays for the lines that changed. |
+| **Mix and edit** | Each voice is placed in the scene's space (a room's echo, offstage lines muffled and distant), with breaths and sighs, timing that follows the emotion, room tone, music that drops under speech, and real recorded sound effects. Remotion can assemble the edit on a visual timeline. |
+
+## Built with
+
+| | Used for |
+|---|---|
+| **Sarvam Vision** (Document AI) | Reading uploads, including scanned Bengali pages |
+| **Sarvam Token Factory: GLM 5.3** | Story bible, scene writing, the director's review and acting marks |
+| **Sarvam Bulbul** (v4 native Bengali voices, v3) | Every voice in the drama |
+| **Sarvam Prism** (Decisions API) | Choosing voices for supporting roles |
+| **Sarvam Saaras** (speech-to-text) | Checking how clearly each voice speaks Bengali |
+| **Sarvam Voice Agents** | An experiment in improvised rehearsal ([tools/rehearse.py](tools/rehearse.py)) |
+| Gemini | Checking each scene against the original, and listening to voices and scenes |
+| Remotion | Editing, mixing, the video and the animation above |
+| Freesound (CC0), ffmpeg, Gradio | Sound effects, audio processing, the web app |
+
+## What we learned
+
+- **The writer must read the original.** Writing from a summary invented family members and backstory. With the source text in the prompt, the scenes became faithful to Tagore.
+- **Choosing the model.** Seven Token Factory models were compared on *Postmaster* ([tools/bakeoff.py](tools/bakeoff.py)). GLM 5.3 understood the story best and wrote the most natural Bengali, so it writes, reviews and directs.
+- **Native Bengali voices win.** A Bengali listener preferred Sarvam's three native personas (Arnab, Roopa and Bimal) to every general voice, even where automatic ratings rated them alike.
+- **Acting marks changed everything.** Bulbul takes no written directions, so the director's notes are translated into pace, loudness and expressiveness, phrase splits and performance words. Pitch is never shifted: in a side-by-side test, pitch shifts made questions fall flat.
+- **Every rupee is tracked.** Paid steps show their cost before they run, chapters are processed one at a time, and only changed lines are voiced again ([tools/credits.py](tools/credits.py)).
+
+## Quick start
+
+Requires Python 3.10 or later, ffmpeg and, for Remotion, Node.js.
 
 ```bash
-.venv/bin/python tools/write.py out/mystory                # short story, or chapter 1 of a long one
-.venv/bin/python tools/write.py out/mystory --chapter 2    # another chapter (or --all)
-.venv/bin/python tools/render.py out/mystory/ch02         # voices (shows the cost first) + mix
-.venv/bin/python tools/assemble.py out/mystory            # join the chapter dramas, one marker per chapter
-.venv/bin/python tools/credits.py                         # credits spent and left
+python -m venv .venv
+.venv/bin/pip install -r requirements.txt
+echo "SARVAM_API_KEY=..." > .env              # optional: GEMINI_API_KEY, FREESOUND_API_KEY
+.venv/bin/python tools/make_sounds.py         # fallback sound pack
+.venv/bin/python app.py                       # web app on http://127.0.0.1:7860
 ```
 
-Remotion (editor, soundtrack and video), for any rendered chapter:
+In the web app, upload a story, choose a chapter and a length, and press **Write the drama**. **Try the demo** opens *Postmaster* without spending credits.
+
+From the command line, for a story saved as `out/mystory/story.txt`:
+
+```bash
+.venv/bin/python tools/write.py out/mystory               # a short story, or chapter 1 of a long one
+.venv/bin/python tools/write.py out/mystory --chapter 2   # another chapter (or --all)
+.venv/bin/python tools/render.py out/mystory/ch02        # voices (cost shown first) and mix
+.venv/bin/python tools/assemble.py out/mystory           # join chapters, one marker per chapter
+.venv/bin/python tools/credits.py                        # credits spent and left
+```
+
+Remotion, for any voiced chapter:
 
 ```bash
 cd video && npm install
-../.venv/bin/python ../tools/export_edl.py ../out/mystory/ch01   # edit decision list from cached voices
-npx remotion render src/index.ts Soundtrack ../out/mystory/ch01/remotion.mp3 --codec=mp3
-npx remotion render src/index.ts DramaVideo ../out/mystory/ch01/video.mp4
-npx remotion studio src/index.ts                                  # the edit on a visual timeline
+../.venv/bin/python ../tools/export_edl.py ../out/mystory/ch01     # edit decision list
+npx remotion render src/index.ts Soundtrack ../out/mystory/ch01/drama_remotion.mp3 --codec=mp3
+npx remotion render src/index.ts DramaVideo ../out/mystory/ch01/drama.mp4
+npx remotion studio src/index.ts                                    # the edit on a timeline
 ```
+
+## Project structure
+
+```
+app.py                 web app: upload, chapters, script and acting editor, render
+drama/
+  ingest.py            reading uploads (Sarvam Vision), long PDFs in batches
+  chapters.py          splitting stories into chapters
+  bible.py             story bible per chapter (GLM 5.3)
+  script.py            scene writing from the original, screenplay format, cleanup
+  director.py          review against the original, writer–director loop, casting
+  performance.py       acting pass: arc, marks, phrases, performance words
+  voice.py             casting rules and voicing with cache (Bulbul)
+  prism_cast.py        supporting-role casting (Sarvam Prism)
+  mix.py, dsp.py       mixing: space, distance, breaths, timing, music and sound
+  edl.py               edit decision list for Remotion
+  credits.py           credit ledger
+tools/                 command-line tools (write, render, assemble, bake-off, voices, sounds)
+video/                 Remotion project: soundtrack, video, animation, control room
+examples/postmaster/   the worked example: video, audio, script, story bible
+assets/                sound effects (Freesound CC0), voice catalogue
+```
+
+Development notes and design decisions: [PLAN.md](PLAN.md).
 
 ## Credits
 
-Example story: Rabindranath Tagore, *Postmaster* (public domain). Sounds: Freesound contributors, CC0 ([assets/freesound/CREDITS.md](assets/freesound/CREDITS.md)). Voices: Sarvam Bulbul.
+Example story: Rabindranath Tagore, *Postmaster* (public domain). Sound effects: Freesound contributors, CC0 ([list](assets/freesound/CREDITS.md)). Voices: Sarvam Bulbul.

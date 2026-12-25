@@ -3,6 +3,8 @@ import {Composition} from 'remotion';
 import edl from '../public/edl.json';
 import {Soundtrack} from './Soundtrack';
 import {DramaVideo, END_CARD} from './DramaVideo';
+import {HowItWorks, HOW_SECONDS} from './HowItWorks';
+import {Poster} from './Poster';
 import {Production, calculateProductionMetadata, productionSchema} from './studio/Production';
 
 export const RemotionRoot: React.FC = () => (
@@ -12,6 +14,8 @@ export const RemotionRoot: React.FC = () => (
 			defaultProps={{project: 'postmaster', scene: 1, lines: 8, runWrite: 0, runAct: 0, runVoice: 0, costCap: 2}} />
 		<Composition id="DramaVideo" component={DramaVideo} durationInFrames={Math.ceil((edl.duration + END_CARD) * edl.fps)}
 			fps={edl.fps} width={1920} height={1080} />
+		<Composition id="HowItWorks" component={HowItWorks} durationInFrames={HOW_SECONDS * 30} fps={30} width={1920} height={1080} />
+		<Composition id="Poster" component={Poster} durationInFrames={1} fps={30} width={1920} height={1080} />
 		<Composition id="Soundtrack" component={Soundtrack} durationInFrames={Math.ceil(edl.duration * edl.fps)}
 			fps={edl.fps} width={1280} height={720} />
 	</>

@@ -89,7 +89,7 @@ const Fireflies: React.FC<{t: number}> = ({t}) => (
 	</>
 );
 
-const Scene: React.FC<{t: number; total: number; flame: number}> = ({t, total, flame}) => {
+export const Scene: React.FC<{t: number; total: number; flame: number}> = ({t, total, flame}) => {
 	// slow camera drift: a gentle push-in and pan across the whole drama
 	const k = interpolate(t, [0, total], [0, 1], {extrapolateRight: 'clamp', easing: ease});
 	const scale = 1.06 + 0.08 * k;
