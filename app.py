@@ -9,13 +9,13 @@ from pathlib import Path
 
 import gradio as gr
 
-from drama import credits
+from drama import credits, director
 from drama import directions as D
 from drama.bible import make_bible
 from drama.ingest import IngestError, from_file, from_text
 from drama.mix import render
 from drama.script import clean_events, parse, spoken_chars, to_text, write_scene
-from drama.voice import BN_V4, TTS_COST, V3, cast, uncached_chars
+from drama.voice import BN_V4, TTS_COST, V3, uncached_chars
 
 ROOT = Path(__file__).resolve().parent
 SESSIONS = ROOT / "out" / "sessions"
@@ -78,6 +78,20 @@ def script_md(bible: dict, scenes: list) -> str:
     return "\n\n".join(out)
 
 
+def director_md(sess: str) -> str:
+    f = sdir(sess) / "director.json"
+    if not f.exists():
+        return ""
+    d = json.loads(f.read_text())
+    who = names(load(sess, "bible"))
+    out = ["\n\n**Director's notes**", f"*{d.get('note', '')}*"]
+    out += [f"- **{who.get(r, r)}**: {why}" for r, why in d.get("reasons", {}).items() if why]
+    for e in d.get("scene_reviews", []):
+        verdict = "approved" if e["first_verdict"] == "approve" else "sent back for a rewrite"
+        out.append(f"- Scene {e['scene']}: {verdict}" + (f": {e['notes']}" if e.get("notes") and e["first_verdict"] != "approve" else ""))
+    return "\n".join(out)
+
+
 def overview_md(bible: dict, scenes: list) -> str:
     chars = "\n".join(f"- **{c['name']}**: {c['personality']}" for c in bible["characters"])
     outline = "\n".join(f"{s['n']}. **{s['title']}**: {s['purpose']}" for s in bible["scenes"])
@@ -87,9 +101,11 @@ def overview_md(bible: dict, scenes: list) -> str:
             f"{bible['synopsis']}\n\n**Characters**\n{chars}\n\n**Scenes**\n{outline}")
 
 
-def cast_rows(bible: dict, voices: dict) -> list:
+def cast_rows(bible: dict, voices: dict, sess: str = "") -> list:
     who = names(bible)
-    return [[k, who.get(k, k), v["speaker"], v["pace"], v["pitch"]] for k, v in voices.items()]
+    f = sdir(sess) / "director.json" if sess else None
+    why = json.loads(f.read_text()).get("reasons", {}) if f and f.exists() else {}
+    return [[k, who.get(k, k), v["speaker"], v["pace"], v["pitch"], why.get(k, "")] for k, v in voices.items()]
 
 
 def cost_md(sess: str) -> str:
@@ -113,14 +129,26 @@ def all_views(sess: str):
     bible, scenes, voices = load(sess, "bible"), load(sess, "scenes"), load(sess, "cast")
     story_file = sdir(sess) / "story.txt"
     choices = [f"{s['n']}. {s['title']}" for s in bible["scenes"]]
-    return (sess, overview_md(bible, scenes), script_md(bible, scenes),
+    return (sess, overview_md(bible, scenes) + director_md(sess), script_md(bible, scenes),
             gr.update(choices=choices, value=choices[0]), to_text(scenes[0]["events"]),
-            cast_rows(bible, voices), json.dumps(bible, ensure_ascii=False, indent=1),
+            cast_rows(bible, voices, sess), json.dumps(bible, ensure_ascii=False, indent=1),
             story_file.read_text() if story_file.exists() else "", cost_md(sess),
             gr.update(visible=True), badge())
 
 
 # ---------- actions ----------
+def direct_and_cast(sess: str, bible: dict, progress) -> None:
+    """Writer drafts, director reviews (one rewrite at most), then the director casts."""
+    scenes, log = director.write_directed(
+        bible, on_progress=lambda n, total, what: progress(0.25 + 0.65 * (n - 1) / total,
+                                                           desc=f"Scene {n} of {total}: {what}…"))
+    save(sess, "scenes", scenes)
+    progress(0.92, desc="The director is casting the voices…")
+    voices, notes = director.cast(bible)
+    save(sess, "cast", voices)
+    save(sess, "director", {**notes, "scene_reviews": log})
+
+
 def write_drama(upload, pasted, minutes, rights, progress=gr.Progress()):
     if not rights:
         raise gr.Error("Please confirm the story is public domain or yours to use.")
@@ -136,14 +164,7 @@ def write_drama(upload, pasted, minutes, rights, progress=gr.Progress()):
     progress(0.1, desc="Understanding the whole story…")
     bible = make_bible(story, minutes)
     save(sess, "bible", bible)
-    scenes, ending = [], ""
-    for i, s in enumerate(bible["scenes"]):
-        progress(0.25 + 0.7 * i / len(bible["scenes"]), desc=f"Writing scene {i + 1} of {len(bible['scenes'])}…")
-        sc = write_scene(bible, s["n"], ending)
-        scenes.append(sc)
-        ending = "\n".join(e["text"] for e in sc["events"] if e["type"] == "line")[-400:]
-    save(sess, "scenes", scenes)
-    save(sess, "cast", cast(bible))
+    direct_and_cast(sess, bible, progress)
     return all_views(sess)
 
 
@@ -185,14 +206,14 @@ def rewrite(sess, choice, notes, progress=gr.Progress()):
 def save_cast(sess, table):
     rows = table.values.tolist() if hasattr(table, "values") else table
     bible, voices = load(sess, "bible"), load(sess, "cast")
-    for role, _, speaker, pace, pitch in rows:
+    for role, _, speaker, pace, pitch, *_ in rows:
         speaker = str(speaker).strip()
         if speaker not in VOICE_MODEL:
             raise gr.Error(f"Unknown voice '{speaker}'. Pick one from the list below the table.")
         voices[role] = {"model": VOICE_MODEL[speaker], "speaker": speaker,
                         "pace": min(1.5, max(0.6, float(pace))), "pitch": min(0.4, max(-0.4, float(pitch)))}
     save(sess, "cast", voices)
-    return cast_rows(bible, voices), cost_md(sess), "Cast saved."
+    return cast_rows(bible, voices, sess), cost_md(sess), "Cast saved."
 
 
 def save_bible(sess, text):
@@ -211,28 +232,13 @@ def rebuild_all(sess, story_text, minutes, progress=gr.Progress()):
     progress(0.1, desc="Understanding the story…")
     bible = make_bible(story, int(minutes))
     save(sess, "bible", bible)
-    scenes, ending = [], ""
-    for i, s in enumerate(bible["scenes"]):
-        progress(0.25 + 0.7 * i / len(bible["scenes"]), desc=f"Writing scene {i + 1}…")
-        sc = write_scene(bible, s["n"], ending)
-        scenes.append(sc)
-        ending = "\n".join(e["text"] for e in sc["events"] if e["type"] == "line")[-400:]
-    save(sess, "scenes", scenes)
-    save(sess, "cast", cast(bible))
+    direct_and_cast(sess, bible, progress)
     return all_views(sess)
 
 
 def rewrite_all_from_bible(sess, progress=gr.Progress()):
     bible = load(sess, "bible")
-    scenes, ending = [], ""
-    for i, s in enumerate(bible["scenes"]):
-        progress(0.1 + 0.85 * i / len(bible["scenes"]), desc=f"Writing scene {i + 1}…")
-        sc = write_scene(bible, s["n"], ending)
-        scenes.append(sc)
-        ending = "\n".join(e["text"] for e in sc["events"] if e["type"] == "line")[-400:]
-    save(sess, "scenes", scenes)
-    if not (sdir(sess) / "cast.json").exists():
-        save(sess, "cast", cast(bible))
+    direct_and_cast(sess, bible, progress)
     return all_views(sess)
 
 
@@ -310,9 +316,9 @@ with gr.Blocks(title="Shruti Natok") as app:
                 status = gr.Markdown()
                 gr.Markdown(CUE_HELP)
             with gr.Tab("Cast"):
-                cast_table = gr.Dataframe(headers=["role", "name", "voice", "pace", "pitch"],
-                                          datatype=["str", "str", "str", "number", "number"],
-                                          interactive=True, column_count=(5, "fixed"))
+                cast_table = gr.Dataframe(headers=["role", "name", "voice", "pace", "pitch", "director's reason"],
+                                          datatype=["str", "str", "str", "number", "number", "str"],
+                                          interactive=True, column_count=(6, "fixed"), wrap=True)
                 cast_btn = gr.Button("Save cast", variant="primary")
                 cast_status = gr.Markdown()
                 gr.Markdown(VOICE_HELP)

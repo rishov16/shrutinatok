@@ -17,6 +17,7 @@ TTS_PER_CHAR = {"bulbul:v4-flash": 2.0 / 1000, "bulbul:v3": 3.0 / 1000}
 # docs we read; other Token Factory models are estimated at the same rates.
 LLM_PER_TOKEN = {"sarvam-105b": (10e-6, 0.25e-6, 25e-6), "sarvam-105b-conversations": (10e-6, 0.25e-6, 25e-6)}
 DOC_AI_PER_PAGE = 0.5
+STT_PER_MINUTE = 0.49  # Saaras, pay as you go
 
 
 def record(kind: str, cost: float, note: str = "", **units) -> None:
@@ -40,6 +41,10 @@ def log_llm(model: str, usage, note: str = "") -> None:
     cost = (p - c) * inp + c * cached + o * out
     record("llm", cost, note, model=model, prompt_tokens=p, cached_tokens=c, completion_tokens=o,
            estimated_rate=model not in LLM_PER_TOKEN)
+
+
+def log_stt(seconds: float, note: str = "") -> None:
+    record("stt", seconds / 60 * STT_PER_MINUTE, note, seconds=round(seconds, 2))
 
 
 def log_doc_ai(pages: int, note: str = "") -> None:

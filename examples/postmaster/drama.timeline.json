@@ -1,24 +1,24 @@
 {
- "duration": 563.8,
+ "duration": 561.8,
  "chapters": [
   [
    0.0,
    "দৃশ্য 1: প্রবাসীর সন্ধ্যা"
   ],
   [
-   110.95759637188206,
+   110.35438548752832,
    "দৃশ্য 2: স্বরে অ, স্বরে আ"
   ],
   [
-   229.09403628117917,
+   228.07781859410431,
    "দৃশ্য 3: শ্রাবণের শয্যাপাশে"
   ],
   [
-   342.5562358276644,
+   340.9646303854875,
    "দৃশ্য 4: সে কী করে হবে"
   ],
   [
-   432.6479591836735,
+   431.0563537414966,
    "দৃশ্য 5: নদীর প্রবাহে"
   ]
  ],
@@ -50,516 +50,516 @@
    "sfx": "match_strike"
   },
   {
-   "t": 33.4,
+   "t": 33.21,
    "line": "postmaster",
    "dur": 2.62
   },
   {
-   "t": 36.36,
+   "t": 36.17,
    "sfx": "anklet_bells"
   },
   {
-   "t": 37.36,
+   "t": 37.17,
    "line": "postmaster",
    "dur": 5.19
   },
   {
-   "t": 42.91,
+   "t": 42.72,
    "sfx": "paper_rustle"
   },
   {
-   "t": 43.63,
+   "t": 43.02,
    "line": "ratan",
    "dur": 2.76
   },
   {
-   "t": 46.74,
+   "t": 46.13,
    "line": "postmaster",
    "dur": 3.27
   },
   {
-   "t": 50.36,
+   "t": 49.76,
    "line": "ratan",
    "dur": 7.97
   },
   {
-   "t": 58.68,
+   "t": 58.08,
    "line": "postmaster",
    "dur": 3.19
   },
   {
-   "t": 62.23,
+   "t": 61.62,
    "line": "ratan",
    "dur": 10.05
   },
   {
-   "t": 74.13,
+   "t": 73.53,
    "line": "postmaster",
    "dur": 4.76
   },
   {
-   "t": 79.25,
+   "t": 78.64,
    "line": "ratan",
    "dur": 2.58
   },
   {
-   "t": 82.17,
+   "t": 81.57,
    "line": "postmaster",
    "dur": 5.29
   },
   {
-   "t": 87.81,
+   "t": 87.21,
    "line": "ratan",
    "dur": 5.35
   },
   {
-   "t": 93.51,
+   "t": 92.91,
    "line": "postmaster",
    "dur": 4.58
   },
   {
-   "t": 100.95,
+   "t": 100.34,
    "line": "narrator",
    "dur": 5.86
   },
   {
-   "t": 110.96,
+   "t": 110.35,
    "music": "start pastoral"
   },
   {
-   "t": 114.66,
+   "t": 114.05,
    "line": "narrator",
    "dur": 11.28
   },
   {
-   "t": 126.29,
+   "t": 125.68,
    "line": "postmaster",
    "dur": 6.51
   },
   {
-   "t": 133.15,
+   "t": 132.55,
    "sfx": "distant_song"
   },
   {
-   "t": 134.15,
+   "t": 133.55,
    "line": "postmaster",
    "dur": 1.86
   },
   {
-   "t": 136.36,
+   "t": 135.76,
    "sfx": "anklet_bells"
   },
   {
-   "t": 137.36,
+   "t": 136.76,
    "line": "ratan",
    "dur": 3.2
   },
   {
-   "t": 140.91,
+   "t": 140.31,
    "line": "postmaster",
    "dur": 5.8
   },
   {
-   "t": 147.06,
+   "t": 146.46,
    "line": "ratan",
    "dur": 1.57
   },
   {
-   "t": 148.98,
+   "t": 148.38,
    "line": "postmaster",
    "dur": 4.43
   },
   {
-   "t": 153.76,
+   "t": 153.16,
    "sfx": "paper_rustle"
   },
   {
-   "t": 154.48,
+   "t": 153.46,
    "line": "postmaster",
    "dur": 5.32
   },
   {
-   "t": 160.15,
+   "t": 159.14,
    "line": "ratan",
    "dur": 3.27
   },
   {
-   "t": 163.77,
+   "t": 162.76,
    "line": "postmaster",
    "dur": 6.64
   },
   {
-   "t": 170.77,
+   "t": 169.75,
    "line": "ratan",
    "dur": 1.98
   },
   {
-   "t": 173.1,
+   "t": 172.08,
    "line": "postmaster",
    "dur": 8.06
   },
   {
-   "t": 181.51,
+   "t": 180.5,
    "line": "ratan",
    "dur": 2.59
   },
   {
-   "t": 186.45,
+   "t": 185.43,
    "line": "narrator",
    "dur": 9.02
   },
   {
-   "t": 195.82,
+   "t": 194.8,
    "line": "ratan",
    "dur": 3.77
   },
   {
-   "t": 199.94,
+   "t": 198.92,
    "line": "postmaster",
    "dur": 0.68
   },
   {
-   "t": 200.97,
+   "t": 199.96,
    "line": "ratan",
    "dur": 1.58
   },
   {
-   "t": 202.9,
+   "t": 201.88,
    "sting": "comic_hit"
   },
   {
-   "t": 203.6,
+   "t": 202.58,
    "line": "postmaster",
    "dur": 4.5
   },
   {
-   "t": 208.45,
+   "t": 207.43,
    "line": "ratan",
    "dur": 1.26
   },
   {
-   "t": 211.56,
+   "t": 210.54,
    "line": "narrator",
    "dur": 10.89
   },
   {
-   "t": 229.09,
+   "t": 228.08,
    "music": "start suspense"
   },
   {
-   "t": 232.79,
+   "t": 231.78,
    "line": "narrator",
    "dur": 10.2
   },
   {
-   "t": 243.34,
+   "t": 242.32,
    "sfx": "thunder"
   },
   {
-   "t": 244.34,
+   "t": 243.32,
    "line": "narrator",
    "dur": 11.11
   },
   {
-   "t": 255.8,
+   "t": 254.79,
    "sfx": "door_creak"
   },
   {
-   "t": 256.8,
+   "t": 255.63,
    "line": "ratan",
    "dur": 1.76
   },
   {
-   "t": 258.91,
+   "t": 257.74,
    "line": "ratan",
    "dur": 1.9
   },
   {
-   "t": 261.16,
+   "t": 259.98,
    "line": "postmaster",
    "dur": 4.24
   },
   {
-   "t": 265.75,
+   "t": 264.57,
    "sfx": "footsteps_wood"
   },
   {
-   "t": 266.75,
+   "t": 265.57,
    "line": "ratan",
    "dur": 4.61
   },
   {
-   "t": 271.71,
+   "t": 270.53,
    "line": "ratan",
    "dur": 2.93
   },
   {
-   "t": 276.99,
+   "t": 275.81,
    "line": "narrator",
    "dur": 12.42
   },
   {
-   "t": 289.76,
+   "t": 288.58,
    "line": "ratan",
    "dur": 4.09
   },
   {
-   "t": 294.19,
+   "t": 293.01,
    "line": "postmaster",
    "dur": 1.86
   },
   {
-   "t": 296.4,
+   "t": 295.22,
    "line": "ratan",
    "dur": 6.4
   },
   {
-   "t": 303.15,
+   "t": 301.97,
    "line": "postmaster",
    "dur": 2.83
   },
   {
-   "t": 306.32,
+   "t": 305.15,
    "sfx": "water_splash"
   },
   {
-   "t": 307.32,
+   "t": 306.15,
    "line": "narrator",
    "dur": 7.04
   },
   {
-   "t": 314.71,
+   "t": 313.53,
    "music": "crossfade melancholy"
   },
   {
-   "t": 315.91,
+   "t": 314.73,
    "sfx": "paper_rustle"
   },
   {
-   "t": 316.63,
+   "t": 315.04,
    "line": "narrator",
    "dur": 11.19
   },
   {
-   "t": 328.17,
+   "t": 326.58,
    "line": "postmaster",
    "dur": 5.13
   },
   {
-   "t": 333.65,
+   "t": 332.06,
    "line": "ratan",
    "dur": 2.06
   },
   {
-   "t": 336.06,
+   "t": 334.46,
    "sting": "sad_chord"
   },
   {
-   "t": 342.56,
+   "t": 340.96,
    "music": "start melancholy"
   },
   {
-   "t": 346.26,
+   "t": 344.66,
    "line": "narrator",
    "dur": 13.95
   },
   {
-   "t": 360.56,
+   "t": 358.97,
    "sfx": "door_knock"
   },
   {
-   "t": 361.56,
+   "t": 359.97,
    "line": "postmaster",
    "dur": 2.62
   },
   {
-   "t": 364.53,
+   "t": 362.94,
    "line": "ratan",
    "dur": 1.4
   },
   {
-   "t": 366.28,
+   "t": 364.69,
    "line": "postmaster",
    "dur": 1.27
   },
   {
-   "t": 367.9,
+   "t": 366.3,
    "sfx": "footsteps_wood"
   },
   {
-   "t": 368.9,
+   "t": 367.3,
    "line": "postmaster",
    "dur": 2.46
   },
   {
-   "t": 371.7,
+   "t": 370.11,
    "line": "ratan",
    "dur": 0.52
   },
   {
-   "t": 372.58,
+   "t": 370.99,
    "line": "postmaster",
    "dur": 0.83
   },
   {
-   "t": 373.75,
+   "t": 372.16,
    "line": "ratan",
    "dur": 1.29
   },
   {
-   "t": 376.9,
+   "t": 375.3,
    "line": "postmaster",
    "dur": 2.83
   },
   {
-   "t": 380.08,
+   "t": 378.49,
    "sfx": "water_splash"
   },
   {
-   "t": 381.08,
+   "t": 379.49,
    "line": "narrator",
    "dur": 11.19
   },
   {
-   "t": 392.63,
+   "t": 391.03,
    "line": "ratan",
    "dur": 0.47
   },
   {
-   "t": 393.45,
+   "t": 391.86,
    "line": "narrator",
    "dur": 10.2
   },
   {
-   "t": 403.99,
+   "t": 402.4,
    "line": "ratan",
    "dur": 1.55
   },
   {
-   "t": 405.89,
+   "t": 404.3,
    "line": "postmaster",
    "dur": 1.94
   },
   {
-   "t": 408.18,
+   "t": 406.59,
    "line": "ratan",
    "dur": 1.91
   },
   {
-   "t": 412.45,
+   "t": 410.86,
    "line": "postmaster",
    "dur": 1.5
   },
   {
-   "t": 416.29,
+   "t": 414.7,
    "line": "narrator",
    "dur": 11.2
   },
   {
-   "t": 427.85,
+   "t": 426.26,
    "sfx": "water_splash"
   },
   {
-   "t": 432.65,
+   "t": 431.06,
    "music": "start warm_resolution"
   },
   {
-   "t": 436.35,
+   "t": 434.76,
    "line": "narrator",
    "dur": 10.06
   },
   {
-   "t": 446.76,
+   "t": 445.17,
    "line": "postmaster",
    "dur": 7.22
   },
   {
-   "t": 454.33,
+   "t": 452.74,
    "line": "ratan",
    "dur": 3.41
   },
   {
-   "t": 458.09,
+   "t": 456.5,
    "line": "postmaster",
    "dur": 7.9
   },
   {
-   "t": 466.34,
+   "t": 464.75,
    "sting": "sad_chord"
   },
   {
-   "t": 467.04,
+   "t": 465.45,
    "line": "ratan",
    "dur": 3.49
   },
   {
-   "t": 470.88,
+   "t": 469.29,
    "line": "postmaster",
    "dur": 2.47
   },
   {
-   "t": 473.7,
+   "t": 472.11,
    "line": "ratan",
    "dur": 2.94
   },
   {
-   "t": 478.49,
+   "t": 476.9,
    "line": "narrator",
    "dur": 6.87
   },
   {
-   "t": 485.72,
+   "t": 484.12,
    "line": "postmaster",
    "dur": 4.06
   },
   {
-   "t": 490.13,
+   "t": 488.54,
    "sfx": "paper_rustle"
   },
   {
-   "t": 490.85,
+   "t": 488.84,
    "line": "ratan",
    "dur": 3.34
   },
   {
-   "t": 494.54,
+   "t": 492.54,
    "sfx": "footsteps_gravel"
   },
   {
-   "t": 495.54,
+   "t": 493.54,
    "line": "narrator",
    "dur": 7.62
   },
   {
-   "t": 503.51,
+   "t": 501.5,
    "music": "crossfade melancholy"
   },
   {
-   "t": 504.71,
+   "t": 502.7,
    "line": "narrator",
    "dur": 8.76
   },
   {
-   "t": 513.81,
+   "t": 511.81,
    "line": "postmaster",
    "dur": 3.29
   },
   {
-   "t": 517.46,
+   "t": 515.45,
    "sfx": "water_splash"
   },
   {
-   "t": 518.46,
+   "t": 516.45,
    "line": "narrator",
    "dur": 8.62
   },
   {
-   "t": 529.42,
+   "t": 527.42,
    "line": "narrator",
    "dur": 10.36
   },
   {
-   "t": 543.14,
+   "t": 541.13,
    "line": "narrator",
    "dur": 11.3
   }

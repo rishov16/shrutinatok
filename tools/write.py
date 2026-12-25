@@ -12,7 +12,8 @@ sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 from drama import credits  # noqa: E402
 from drama.bible import make_bible  # noqa: E402
 from drama.ingest import from_text  # noqa: E402
-from drama.script import to_text, write_all  # noqa: E402
+from drama import director  # noqa: E402
+from drama.script import to_text  # noqa: E402
 
 
 def main(args: list[str]) -> None:
@@ -26,8 +27,15 @@ def main(args: list[str]) -> None:
         bible = make_bible(from_text((d / "story.txt").read_text()), minutes)
         bible_file.write_text(json.dumps(bible, ensure_ascii=False, indent=1))
         print(f"story bible: {len(bible['characters'])} characters, {len(bible['scenes'])} scenes")
-    scenes = write_all(bible, on_progress=lambda n, total: print(f"  writing scene {n}/{total}…", flush=True))
+    scenes, log = director.write_directed(
+        bible, on_progress=lambda n, total, what: print(f"  scene {n}/{total}: {what}…", flush=True))
     (d / "scenes.json").write_text(json.dumps(scenes, ensure_ascii=False, indent=1))
+    voices, notes = director.cast(bible)
+    (d / "cast.json").write_text(json.dumps(voices, ensure_ascii=False, indent=1))
+    (d / "director.json").write_text(json.dumps({**notes, "scene_reviews": log}, ensure_ascii=False, indent=1))
+    for e in log:
+        print(f"  director on scene {e['scene']}: {e['first_verdict']}" + (" → rewritten" if e.get("rewritten") else ""))
+    print(f"  cast: " + ", ".join(f"{r}={v['speaker']}" for r, v in voices.items()))
     (d / "script.txt").write_text("\n\n".join(f"### SCENE {s['scene']}\n{to_text(s['events'])}" for s in scenes))
     print(f"done in {time.time() - t:.0f}s · spoken characters: {sum(s['spoken_chars'] for s in scenes)}")
     print(credits.line())

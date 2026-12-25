@@ -27,7 +27,7 @@ LOOPS = {
     "rain": ("rain ambience", 20, 300), "heavy_rain": ("heavy rain storm", 20, 300),
     "wind": ("wind howling ambience", 20, 300), "night_insects": ("crickets night ambience", 20, 300),
     "river": ("river stream flowing", 20, 300), "sea": ("ocean waves shore", 20, 300),
-    "forest_day": ("forest birds ambience day", 20, 300),
+    "forest_day": ("forest birds morning ambience", 20, 300),
     "village_morning": ("village morning birds rural india", 20, 300),
     "crowd_market": ("indian market crowd ambience", 20, 300),
     "train_moving": ("train interior moving clatter", 20, 300),
@@ -35,8 +35,8 @@ LOOPS = {
 }
 ONCE = {
     "thunder": ("thunder clap rumble", 3, 15), "door_creak": ("door creak wooden", 1, 6),
-    "door_knock": ("knocking wooden door", 1, 5), "door_slam": ("door slam", 0.5, 4),
-    "footsteps_wood": ("footsteps wooden floor slow", 2, 10),
+    "door_knock": ("knocking wooden door", 1, 5), "door_slam": ("wooden door slam close", 0.5, 4),
+    "footsteps_wood": ("footsteps wooden floor walking", 2, 10),
     "footsteps_gravel": ("footsteps gravel walking", 2, 10),
     "anklet_bells": ("ghungroo anklet bells", 1, 10), "temple_bell": ("temple bell", 2, 15),
     "conch_shell": ("conch shell blow shankh", 2, 12), "dog_bark": ("dog barking distant", 1, 6),
@@ -62,18 +62,24 @@ MUSIC = {
 }
 
 
+# Results whose title contains these don't fit a story set in old Bengal.
+AVOID = ("heel", "gun", "shot", "car ", "phone", "electr", "synth", "robot", "laser", "wind")
+
+
 def search(key: str, query: str, lo: float, hi: float) -> dict | None:
     params = {
         "query": query,
         "filter": f'license:"Creative Commons 0" duration:[{lo} TO {hi}]',
         "fields": "id,name,username,license,duration,previews,num_downloads,avg_rating,url",
         "sort": "downloads_desc",
-        "page_size": 5,
+        "page_size": 15,
         "token": key,
     }
     with urllib.request.urlopen(f"{API}?{urllib.parse.urlencode(params)}", timeout=30) as r:
         results = json.load(r).get("results", [])
-    return results[0] if results else None
+    ok = [r for r in results
+          if not any(w in r["name"].lower() for w in AVOID if w not in query.lower())]
+    return ok[0] if ok else None
 
 
 def main(args: list[str]) -> None:

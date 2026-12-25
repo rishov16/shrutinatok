@@ -111,26 +111,36 @@ ul.plan li{margin:4px 0}
           <rect x="0" y="0" width="160" height="28" fill="var(--card)" stroke="currentColor" stroke-width="1.5"/>
           <text x="80" y="19" text-anchor="middle">1. your own files</text>
           <rect x="0" y="32" width="160" height="28" fill="var(--card)" stroke="currentColor" stroke-width="1.5"/>
-          <text x="80" y="51" text-anchor="middle">2. Freesound (CC0)</text>
+          <text x="80" y="51" text-anchor="middle">2. Freesound: 34 CC0</text>
           <rect x="0" y="64" width="160" height="28" fill="var(--card)" stroke="currentColor" stroke-width="1.5"/>
-          <text x="80" y="83" text-anchor="middle">3. synthesized pack</text>
+          <text x="80" y="83" text-anchor="middle">3. synthesized: rest</text>
           <text x="172" y="40" fill="var(--muted)">first match</text>
           <text x="172" y="56" fill="var(--muted)">wins</text>
         </g>
         <line x1="847" y1="546" x2="847" y2="504" stroke="currentColor" stroke-width="2" marker-end="url(#ar)"/>
         <text x="856" y="530" font-size="12" fill="currentColor">music, SFX</text>
 
-        <!-- planned: Saaras check -->
-        <g transform="translate(1014,560)">
-          <rect width="160" height="64" fill="none" stroke="var(--red)" stroke-width="1.5" stroke-dasharray="6 5"/>
-          <text x="80" y="26" font-size="13" text-anchor="middle" font-weight="600" fill="var(--red)">Saaras check</text>
-          <text x="80" y="44" font-size="11" text-anchor="middle" fill="var(--muted)">flag garbled lines</text>
-          <text x="80" y="58" font-size="11" text-anchor="middle" fill="var(--muted)">planned</text>
+        <!-- voice catalogue feeding the director's casting -->
+        <g transform="translate(273,548)">
+          <rect width="160" height="92" fill="var(--card)" stroke="currentColor" stroke-width="1.5"/>
+          <text x="12" y="22" font-size="13" font-weight="600" fill="currentColor">Voice catalogue</text>
+          <text x="12" y="40" font-size="11" fill="var(--muted)">40 voices: pitch, pace,</text>
+          <text x="12" y="55" font-size="11" fill="var(--muted)">expressiveness, Sarvam</text>
+          <text x="12" y="70" font-size="11" fill="var(--muted)">notes, Bengali clarity</text>
+          <text x="12" y="85" font-size="11" font-weight="600" fill="var(--red)">Saaras speech-to-text</text>
         </g>
-        <path d="M680,480 C720,600 900,640 1010,600" stroke="var(--red)" stroke-width="1.5" fill="none" stroke-dasharray="6 5" marker-end="url(#arr)"/>
+        <line x1="353" y1="546" x2="353" y2="504" stroke="currentColor" stroke-width="2" marker-end="url(#ar)"/>
+        <!-- planned: the director's ears -->
+        <g transform="translate(26,560)">
+          <rect width="160" height="64" fill="none" stroke="var(--red)" stroke-width="1.5" stroke-dasharray="6 5"/>
+          <text x="80" y="24" font-size="13" text-anchor="middle" font-weight="600" fill="var(--red)">Director's ears</text>
+          <text x="80" y="42" font-size="11" text-anchor="middle" fill="var(--muted)">audio model hears</text>
+          <text x="80" y="56" font-size="11" text-anchor="middle" fill="var(--muted)">each voice · planned</text>
+        </g>
+        <line x1="188" y1="592" x2="269" y2="592" stroke="var(--red)" stroke-width="1.5" stroke-dasharray="6 5" marker-end="url(#arr)"/>
       </svg>
       </div>
-      <figcaption>Solid boxes are built and working; dashed ones are planned. Red labels name the Sarvam product doing the work; the story bible and the scenes are written by GLM 5.3 through Sarvam's Token Factory. It won a bake-off of seven models on Tagore's Postmaster for understanding and for natural Bengali; DeepSeek V4.1 Flash is the fallback writer. The editor in the web app re-voices only the lines you change. Nothing is voiced until you approve the script, so mistakes in the writing never cost speech credits.</figcaption>
+      <figcaption>Solid boxes are built and working; dashed ones are planned. Red labels name the Sarvam product doing the work; the story bible and the scenes are written by GLM 5.3 through Sarvam's Token Factory. It won a bake-off of seven models on Tagore's Postmaster for understanding and for natural Bengali; DeepSeek V4.1 Flash is the fallback writer. GLM 5.3 also plays the director: it reviews every scene and casts the voices from a catalogue of measured voice profiles, with a reason for each role. Sound effects are now real CC0 recordings from Freesound. The editor in the web app re-voices only the lines you change. Nothing is voiced until you approve the script, so mistakes in the writing never cost speech credits.</figcaption>
     </figure>
   </div>
 </section>
@@ -161,8 +171,7 @@ ul.plan li{margin:4px 0}
     <h2 style="margin-top:36px">Planned next</h2>
     <ul class="plan">
       <li><span class="tag">Voice cloning:</span> narrate the drama in your own voice from a 10–15 second sample (Bengali supported).</li>
-      <li><span class="tag">Saaras check:</span> transcribe each voiced line and flag ones that don't match the script.</li>
-      <li><span class="tag">Freesound recordings:</span> real CC0 sound effects replace the synthesized ones once an API key is added.</li>
+      <li><span class="tag">Director's ears:</span> no model on Sarvam's API takes audio input, so an audio-capable model would listen to each voice sample once and describe it; the director then casts from what was heard, not only from measurements.</li>
       <li><span class="tag">Hosting:</span> the Gradio web app (built: upload, pick 5, 10 or 15 minutes, read, edit behind a button, render) goes on Hugging Face Spaces for a public link.</li>
     </ul>
   </div>
@@ -190,12 +199,12 @@ ul.plan li{margin:4px 0}
     [26, "", "Upload", [".txt .docx .pdf, photos", "up to 20 pages", "and 40,000 characters"], {t: "you"}, {input: true}],
     [273, "1", "Read the file", ["OCR in Bengali for", "scans, PDFs and Word", ""], {t: "Sarvam Vision", sarvam: true}],
     [520, "2", "Understand", ["whole story → tone,", "characters, voices,", "scene outline"], {t: "GLM 5.3 · Sarvam API", sarvam: true}],
-    [767, "3", "Write scenes", ["new dialogue in chalit", "Bengali + music, SFX,", "pause, emotion cues"], {t: "GLM 5.3 · Sarvam API", sarvam: true}],
+    [767, "3", "Write + review", ["writer drafts a scene;", "the director reviews it,", "sends notes, one rewrite"], {t: "GLM 5.3 writer + director", sarvam: true}],
     [1014, "4", "Review", ["read the script; the", "Edit button opens lines,", "cues, cast, bible, story"], {t: "web app · no audio yet"}],
   ];
   const r2 = [
     [26, "", "Your voice", ["10–15 s sample", "becomes the narrator", ""], {t: "Voice cloning · planned", sarvam: true}, {planned: true}],
-    [273, "5", "Cast voices", ["role → voice by gender,", "age; pitch and pace", "keep voices apart"], {t: "Bulbul personas", sarvam: true}],
+    [273, "5", "Director casts", ["reads characters and", "the voice catalogue;", "a reason for each role"], {t: "GLM 5.3 director", sarvam: true}],
     [520, "6", "Voice lines", ["emotion → pace, pitch,", "loudness, temperature", ""], {t: "Bulbul v4 + v3", sarvam: true}],
     [767, "7", "Mix", ["music ducks under", "speech; fades, loops,", "stings, echo for ghosts"], {t: "ffmpeg + numpy"}],
     [1014, "", "drama.mp3", ["a chapter per scene", "loudness evened out", ""], {t: "ready to share"}, {input: true}],
