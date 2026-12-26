@@ -203,3 +203,17 @@ def loop_to(x: np.ndarray, dur: float, xfade: float = 1.5) -> np.ndarray:
         out[pos:pos + len(seg)] += seg
         pos += len(seg) - xf
     return out[:n]
+
+
+def trim_edges(x: np.ndarray, start: bool = True, end: bool = True, floor_db: float = -42, keep: float = 0.03) -> np.ndarray:
+    """Cut the silence a TTS clip carries at its start and/or end (keeping a few ms), so phrases of one
+    line join like one breath."""
+    mono = np.abs(x).max(axis=1) if x.ndim == 2 else np.abs(x)
+    peak = float(mono.max()) or 1.0
+    loud = np.nonzero(mono > peak * 10 ** (floor_db / 20))[0]
+    if not len(loud):
+        return x
+    pad = int(keep * SR)
+    a = max(0, loud[0] - pad) if start else 0
+    b = min(len(x), loud[-1] + pad) if end else len(x)
+    return x[a:b]

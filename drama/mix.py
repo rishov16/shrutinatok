@@ -126,6 +126,8 @@ def _gap_after(e: dict, nxt: dict | None) -> float:
     """Quick exchanges sit tight, heavy lines get air, a broken-off line is cut into."""
     if e["text"].rstrip().endswith(("—", "–", "-")):
         return -0.25
+    if nxt and nxt.get("phrase") and nxt.get("speaker") == e["speaker"]:
+        return 0.04   # the next phrase of the same line: one breath; its own pause carries any beat
     gap = 0.25 if nxt and nxt.get("speaker") == e["speaker"] else 0.35
     if D.family(e.get("emotion", "")) in QUICK:
         gap -= 0.1
@@ -171,7 +173,7 @@ def build_timeline(bible: dict, scenes: list[dict], voices: dict, on_progress=No
                 gender = genders.get(e["speaker"])
                 human = _human_sound(e, gender) if gender else None
                 placed = None
-                if human and k - last_human.get(e["speaker"], -99) >= HUMAN_COOLDOWN:
+                if human and not e.get("phrase") and k - last_human.get(e["speaker"], -99) >= HUMAN_COOLDOWN:
                     hx = asset("human", human)
                     if hx is not None:
                         kind = human.split("_")[0]
@@ -181,15 +183,18 @@ def build_timeline(bible: dict, scenes: list[dict], voices: dict, on_progress=No
                         tl.voices.append((at, hx, human))
                         last_human[e["speaker"]] = k
                         placed = human
+                nxt = line_events[k + 1] if k + 1 < len(line_events) else None
+                joins_next = bool(nxt and nxt.get("phrase") and nxt.get("speaker") == e["speaker"])
                 clip = _voice_clip(render_line(e["text"], v, e["emotion"], e.get("perf")),
                                    e["speaker"], e["emotion"], ids, pos, space)
+                if e.get("phrase") or joins_next:   # phrases of one line join without the clips' silences
+                    clip = dsp.trim_edges(clip, start=bool(e.get("phrase")), end=joins_next)
                 tl.voices.append((t, clip, e["speaker"]))
                 dur = len(clip) / SR
                 tl.speech.append((t, t + dur))
                 tl.log.append({"t": round(t, 2), "line": e["speaker"], "dur": round(dur, 2),
                                "pos": pos, "human": placed, "text": e["text"], "emotion": e["emotion"],
                                "scene": sc["scene"]})
-                nxt = line_events[k + 1] if k + 1 < len(line_events) else None
                 t += dur + _gap_after(e, nxt)
                 spoken_yet = True
                 done += 1

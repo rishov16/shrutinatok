@@ -24,15 +24,15 @@ VOLUME = {"whisper": 0.55, "hushed": 0.68, "soft": 0.8, "gentle": 0.9, "normal":
 EXPRESSION = {"flat": 0.42, "restrained": 0.52, "contained": 0.6, "natural": 0.68, "warm": 0.75,
               "expressive": 0.82, "vivid": 0.9, "heightened": 0.97}
 STEP = {"pace": 0.12, "loudness": 0.5, "temperature": 0.18}   # largest change between a character's lines
-MAX_PHRASES = 4
+MAX_PHRASES = 6
 
-CHUNK = 12   # lines marked per call (phrases make rows longer); the director always reads the whole scene
+CHUNK = 8    # lines marked per call (finer phrases make many rows); the director always reads the whole scene
 # Words an actor may add to carry emotion the TTS can't be told about (interjections, tone particles).
 PERF_WORDS = ["আহা", "আহ", "উঃ", "উফ", "ইস", "ওমা", "ও", "হুম", "আচ্ছা", "আরে", "এ্যাই", "এই", "হায়", "বাবা",
               "তো", "রে", "গো", "গা", "না", "কি", "যে", "ই", "বুঝি", "বইকি", "হ্যাঁ", "উঁহু", "ইশ"]
 MAX_ADDED = 2
 
-# Two worked examples, written for this prompt (not from any story the company adapts). The code
+# Five worked examples, written for this prompt (not from any story the company adapts). The code
 # checks them against its own rules at import, so an example can never teach a mistake.
 EXAMPLES = [
     {"title": "Storm night: a mother waits for her son",
@@ -44,7 +44,8 @@ EXAMPLES = [
                ("SON", "pleading", "নদীর ধারে বাছুরটা আটকে গিয়েছিল, মা। ওকে ফেলে আসতে পারলাম না।"),
                ("MOTHER", "tender", "পাগল ছেলে আমার। আয়, ভেজা জামাটা ছাড়।")],
      "marks": """ARC: 1-2 dread building ; 3-4 a jolt of fear ; 5 relief bursting out as anger ; 6-7 anger melting into tenderness
-1 | anxious | 3 | unhurried | soft | contained | 600 | no | storyteller leaning in; the storm is outside, the fear is inside | বাইরে তখন ঝড় উঠেছে। মা বারবার, দরজার দিকে তাকাচ্ছেন।
+1.1 | anxious | 3 | unhurried | soft | contained | 600 | no | storyteller leaning in; the storm outside | বাইরে তখন ঝড় উঠেছে।
+1.2 | anxious | 3 | slow | hushed | warm | 350 | no | the fear inside; her glances, one after another | মা বারবার, দরজার দিকে তাকাচ্ছেন।
 2.1 | anxious | 3 | slow | hushed | warm | 700 | no | to herself, the thought trails off | খোকা এখনও ফিরল না…
 2.2 | anxious | 4 | quick | normal | expressive | 200 | no | the worry spills over into a real question | এত রাত হল, কোথায় গেল ছেলেটা?
 3 | hushed | 3 | quick | soft | contained | 1100 | yes | a held silence, then the knock lands | হঠাৎ, দরজায় টোকা।
@@ -70,6 +71,56 @@ EXAMPLES = [
 4 | laughing | 4 | brisk | raised | heightened | 150 | no | can't hold the laugh in | ওমা, শুধু দেখছিলি! মুখে তো রস লেগে আছে।
 5.1 | amused | 3 | measured | gentle | warm | 400 | yes | gives in with a grin | আচ্ছা, একটা খেয়েছি।
 5.2 | joyful | 3 | quick | normal | expressive | 150 | no | generous, lifting at the end | তুইও খাবি?"""},
+    {"title": "An old mansion at night: narration in breath groups",
+     "lines": [("NARRATOR", "hushed", "পুরোনো জমিদারবাড়ির দালানে তখন একটাও আলো জ্বলছে না, শুধু জানলার ফাঁক দিয়ে চাঁদের আলো এসে পড়েছে মেঝের উপর।"),
+               ("NARRATOR", "scared", "হঠাৎ, উপরের ঘর থেকে একটা শব্দ এল, যেন কেউ খুব ধীরে ধীরে চেয়ার টানছে।"),
+               ("GOPAL", "scared", "কে? কে ওখানে? সাড়া দাও বলছি!"),
+               ("NARRATOR", "hushed", "কোনো উত্তর এল না।")],
+     "marks": """ARC: 1 stillness ; 2 dread creeping in ; 3 fear dressed up as courage ; 4 silence
+1.1 | hushed | 2 | slow | soft | contained | 800 | no | stillness; the storyteller lowers his voice | পুরোনো জমিদারবাড়ির দালানে,
+1.2 | hushed | 2 | slow | hushed | contained | 60 | no | the same breath: not one light | তখন একটাও আলো জ্বলছে না,
+1.3 | awed | 2 | lingering | soft | warm | 300 | no | the moonlight, almost beautiful | শুধু জানলার ফাঁক দিয়ে চাঁদের আলো এসে পড়েছে মেঝের উপর।
+2.1 | anxious | 3 | quick | gentle | expressive | 700 | yes | a sudden alert | হঠাৎ,
+2.2 | anxious | 3 | measured | soft | contained | 150 | no | listening hard | উপরের ঘর থেকে একটা শব্দ এল,
+2.3 | scared | 4 | lingering | hushed | warm | 200 | no | drawing the words out like the chair | যেন কেউ খুব… ধীরে ধীরে চেয়ার টানছে।
+3.1 | scared | 4 | quick | firm | vivid | 600 | yes | startled, the voice too high | কে?
+3.2 | scared | 4 | brisk | raised | vivid | 200 | no | peering into the dark | কে ওখানে?
+3.3 | stern | 4 | measured | loud | expressive | 250 | no | false courage, each word placed | সাড়া দাও বলছি!
+4 | hushed | 2 | slow | hushed | restrained | 1500 | no | the longest silence, then almost nothing | কোনো উত্তর এল না।"""},
+    {"title": "A daughter leaves home: grief held back until it breaks",
+     "lines": [("FATHER", "resigned", "যা মা, শ্বশুরবাড়িতে সবাইকে মান্যি করে চলিস।"),
+               ("DAUGHTER", "sad", "বাবা, তুমি ঠিকমতো ওষুধ খাবে তো? আমি না থাকলে তো কেউ মনে করিয়ে দেবে না।"),
+               ("FATHER", "tender", "খাব রে, খাব। তুই আমার জন্য ভাবিস না।"),
+               ("DAUGHTER", "pleading", "চিঠি দেবে তো, বাবা? প্রতি সপ্তাহে?"),
+               ("FATHER", "sad", "দেব। এখন যা, নৌকা ছেড়ে দেবে।")],
+     "marks": """ARC: 1 a father holding himself together ; 2-4 her worry turning into pleading ; 5 he almost breaks and hurries her away
+1.1 | resigned | 3 | slow | gentle | contained | 900 | no | forcing calm into the farewell | যা মা,
+1.2 | tender | 2 | unhurried | soft | warm | 250 | no | advice to cover the ache | শ্বশুরবাড়িতে সবাইকে মান্যি করে চলিস।
+2.1 | sad | 3 | measured | gentle | warm | 500 | no | worried for him, not for herself | বাবা,
+2.2 | sad | 3 | measured | gentle | warm | 60 | no | the same breath, a real question | তুমি ঠিকমতো ওষুধ খাবে তো?
+2.3 | sad | 4 | slow | soft | expressive | 300 | no | the real fear: he will be alone | আমি না থাকলে, তো কেউ মনে করিয়ে দেবে না।
+3.1 | tender | 3 | slow | soft | warm | 600 | no | brushing it off, twice, too quickly | খাব রে, খাব।
+3.2 | coaxing | 3 | unhurried | gentle | natural | 200 | no | turning the worry back on her | তুই আমার জন্য ভাবিস না।
+4.1 | pleading | 4 | quick | gentle | expressive | 350 | no | clinging to a promise | চিঠি দেবে তো, বাবা?
+4.2 | pleading | 4 | slow | soft | vivid | 250 | no | almost a whisper; the tears are close | প্রতি সপ্তাহে?
+5.1 | sad | 4 | lingering | hushed | warm | 1200 | yes | a long beat; one word is all he can manage | দেব।
+5.2 | stern | 3 | brisk | firm | contained | 300 | no | hurrying her before he breaks | এখন যা, নৌকা ছেড়ে দেবে।"""},
+    {"title": "A fish market: haggling with interruptions",
+     "lines": [("NARRATOR", "joyful", "হাটবারের সকাল। মাছের বাজারে তখন দরদামের ধুম।"),
+               ("BUYER", "stern", "এই রুই কত করে?"),
+               ("SELLER", "amused", "আটশো টাকা কেজি, বাবু, একেবারে টাটকা, এখনও লাফাচ্ছে!"),
+               ("BUYER", "angry", "আটশো! তোমার কি মাথা খারাপ হয়েছে?"),
+               ("SELLER", "teasing", "আচ্ছা আচ্ছা, আপনার জন্য সাতশো। আর এক পয়সাও কম না।")],
+     "marks": """ARC: 1 a market morning ; 2-5 haggling, the seller enjoying every moment
+1.1 | joyful | 3 | quick | normal | vivid | 300 | no | the bustle of the market | হাটবারের সকাল।
+1.2 | amused | 3 | brisk | normal | expressive | 150 | no | a smile at the haggling to come | মাছের বাজারে তখন দরদামের ধুম।
+2 | stern | 3 | brisk | firm | contained | 200 | no | a hard-nosed buyer, no small talk | এই রুই কত করে?
+3.1 | amused | 3 | quick | firm | warm | 150 | no | naming the price with relish | আটশো টাকা কেজি, বাবু,
+3.2 | joyful | 4 | fast | raised | vivid | 40 | no | the patter rolls straight on | একেবারে টাটকা, এখনও লাফাচ্ছে!
+4.1 | angry | 4 | brisk | loud | vivid | 100 | yes | cutting him off, outraged | আটশো!
+4.2 | angry | 3 | quick | raised | expressive | 150 | no | mock disbelief | তোমার কি মাথা খারাপ হয়েছে?
+5.1 | amused | 3 | quick | gentle | warm | 250 | yes | soothing; he has played this game before | আচ্ছা আচ্ছা, আপনার জন্য সাতশো।
+5.2 | stern | 3 | measured | firm | contained | 200 | no | the final word, mock-serious | আর এক পয়সাও কম না।"""},
 ]
 
 
@@ -89,12 +140,15 @@ YOUR METHOD
 1. Read the WHOLE scene first. Find its emotional arc and its turning points, and write the ARC.
 2. For every character line, know what the character wants in this moment and what they are not \
 saying (the subtext). Your acting note says it in a few words; the marks make it audible.
-3. Phrase like an actor breathes. Split a line into phrases ("<n>.1", "<n>.2"… at most MAX_PHRASES) \
-wherever the feeling or the energy turns inside it, or where a long line needs a breath: a question \
-after a statement, a confession that brightens, anger that cracks into fear. Each phrase has its own \
-marks; together the phrases hold the whole line, in order. The pause of a later phrase is the small \
-beat inside the line (100-600 ms). Split the lines that need it; a short line that holds one feeling \
-stays whole.
+3. Phrase like an actor breathes, finely. Split a line into phrases ("<n>.1", "<n>.2"… at most \
+MAX_PHRASES) at its breath groups and wherever the feeling, the energy, the intention or the person \
+spoken to changes: a call and then a question, a statement and then a doubt, a confession that \
+brightens, anger that cracks into fear, an interjection before the words ("হায়… / রতন!"). Most lines \
+of more than about eight words become two or three phrases; long narration becomes breath groups of \
+a few words each, with the storyteller's pace and colour changing from group to group. Each phrase \
+has its own marks; together the phrases hold the whole line, in order. The pause of a later phrase is \
+the beat inside the line: 0-80 ms when the words run on in one breath, 150-600 ms for a real beat. A \
+short line that holds one feeling stays whole.
 4. Contrast and life: never three rows in a row with the same pace, volume and expressiveness. Quick \
 exchanges pick up their cues (pauses 100-300 ms); a painful answer waits (800-1500 ms); the biggest \
 moment of the scene gets the longest silence before it.
