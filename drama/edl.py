@@ -44,7 +44,7 @@ def export(bible: dict, scenes: list, voices: dict, public: Path, on_progress=No
         item = {"src": src, "start": round(start, 3), "dur": round(len(x) / dsp.SR, 3), "label": label}
         if label in names and li < len(lines) and abs(lines[li]["t"] - start) < 0.01:
             item |= {"speaker": label, "name": names[label], "text": lines[li]["text"],
-                     "emotion": lines[li]["emotion"], "pos": lines[li]["pos"]}
+                     "emotion": lines[li]["emotion"], "pos": lines[li]["pos"], "phrase": lines[li].get("phrase", 0)}
             li += 1
         out["voices"].append(item)
     for i, (start, x, name) in enumerate(tl.sfx):

@@ -194,6 +194,7 @@ def build_timeline(bible: dict, scenes: list[dict], voices: dict, on_progress=No
                 tl.speech.append((t, t + dur))
                 tl.log.append({"t": round(t, 2), "line": e["speaker"], "dur": round(dur, 2),
                                "pos": pos, "human": placed, "text": e["text"], "emotion": e["emotion"],
+                               "phrase": e.get("phrase", 0),
                                "scene": sc["scene"]})
                 t += dur + _gap_after(e, nxt)
                 spoken_yet = True
