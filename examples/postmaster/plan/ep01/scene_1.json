@@ -1,0 +1,446 @@
+{
+ "scene": 1,
+ "events": [
+  {
+   "type": "music",
+   "action": "start",
+   "name": "intro_theme",
+   "level": "full",
+   "ms": 3000
+  },
+  {
+   "type": "music",
+   "action": "crossfade",
+   "name": "melancholy",
+   "level": "bed",
+   "ms": 3000
+  },
+  {
+   "type": "sfx",
+   "action": "loop",
+   "name": "night_insects",
+   "level": "low"
+  },
+  {
+   "type": "line",
+   "speaker": "narrator",
+   "emotion": "tender",
+   "text": "প্রথম কাজেই উলাপুর গ্রামে আমাদের পোস্টমাস্টারকে আসতে হল। নীলকুঠির সাহেবের জোগাড়ে নতুন পোস্টঅফিস— একখানি অন্ধকার আটচালার মধ্যে।",
+   "perf": {
+    "pace": 0.93,
+    "loudness": 0.8,
+    "temperature": 0.7
+   },
+   "pause_before": 0,
+   "note": "warm scene-setting, unhurried",
+   "marks": {
+    "pace": "measured",
+    "volume": "soft",
+    "expressiveness": "natural"
+   },
+   "turn": false
+  },
+  {
+   "type": "line",
+   "speaker": "narrator",
+   "emotion": "neutral",
+   "text": "কলিকাতার ছেলে। জলের মাছ ডাঙায় উঠলে যেমন হয়, এই গণ্ডগ্রামে এসে তারও সেই দশা।",
+   "perf": {
+    "pace": 0.93,
+    "loudness": 1.0,
+    "temperature": 0.58
+   },
+   "pause_before": 400,
+   "note": "wry, slightly detached observation",
+   "marks": {
+    "pace": "measured",
+    "volume": "normal",
+    "expressiveness": "restrained"
+   },
+   "turn": false
+  },
+  {
+   "type": "pause",
+   "ms": 1200
+  },
+  {
+   "type": "sfx",
+   "action": "once",
+   "name": "distant_song",
+   "level": "low"
+  },
+  {
+   "type": "line",
+   "speaker": "narrator",
+   "emotion": "tender",
+   "text": "সন্ধ্যা। গোয়ালঘরের ধোঁয়া উঠছে, ঝোপে ঝোপে ঝিঁঝি ডাকছে, দূরে বাউলের দল খোল-করতাল বাজাচ্ছে। ঘরের কোণে ক্ষীণশিখা প্রদীপ জ্বলল।",
+   "perf": {
+    "pace": 0.86,
+    "loudness": 0.8,
+    "temperature": 0.7
+   },
+   "pause_before": 500,
+   "note": "lyrical evening atmosphere, let it breathe",
+   "marks": {
+    "pace": "slow",
+    "volume": "soft",
+    "expressiveness": "expressive"
+   },
+   "turn": false
+  },
+  {
+   "type": "sfx",
+   "action": "once",
+   "name": "match_strike",
+   "level": "low"
+  },
+  {
+   "type": "line",
+   "speaker": "postmaster",
+   "emotion": "hushed",
+   "text": "রতন…",
+   "perf": {
+    "pace": 0.93,
+    "loudness": 0.8,
+    "temperature": 0.53
+   },
+   "pause_before": 800,
+   "note": "quiet call across the dark, tentative",
+   "marks": {
+    "pace": "measured",
+    "volume": "soft",
+    "expressiveness": "restrained"
+   },
+   "turn": false
+  },
+  {
+   "type": "pause",
+   "ms": 800
+  },
+  {
+   "type": "line",
+   "speaker": "ratan",
+   "emotion": "distant",
+   "text": "কী গা বাবু, কেন ডাকছ?",
+   "perf": {
+    "pace": 0.93,
+    "loudness": 1.0,
+    "temperature": 0.68
+   },
+   "pause_before": 300,
+   "note": "busy, slightly puzzled, from the doorway",
+   "marks": {
+    "pace": "measured",
+    "volume": "normal",
+    "expressiveness": "natural"
+   },
+   "turn": false
+  },
+  {
+   "type": "line",
+   "speaker": "postmaster",
+   "emotion": "tender",
+   "text": "তুই কী করছিস?",
+   "perf": {
+    "pace": 0.93,
+    "loudness": 0.8,
+    "temperature": 0.65
+   },
+   "pause_before": 400,
+   "note": "casual but seeking company",
+   "marks": {
+    "pace": "measured",
+    "volume": "soft",
+    "expressiveness": "natural"
+   },
+   "turn": false
+  },
+  {
+   "type": "line",
+   "speaker": "ratan",
+   "emotion": "distant",
+   "text": "এখনই চুলো ধরাতে যেতে হবে— হেঁশেলের।",
+   "perf": {
+    "pace": 1.01,
+    "loudness": 1.0,
+    "temperature": 0.68
+   },
+   "pause_before": 200,
+   "note": "practical, slightly hurried",
+   "marks": {
+    "pace": "brisk",
+    "volume": "normal",
+    "expressiveness": "natural"
+   },
+   "turn": false
+  },
+  {
+   "type": "line",
+   "speaker": "postmaster",
+   "emotion": "tender",
+   "text": "তোর হেঁশেলের কাজ পরে হবে। একবার তামাকটা সেজে দে তো, না?",
+   "perf": {
+    "pace": 0.93,
+    "loudness": 0.8,
+    "temperature": 0.7
+   },
+   "pause_before": 300,
+   "note": "gentle insistence, wanting her near",
+   "marks": {
+    "pace": "measured",
+    "volume": "soft",
+    "expressiveness": "natural"
+   },
+   "turn": false
+  },
+  {
+   "type": "sfx",
+   "action": "once",
+   "name": "footsteps_wood",
+   "level": "low"
+  },
+  {
+   "type": "line",
+   "speaker": "ratan",
+   "emotion": "excited",
+   "text": "দিচ্ছি, দিচ্ছি! এক্ষুনি আনছি।",
+   "perf": {
+    "pace": 1.07,
+    "loudness": 1.3,
+    "temperature": 0.8
+   },
+   "pause_before": 150,
+   "note": "eager, delighted to be wanted",
+   "marks": {
+    "pace": "brisk",
+    "volume": "raised",
+    "expressiveness": "expressive"
+   },
+   "turn": false
+  },
+  {
+   "type": "line",
+   "speaker": "narrator",
+   "emotion": "tender",
+   "text": "দুটি গাল ফুলিয়ে কলিকায় ফুঁ দিতে দিতে রতন ঘরে ঢুকল, আর কথায় কথায় পোস্টমাস্টারের পায়ের কাছে মাটিতে বসে পড়ল।",
+   "perf": {
+    "pace": 0.93,
+    "loudness": 0.8,
+    "temperature": 0.82
+   },
+   "pause_before": 700,
+   "note": "narrator watches the small ritual form",
+   "marks": {
+    "pace": "measured",
+    "volume": "soft",
+    "expressiveness": "expressive"
+   },
+   "turn": false
+  },
+  {
+   "type": "line",
+   "speaker": "postmaster",
+   "emotion": "hushed",
+   "text": "আচ্ছা রতন… তোর মাকে মনে পড়ে?",
+   "perf": {
+    "pace": 0.86,
+    "loudness": 0.8,
+    "temperature": 0.82
+   },
+   "pause_before": 900,
+   "note": "sudden soft question, opening a door",
+   "marks": {
+    "pace": "slow",
+    "volume": "soft",
+    "expressiveness": "expressive"
+   },
+   "turn": false
+  },
+  {
+   "type": "line",
+   "speaker": "ratan",
+   "emotion": "tender",
+   "text": "একটু একটু পড়ে, দাদাবাবু…",
+   "perf": {
+    "pace": 0.99,
+    "loudness": 0.95,
+    "temperature": 0.7
+   },
+   "pause_before": 600,
+   "note": "careful, half-guarded answer",
+   "marks": {
+    "pace": "slow",
+    "volume": "soft",
+    "expressiveness": "natural"
+   },
+   "turn": false
+  },
+  {
+   "type": "line",
+   "speaker": "ratan",
+   "emotion": "tender",
+   "text": "মায়ের চেয়ে বাপ আমাকে বেশি ভালোবাসত। বাপের কথা অল্প অল্প মনে আছে।",
+   "perf": {
+    "pace": 0.93,
+    "loudness": 0.8,
+    "temperature": 0.82
+   },
+   "pause_before": 300,
+   "note": "warming slightly toward the father",
+   "marks": {
+    "pace": "measured",
+    "volume": "soft",
+    "expressiveness": "expressive"
+   },
+   "turn": false
+  },
+  {
+   "type": "line",
+   "speaker": "postmaster",
+   "emotion": "tender",
+   "text": "বাপের কী মনে পড়ে বল তো?"
+  },
+  {
+   "type": "line",
+   "speaker": "ratan",
+   "emotion": "tender",
+   "text": "সারাদিন পরিশ্রম করে বাপ সন্ধ্যাবেলায় ঘরে ফিরত। দু-একটা সন্ধ্যা এখনো পরিষ্কার ছবির মতো চোখের সামনে ভেসে ওঠে।"
+  },
+  {
+   "type": "pause",
+   "ms": 1000
+  },
+  {
+   "type": "line",
+   "speaker": "ratan",
+   "emotion": "sad",
+   "text": "আর আমার একটা ছোটভাই ছিল, দাদাবাবু।"
+  },
+  {
+   "type": "line",
+   "speaker": "postmaster",
+   "emotion": "tender",
+   "text": "ছোটভাই? সে কোথায় গেল?"
+  },
+  {
+   "type": "line",
+   "speaker": "ratan",
+   "emotion": "tender",
+   "text": "বহু কালের কথা। এক বর্ষার দিনে একটা ডোবার ধারে দুজনে মিলে গাছের ভাঙা ডালকে ছিপ করে মিছিমিছি মাছধরা খেলেছিলাম।"
+  },
+  {
+   "type": "line",
+   "speaker": "postmaster",
+   "emotion": "laughing",
+   "text": "মাছ ধরা হয়েছিল?"
+  },
+  {
+   "type": "line",
+   "speaker": "ratan",
+   "emotion": "laughing",
+   "text": "না গো! একটাও না। তবু ওই কথাটাই সবচেয়ে বেশি মনে পড়ে।"
+  },
+  {
+   "type": "music",
+   "action": "swell",
+   "level": "bed",
+   "ms": 2000
+  },
+  {
+   "type": "line",
+   "speaker": "postmaster",
+   "emotion": "neutral",
+   "text": "আমারও ঘরে লোক আছে রতন। ছোটভাই আছে, মা আছে, দিদি আছে। এই প্রবাসে একলা বসে বসে ওদের কথায় বুকটা ব্যথা হয়ে ওঠে।"
+  },
+  {
+   "type": "line",
+   "speaker": "ratan",
+   "emotion": "excited",
+   "text": "তোমার মা কেমন গো, দাদাবাবু? দিদি কি আমার চেয়ে বড়?"
+  },
+  {
+   "type": "line",
+   "speaker": "postmaster",
+   "emotion": "tender",
+   "text": "দিদি তোর চেয়ে ঢের বড়। আর মা… মা না থাকলে কি চলে?"
+  },
+  {
+   "type": "line",
+   "speaker": "ratan",
+   "emotion": "tender",
+   "text": "তোমার ছোটভাই কি তোমাকে খুব জ্বালায়, দাদাবাবু?"
+  },
+  {
+   "type": "line",
+   "speaker": "postmaster",
+   "emotion": "laughing",
+   "text": "জ্বালায় বৈ কি! তবে আমাকে খুব ভালোবাসে।"
+  },
+  {
+   "type": "line",
+   "speaker": "ratan",
+   "emotion": "tender",
+   "text": "তা হলে তোমার মা আমারও মা, তোমার দিদি আমারও দিদি, আর তোমার ছোটভাই— আমার দাদা। আমারও ঘর হল, দাদাবাবু!"
+  },
+  {
+   "type": "music",
+   "action": "sting",
+   "name": "sad_chord"
+  },
+  {
+   "type": "pause",
+   "ms": 1500
+  },
+  {
+   "type": "line",
+   "speaker": "narrator",
+   "emotion": "tender",
+   "text": "অশিক্ষিত ছোট্ট বালিকার হৃদয়পটে ওদের কাল্পনিক মূর্তি আঁকা হয়ে গেল। যাদের সে কোনোদিন দেখেনি, তারাই তার নিজের লোক।"
+  },
+  {
+   "type": "music",
+   "action": "swell",
+   "level": "full",
+   "ms": 2500
+  },
+  {
+   "type": "music",
+   "action": "fade_out",
+   "ms": 4000
+  },
+  {
+   "type": "sfx",
+   "action": "stop",
+   "name": "night_insects",
+   "ms": 3000
+  }
+ ],
+ "spoken_chars": 1585,
+ "arc": [
+  {
+   "from": 1,
+   "to": 3,
+   "mood": "tender, evocative scene-setting"
+  },
+  {
+   "from": 4,
+   "to": 9,
+   "mood": "tentative first call, warming into eager ritual"
+  },
+  {
+   "from": 10,
+   "to": 15,
+   "mood": "fragile intimacy, memories surfacing, a shadow of grief"
+  },
+  {
+   "from": 16,
+   "to": 19,
+   "mood": "gentle play, brief shared laughter"
+  },
+  {
+   "from": 20,
+   "to": 25,
+   "mood": "confession of exile, then Ratan's yearning swells into tender joy"
+  }
+ ]
+}

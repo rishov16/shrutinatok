@@ -1,6 +1,11 @@
-"""Shruti Natok web app: upload a Bengali story, get a directed audio drama.
+"""Shruti Natok web app: plan a drama from any Bengali story, then generate the sections you choose.
 
     .venv/bin/python app.py      # then open http://127.0.0.1:7860
+
+1. Upload a story and choose the total length. "Plan the drama" reads and understands it and lays
+   it out as episodes and scenes, with the time and cost of each.
+2. Choose a section (one scene or a whole episode), write it (script with acting marks), then render
+   it (voices, edited and mixed in Remotion). Every paid step shows its cost on the page first.
 """
 import json
 import shutil
@@ -9,151 +14,130 @@ from pathlib import Path
 
 import gradio as gr
 
-from drama import credits, director
-from drama.bible import make_bible
-from drama.chapters import split_chapters
+from drama import credits
+from drama import plan as P
 from drama.ingest import IngestError, from_file, from_text, reading_cost
-from drama.mix import render
-from drama.script import spoken_chars
-from drama.voice import TTS_COST, uncached_chars
 
 ROOT = Path(__file__).resolve().parent
 SESSIONS = ROOT / "out" / "sessions"
-EXAMPLE = ROOT / "examples" / "postmaster"
-EMO_BN = {"neutral": "", "hushed": "নিচু স্বরে", "whisper": "ফিসফিস করে", "scared": "ভয়ে",
-          "angry": "রেগে", "shout": "চিৎকার করে", "tender": "স্নেহে", "sad": "দুঃখে",
-          "laughing": "হেসে", "sly": "চতুরভাবে", "distant": "দূর থেকে", "excited": "উৎসাহে",
-          "weary": "ক্লান্ত স্বরে"}
+EXAMPLE = ROOT / "examples" / "postmaster" / "plan"
+LENGTHS = ["5", "10", "15", "30", "60"]
+EMO_BN = {"neutral": "", "hushed": "নিচু স্বরে", "whisper": "ফিসফিস করে", "scared": "ভয়ে", "angry": "রেগে",
+          "shout": "চিৎকার করে", "tender": "স্নেহে", "sad": "দুঃখে", "laughing": "হেসে", "sly": "চতুরভাবে",
+          "distant": "দূর থেকে", "excited": "উৎসাহে", "weary": "ক্লান্ত স্বরে"}
 
 
-# ---------- session files ----------
-def sdir(sess: str) -> Path:
+def folder(sess: str) -> Path:
     return SESSIONS / sess
-
-
-def load(sess: str, name: str):
-    return json.loads((sdir(sess) / f"{name}.json").read_text())
-
-
-def save(sess: str, name: str, data) -> None:
-    (sdir(sess) / f"{name}.json").write_text(json.dumps(data, ensure_ascii=False, indent=1))
-
-
-# ---------- views ----------
-def names(bible: dict) -> dict:
-    out = {"narrator": "কথক"}
-    out.update({c["id"]: c["name"] for c in bible["characters"]})
-    return out
-
-
-def describe(e: dict) -> str:
-    """A direction in plain English for the read-only script view."""
-    a, n, lvl, ms = e.get("action", ""), e.get("name", "").replace("_", " "), e.get("level", ""), e.get("ms", 0)
-    secs = f", {ms / 1000:g}s" if ms else ""
-    if e["type"] == "pause":
-        return f"pause {e.get('ms', 1000) / 1000:g}s"
-    if e["type"] == "music":
-        return {"start": f"music: {n} begins ({lvl or 'bed'}{secs})", "crossfade": f"music: crossfade to {n}{secs}",
-                "swell": f"music swells{secs}", "sting": f"sting: {n}", "fade_out": f"music fades out{secs}",
-                "stop": "music cuts to silence", "duck": "music drops", "unduck": "music returns"}.get(a, f"music {a}")
-    return {"loop": f"sound: {n} (keeps running)", "once": f"sound: {n}", "stop": f"sound: {n} fades{secs}"}.get(a, n)
-
-
-def script_md(bible: dict, scenes: list) -> str:
-    who = names(bible)
-    out = []
-    for sc in scenes:
-        title = next((s["title"] for s in bible["scenes"] if s["n"] == sc["scene"]), "")
-        out.append(f"### দৃশ্য {sc['scene']}: {title}")
-        if sc.get("arc"):
-            out.append("<span style='opacity:.7'>Arc: " + " → ".join(b.get("mood", "") for b in sc["arc"]) + "</span>")
-        for e in sc["events"]:
-            if e["type"] == "line":
-                emo = EMO_BN.get(e["emotion"], "")
-                note = f" — {e['note']}" if e.get("note") else ""
-                out.append(f"**{who.get(e['speaker'], e['speaker'])}**" + (f" *({emo}{note})*" if emo or note else "")
-                           + f": {e['text']}")
-            else:
-                out.append(f"<span style='opacity:.6;font-size:.9em'>— {describe(e)}</span>")
-        out.append("")
-    return "\n\n".join(out)
-
-
-def director_md(sess: str) -> str:
-    f = sdir(sess) / "director.json"
-    if not f.exists():
-        return ""
-    d = json.loads(f.read_text())
-    who = names(load(sess, "bible"))
-    out = ["\n\n**Director's notes**", f"*{d.get('note', '')}*"]
-    out += [f"- **{who.get(r, r)}**: {why}" for r, why in d.get("reasons", {}).items() if why]
-    for e in d.get("scene_reviews", []):
-        verdict = "approved" if e["first_verdict"] == "approve" else "sent back for a rewrite"
-        out.append(f"- Scene {e['scene']}: {verdict}" + (f": {e['notes']}" if e.get("notes") and e["first_verdict"] != "approve" else ""))
-    return "\n".join(out)
-
-
-def chapters_md(sess: str) -> str:
-    f = sdir(sess) / "chapters.json"
-    if not f.exists():
-        return ""
-    chs = json.loads(f.read_text())
-    cur = next((c["current"] for c in chs if "current" in c), 1)
-    chs = [c for c in chs if "n" in c]
-    if len(chs) < 2:
-        return ""
-    rows = "\n".join(f"- {'**' if c['n'] == cur else ''}{c['n']}. {c['title'] or 'অংশ'} ({c['chars']:,} characters)"
-                     f"{'** ← this drama' if c['n'] == cur else ''}" for c in chs)
-    return f"\n\n**Chapters found ({len(chs)})**: each becomes its own episode.\n{rows}"
-
-
-def overview_md(bible: dict, scenes: list) -> str:
-    chars = "\n".join(f"- **{c['name']}**: {c['personality']}" for c in bible["characters"])
-    outline = "\n".join(f"{s['n']}. **{s['title']}**: {s['purpose']}" for s in bible["scenes"])
-    words = sum(spoken_chars(s["events"]) for s in scenes)
-    return (f"## {bible['title']}\n*{bible.get('author', '')}* · {bible['genre'].replace('_', ' ')} · "
-            f"about {bible.get('minutes', 10)} minutes · {words:,} spoken characters\n\n"
-            f"{bible['synopsis']}\n\n**Characters**\n{chars}\n\n**Scenes**\n{outline}")
-
-
-def cost_md(sess: str) -> str:
-    scenes, voices = load(sess, "scenes"), load(sess, "cast")
-    cost = 0.0
-    for sc in scenes:
-        for e in sc["events"]:
-            if e["type"] == "line":
-                v = voices.get(e["speaker"], voices["narrator"])
-                cost += uncached_chars(e["text"], v, e["emotion"]) * TTS_COST[v["model"]]
-    return f"New speech to generate: **about ₹{cost:.2f}** (unchanged lines are free)"
 
 
 def badge() -> str:
     s = credits.summary()
-    return (f"Hackathon credits: **₹{s['remaining']:.0f} left** of ₹{s['budget']:.0f} · "
+    return (f"Credits: **₹{s['remaining']:.0f} left** of ₹{s['budget']:.0f} · "
             f"today ₹{s['spent_today']:.0f} of ₹{s['today_allowance']:.0f}")
 
 
-def all_views(sess: str):
-    bible, scenes = load(sess, "bible"), load(sess, "scenes")
-    return (sess, overview_md(bible, scenes) + chapters_md(sess) + director_md(sess), script_md(bible, scenes),
-            cost_md(sess), gr.update(visible=True), badge())
+# ---------- the layout ----------
+def layout_md(sess: str) -> str:
+    rows = P.sections(folder(sess))
+    plan = json.loads((folder(sess) / "plan.json").read_text())
+    out = [f"### The drama: {len(plan['episodes'])} episode(s), {len(rows)} scenes, about {plan['total_minutes']} minutes"]
+    for e in plan["episodes"]:
+        out.append(f"\n**Episode {e['n']}{': ' + e['title'] if e['title'] else ''}** · about {e['minutes']} min")
+        for r in [r for r in rows if r["episode"] == e["n"]]:
+            state = "✓ written" if r["written"] else f"write ₹{r['write_cost']:.2f}"
+            out.append(f"- Scene {r['scene']}: **{r['title']}** · {r['minutes']} min · {state} · voice ≈ ₹{r['voice_cost']:.2f}  \n"
+                       f"  <span style='opacity:.7'>{r['purpose']}</span>")
+    return "\n".join(out)
+
+
+def section_choices(sess: str) -> list[str]:
+    rows = P.sections(folder(sess))
+    choices = []
+    for e in sorted({r["episode"] for r in rows}):
+        choices.append(f"Episode {e} · all scenes")
+        choices += [f"Episode {e} · Scene {r['scene']}: {r['title']}" for r in rows if r["episode"] == e]
+    return choices
+
+
+def parse_choice(sess: str, choice: str) -> tuple[int, list[int]]:
+    ep = int(choice.split("·")[0].replace("Episode", "").strip())
+    if "all scenes" in choice:
+        return ep, [r["scene"] for r in P.sections(folder(sess)) if r["episode"] == ep]
+    return ep, [int(choice.split("Scene")[1].split(":")[0].strip())]
+
+
+def section_cost_md(sess: str, choice: str) -> str:
+    if not sess or not choice:
+        return ""
+    ep, ns = parse_choice(sess, choice)
+    rows = [r for r in P.sections(folder(sess)) if r["episode"] == ep and r["scene"] in ns]
+    w = sum(r["write_cost"] for r in rows)
+    v = sum(r["voice_cost"] for r in rows)
+    unwritten = sum(not r["written"] for r in rows)
+    return (f"**This section:** {len(rows)} scene(s), about {sum(r['minutes'] for r in rows):.0f} min · "
+            f"writing ₹{w:.2f}" + (f" ({unwritten} to write)" if unwritten else " (already written)") +
+            f" · voicing ≈ ₹{v:.2f}")
+
+
+# ---------- the script ----------
+def describe(e: dict) -> str:
+    a, n = e.get("action", ""), e.get("name", "").replace("_", " ")
+    if e["type"] == "pause":
+        return f"pause {e.get('ms', 1000) / 1000:g}s"
+    if e["type"] == "music":
+        return {"start": f"music: {n} begins", "crossfade": f"music: crossfade to {n}", "swell": "music swells",
+                "sting": f"sting: {n}", "fade_out": "music fades out", "stop": "music stops"}.get(a, f"music {a}")
+    return {"loop": f"sound: {n} (keeps running)", "once": f"sound: {n}", "stop": f"sound: {n} fades"}.get(a, n)
+
+
+def script_md(sess: str, ep: int, ns: list[int]) -> str:
+    bible = json.loads((folder(sess) / f"ep{ep:02d}" / "bible.json").read_text())
+    who = {"narrator": "কথক"} | {c["id"]: c["name"] for c in bible["characters"]}
+    out = []
+    for sc in P.scripts(folder(sess), ep, ns):
+        title = next((s["title"] for s in bible["scenes"] if s["n"] == sc["scene"]), "")
+        rv = sc.get("review") or {}
+        out.append(f"### Scene {sc['scene']}: {title}")
+        if rv.get("fidelity"):
+            out.append(f"<span style='opacity:.7'>Checked against the original: fidelity {rv['fidelity']}/10 · "
+                       f"Bengali {rv.get('bengali')}/10</span>")
+        if sc.get("arc"):
+            out.append("<span style='opacity:.7'>Arc: " + " → ".join(b.get("mood", "") for b in sc["arc"]) + "</span>")
+        for e in sc["events"]:
+            if e["type"] == "line":
+                marks = " · ".join([EMO_BN.get(e["emotion"], "")] + list((e.get("marks") or {}).values()))
+                note = f" — “{e['note']}”" if e.get("note") else ""
+                out.append(f"**{who.get(e['speaker'], e['speaker'])}** *({marks.strip(' ·')}{note})*: {e['text']}")
+            else:
+                out.append(f"<span style='opacity:.55;font-size:.9em'>— {describe(e)}</span>")
+        out.append("")
+    return "\n\n".join(out) or "_Not written yet. Choose this section and press **Write this section**._"
 
 
 # ---------- actions ----------
-def direct_and_cast(sess: str, bible: dict, progress) -> None:
-    """Writer drafts, director reviews (one rewrite at most), then the director casts."""
-    story_file = sdir(sess) / "story.txt"
-    scenes, log = director.write_directed(
-        bible, story=story_file.read_text() if story_file.exists() else "", on_progress=lambda n, total, what: progress(0.25 + 0.65 * (n - 1) / total,
-                                                           desc=f"Scene {n} of {total}: {what}…"))
-    save(sess, "scenes", scenes)
-    progress(0.92, desc="The director is casting the voices…")
-    voices, notes = director.cast(bible)
-    save(sess, "cast", voices)
-    save(sess, "director", {**notes, "scene_reviews": log})
+def reading_note(upload, pasted):
+    try:
+        if upload:
+            cost = reading_cost(upload)
+            note = "Reading this file is free." if cost == 0 else f"Reading this file costs about ₹{cost:.2f} (Sarvam Vision)."
+            return note + " Planning costs a little more once the text is read."
+        if pasted and pasted.strip():
+            return f"Planning this story costs about ₹{P.planning_cost(pasted):.2f}."
+    except Exception:
+        pass
+    return ""
 
 
-def write_drama(upload, pasted, minutes, rights, chapter, progress=gr.Progress()):
+def views(sess: str):
+    choices = section_choices(sess)
+    first = choices[1] if len(choices) > 1 else choices[0]
+    ep, ns = parse_choice(sess, first)
+    return (sess, layout_md(sess), gr.update(choices=choices, value=first), section_cost_md(sess, first),
+            script_md(sess, ep, ns), gr.update(visible=True), badge(), None)
+
+
+def plan_drama(upload, pasted, minutes, rights, progress=gr.Progress()):
     if not rights:
         raise gr.Error("Please confirm the story is public domain or yours to use.")
     try:
@@ -161,70 +145,61 @@ def write_drama(upload, pasted, minutes, rights, chapter, progress=gr.Progress()
         story = from_file(upload) if upload else from_text(pasted or "")
     except IngestError as e:
         raise gr.Error(str(e))
-    chapters = split_chapters(story)
-    k = min(max(1, int(chapter or 1)), len(chapters))
-    ch = chapters[k - 1]
     sess = uuid.uuid4().hex[:12]
-    sdir(sess).mkdir(parents=True)
-    (sdir(sess) / "full_story.txt").write_text(story)
-    (sdir(sess) / "story.txt").write_text(ch["text"])
-    save(sess, "chapters", [{"n": c["n"], "title": c["title"], "chars": len(c["text"])} for c in chapters] + [{"current": k}])
-    progress(0.1, desc=f"Understanding chapter {k} of {len(chapters)}…" if len(chapters) > 1 else "Understanding the whole story…")
-    bible = make_bible(ch["text"], int(minutes))
-    save(sess, "bible", bible)
-    direct_and_cast(sess, bible, progress)
-    return all_views(sess)
-
-
-def reading_note(upload):
-    if not upload:
-        return ""
-    try:
-        cost = reading_cost(upload)
-    except Exception:
-        return ""
-    return "Reading this file is free." if cost == 0 else f"Reading this file with Sarvam Vision costs about ₹{cost:.2f}."
+    P.plan_story(story, int(minutes), folder(sess),
+                 on_progress=lambda k, n: progress(0.1 + 0.85 * (k - 1) / n, desc=f"Understanding episode {k} of {n}…"))
+    return views(sess)
 
 
 def load_example():
     sess = "example-" + uuid.uuid4().hex[:6]
-    shutil.copytree(EXAMPLE, sdir(sess))
-    return all_views(sess)
+    shutil.copytree(EXAMPLE, folder(sess))
+    return views(sess)
 
 
-def do_render(sess, progress=gr.Progress()):
-    bible, scenes, voices = load(sess, "bible"), load(sess, "scenes"), load(sess, "cast")
-    s = credits.summary()
-    out = sdir(sess) / "drama.mp3"
-    if sess.startswith("example-") and not out.exists():
-        # the demo never voices anything: it only plays a finished drama when one is included
-        raise gr.Error("The full Postmaster drama is being remade with the current pipeline. "
-                       "Listen to the example excerpt and video in examples/postmaster/ meanwhile.")
-    if sess.startswith("example-") and out.exists() and not any(
-            uncached_chars(e["text"], voices.get(e["speaker"], voices["narrator"]), e["emotion"])
-            for sc in scenes for e in sc["events"] if e["type"] == "line"):
-        pass  # untouched demo: the finished MP3 is already there
-    else:
-        if s["remaining"] <= 0:
-            raise gr.Error("No hackathon credits left.")
-        render(bible, scenes, voices, out, on_progress=lambda i, n: progress(i / n, desc=f"Voicing line {i} of {n}…"))
-    chapters = json.loads(out.with_suffix(".timeline.json").read_text())["chapters"] \
-        if out.with_suffix(".timeline.json").exists() else []
-    ch = "\n".join(f"- {int(t // 60)}:{int(t % 60):02d} {name}" for t, name in chapters)
-    return str(out), ch, cost_md(sess), badge()
+def pick_section(sess, choice):
+    ep, ns = parse_choice(sess, choice)
+    return section_cost_md(sess, choice), script_md(sess, ep, ns)
 
 
-# ---------- layout ----------
+def write_section(sess, choice, progress=gr.Progress()):
+    if sess.startswith("example-"):
+        raise gr.Error("The example shows a finished plan and scripts; upload your own story to write new scenes.")
+    ep, ns = parse_choice(sess, choice)
+    todo = [r["scene"] for r in P.sections(folder(sess)) if r["episode"] == ep and r["scene"] in ns and not r["written"]]
+    if todo:
+        if credits.summary()["remaining"] <= 0:
+            raise gr.Error("No credits left.")
+        P.write_section(folder(sess), ep, todo,
+                        on_progress=lambda i, n, s: progress(i / n, desc=f"Writing scene {s}: draft, check, acting…"))
+    return layout_md(sess), section_cost_md(sess, choice), script_md(sess, ep, ns), badge()
+
+
+def render_section(sess, choice, progress=gr.Progress()):
+    if sess.startswith("example-"):
+        raise gr.Error("The example never voices anything; upload your own story to render it.")
+    ep, ns = parse_choice(sess, choice)
+    rows = [r for r in P.sections(folder(sess)) if r["episode"] == ep and r["scene"] in ns]
+    if not all(r["written"] for r in rows):
+        raise gr.Error("Write this section first.")
+    if credits.summary()["remaining"] < sum(r["voice_cost"] for r in rows):
+        raise gr.Error("Not enough credits left for this section.")
+    out = P.render_section(folder(sess), ep, ns,
+                           on_progress=lambda i, n: progress(i / n, desc=f"Voicing line {i} of {n}…"))
+    return str(out), layout_md(sess), section_cost_md(sess, choice), badge()
+
+
+# ---------- page ----------
 CSS = """
 .gradio-container{max-width:1100px!important}
 #title h1{font-size:2.4rem;margin:0}
-#script{max-height:640px;overflow-y:auto;padding:4px 12px;border:1px solid var(--border-color-primary);border-radius:8px}
+#script, #layout{max-height:620px;overflow-y:auto;padding:4px 12px;border:1px solid var(--border-color-primary);border-radius:8px}
 """
 
 with gr.Blocks(title="Shruti Natok") as app:
     sess = gr.State("")
-    gr.Markdown("# শ্রুতি নাটক · Shruti Natok\nTurn a Bengali story into a full-cast audio drama: "
-                "narrator, a voice for every character, music and sound effects.", elem_id="title")
+    gr.Markdown("# শ্রুতি নাটক · Shruti Natok\nAny Bengali story into a directed, full-cast audio drama. "
+                "Plan it first, then generate the sections you want.", elem_id="title")
     credit = gr.Markdown(badge())
 
     with gr.Row():
@@ -233,31 +208,34 @@ with gr.Blocks(title="Shruti Natok") as app:
                              file_types=[".txt", ".docx", ".pdf", ".jpg", ".jpeg", ".png"], type="filepath")
             pasted = gr.Textbox(label="…or paste the story in Bengali", lines=6, max_lines=12)
         with gr.Column(scale=2):
-            minutes = gr.Radio(["5", "10", "15"], value="10", label="Drama length per chapter (minutes)")
-            chapter = gr.Number(value=1, precision=0, minimum=1, label="Chapter to dramatize (long stories are split into chapters)")
-            read_cost = gr.Markdown()
+            minutes = gr.Radio(LENGTHS, value="10", label="Total length of the drama (minutes)")
             rights = gr.Checkbox(label="This story is public domain or I have the rights to it")
-            go = gr.Button("Write the drama", variant="primary")
-            demo = gr.Button("Try the demo: Tagore's Postmaster (no credits)")
+            plan_note = gr.Markdown()
+            plan_btn = gr.Button("Plan the drama", variant="primary")
+            demo = gr.Button("See an example plan: Tagore's Postmaster (no credits)")
 
     with gr.Column(visible=False) as result:
         with gr.Row():
             with gr.Column(scale=2):
-                overview = gr.Markdown()
+                layout = gr.Markdown(elem_id="layout")
             with gr.Column(scale=3):
+                section = gr.Dropdown(label="Section to generate", choices=[])
+                section_cost = gr.Markdown()
+                with gr.Row():
+                    write_btn = gr.Button("Write this section", variant="primary")
+                    render_btn = gr.Button("Render this section")
+                audio = gr.Audio(label="Your audio drama", type="filepath")
                 gr.Markdown("### Script, with the director's acting marks")
-                script_view = gr.Markdown(elem_id="script")
+                script = gr.Markdown(elem_id="script")
 
-        cost = gr.Markdown()
-        render_btn = gr.Button("Render the audio drama", variant="primary")
-        audio = gr.Audio(label="Your audio drama", type="filepath")
-        chapters = gr.Markdown()
-
-    views = [sess, overview, script_view, cost, result, credit]
-    go.click(write_drama, [upload, pasted, minutes, rights, chapter], views)
-    upload.change(reading_note, upload, read_cost)
-    demo.click(load_example, None, views)
-    render_btn.click(do_render, sess, [audio, chapters, cost, credit])
+    outputs = [sess, layout, section, section_cost, script, result, credit, audio]
+    plan_btn.click(plan_drama, [upload, pasted, minutes, rights], outputs)
+    demo.click(load_example, None, outputs)
+    upload.change(reading_note, [upload, pasted], plan_note)
+    pasted.change(reading_note, [upload, pasted], plan_note)
+    section.change(pick_section, [sess, section], [section_cost, script])
+    write_btn.click(write_section, [sess, section], [layout, section_cost, script, credit])
+    render_btn.click(render_section, [sess, section], [audio, layout, section_cost, credit])
 
 if __name__ == "__main__":
     app.launch(server_name="127.0.0.1", css=CSS, theme=gr.themes.Soft(primary_hue="red"))

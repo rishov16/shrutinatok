@@ -102,7 +102,7 @@ def make_bible(story: str, minutes: int = 10, model: str = BIBLE_MODEL, known: l
                previously: str = "") -> dict:
     """known: characters established in earlier chapters (reused with the same ids);
     previously: what happened in earlier chapters, for continuity."""
-    n_scenes = SCENES_FOR_MINUTES.get(minutes, 5)
+    n_scenes = SCENES_FOR_MINUTES.get(minutes) or max(2, min(8, round(minutes / 2)))
     series = ""
     if known:
         series += ("This is one chapter of a longer story. These characters are already established; reuse "

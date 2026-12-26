@@ -1,0 +1,455 @@
+{
+ "scene": 2,
+ "events": [
+  {
+   "type": "music",
+   "action": "start",
+   "name": "pastoral",
+   "level": "full",
+   "ms": 2500
+  },
+  {
+   "type": "sfx",
+   "action": "loop",
+   "name": "forest_day",
+   "level": "low"
+  },
+  {
+   "type": "line",
+   "speaker": "narrator",
+   "emotion": "tender",
+   "text": "বর্ষার মেঘমুক্ত দ্বিপ্রহর। ঈষৎ তপ্ত সুকোমল বাতাস, রৌদ্রে ভেজা ঘাসের গন্ধ— যেন ক্লান্ত ধরণীর উষ্ণ নিশ্বাস গায়ে লাগছে।",
+   "perf": {
+    "pace": 0.86,
+    "loudness": 0.8,
+    "temperature": 0.7
+   },
+   "pause_before": 800,
+   "note": "gentle scene-setting, wistful",
+   "marks": {
+    "pace": "slow",
+    "volume": "soft",
+    "expressiveness": "natural"
+   },
+   "turn": false
+  },
+  {
+   "type": "sfx",
+   "action": "once",
+   "name": "distant_song",
+   "level": "low"
+  },
+  {
+   "type": "line",
+   "speaker": "narrator",
+   "emotion": "neutral",
+   "text": "কোথায় যেন এক নাছোড়বান্দা পাখি সারা দুপুর একটানা সুরে করুণ নালিশ করে চলেছে।",
+   "perf": {
+    "pace": 0.93,
+    "loudness": 0.8,
+    "temperature": 0.58
+   },
+   "pause_before": 400,
+   "note": "melancholy bird-call, distant",
+   "marks": {
+    "pace": "measured",
+    "volume": "soft",
+    "expressiveness": "restrained"
+   },
+   "turn": false
+  },
+  {
+   "type": "line",
+   "speaker": "narrator",
+   "emotion": "tender",
+   "text": "এই সময় পোস্টমাস্টারের মনে হত, কাছে যদি একজন নিতান্ত আপনার লোক থাকত— হৃদয়ের সঙ্গে জড়িয়ে থাকা একটি স্নেহপুত্তলি মানুষ।",
+   "perf": {
+    "pace": 0.86,
+    "loudness": 0.8,
+    "temperature": 0.7
+   },
+   "pause_before": 600,
+   "note": "the Postmaster's longing, told softly",
+   "marks": {
+    "pace": "slow",
+    "volume": "soft",
+    "expressiveness": "natural"
+   },
+   "turn": false
+  },
+  {
+   "type": "line",
+   "speaker": "narrator",
+   "emotion": "neutral",
+   "text": "কেউ বিশ্বাস করে না, জানতেও পারে না— কিন্তু ছোট পল্লীর সামান্য বেতনের সাব-পোস্টমাস্টারের মনে, নিস্তব্ধ মধ্যাহ্নে, দীর্ঘ ছুটির দিনে, এমন একটা ভাব জেগে থাকে।",
+   "perf": {
+    "pace": 0.86,
+    "loudness": 0.8,
+    "temperature": 0.68
+   },
+   "pause_before": 800,
+   "note": "hushed, lingering close to the montage, a touch of melancholy",
+   "marks": {
+    "pace": "slow",
+    "volume": "soft",
+    "expressiveness": "natural"
+   },
+   "turn": false
+  },
+  {
+   "type": "pause",
+   "ms": 1200
+  },
+  {
+   "type": "line",
+   "speaker": "postmaster",
+   "emotion": "weary",
+   "text": "হায়… রতন! ও রতন!",
+   "perf": {
+    "pace": 0.93,
+    "loudness": 1.0,
+    "temperature": 0.68
+   },
+   "pause_before": 300,
+   "note": "a call that softens into longing",
+   "marks": {
+    "pace": "measured",
+    "volume": "normal",
+    "expressiveness": "natural"
+   },
+   "turn": false
+  },
+  {
+   "type": "sfx",
+   "action": "once",
+   "name": "footsteps_gravel",
+   "level": "mid"
+  },
+  {
+   "type": "line",
+   "speaker": "ratan",
+   "emotion": "excited",
+   "text": "দাদাবাবু, ডাকছ? পেয়ারাতলায় বসে ছিলুম, ছুটে এলুম!",
+   "perf": {
+    "pace": 1.07,
+    "loudness": 1.3,
+    "temperature": 0.87
+   },
+   "pause_before": 150,
+   "note": "breathless, eager rush",
+   "marks": {
+    "pace": "brisk",
+    "volume": "raised",
+    "expressiveness": "expressive"
+   },
+   "turn": false
+  },
+  {
+   "type": "line",
+   "speaker": "postmaster",
+   "emotion": "tender",
+   "text": "তোকে আমি একটু একটু করে পড়তে শেখাব।",
+   "perf": {
+    "pace": 0.93,
+    "loudness": 0.8,
+    "temperature": 0.7
+   },
+   "pause_before": 500,
+   "note": "warm, almost shy offer",
+   "marks": {
+    "pace": "measured",
+    "volume": "soft",
+    "expressiveness": "natural"
+   },
+   "turn": false
+  },
+  {
+   "type": "line",
+   "speaker": "ratan",
+   "emotion": "excited",
+   "text": "আমাকে? সত্যি দাদাবাবু?",
+   "perf": {
+    "pace": 1.07,
+    "loudness": 1.3,
+    "temperature": 0.89
+   },
+   "pause_before": 200,
+   "note": "disbelieving joy, voice lifts",
+   "marks": {
+    "pace": "brisk",
+    "volume": "raised",
+    "expressiveness": "expressive"
+   },
+   "turn": false
+  },
+  {
+   "type": "line",
+   "speaker": "postmaster",
+   "emotion": "laughing",
+   "text": "সত্যি। বোস দেখি, খুঙ্গিপুঁথিটা নে।",
+   "perf": {
+    "pace": 1.0,
+    "loudness": 1.0,
+    "temperature": 0.7
+   },
+   "pause_before": 300,
+   "note": "kindly amused",
+   "marks": {
+    "pace": "normal",
+    "volume": "normal",
+    "expressiveness": "natural"
+   },
+   "turn": false
+  },
+  {
+   "type": "sfx",
+   "action": "once",
+   "name": "paper_rustle",
+   "level": "low"
+  },
+  {
+   "type": "line",
+   "speaker": "ratan",
+   "emotion": "excited",
+   "text": "স্বরে অ… স্বরে অ…",
+   "perf": {
+    "pace": 0.99,
+    "loudness": 1.0,
+    "temperature": 0.87
+   },
+   "pause_before": 200,
+   "note": "careful, proud recitation",
+   "marks": {
+    "pace": "measured",
+    "volume": "normal",
+    "expressiveness": "expressive"
+   },
+   "turn": false
+  },
+  {
+   "type": "line",
+   "speaker": "postmaster",
+   "emotion": "tender",
+   "text": "আর এবার? এই যে—",
+   "perf": {
+    "pace": 0.93,
+    "loudness": 1.0,
+    "temperature": 0.7
+   },
+   "pause_before": 300,
+   "note": "encouraging, coaxing",
+   "marks": {
+    "pace": "measured",
+    "volume": "normal",
+    "expressiveness": "natural"
+   },
+   "turn": false
+  },
+  {
+   "type": "line",
+   "speaker": "ratan",
+   "emotion": "excited",
+   "text": "স্বরে আ!",
+   "perf": {
+    "pace": 1.07,
+    "loudness": 1.0,
+    "temperature": 0.87
+   },
+   "pause_before": 150,
+   "note": "bright, triumphant",
+   "marks": {
+    "pace": "brisk",
+    "volume": "normal",
+    "expressiveness": "expressive"
+   },
+   "turn": false
+  },
+  {
+   "type": "line",
+   "speaker": "postmaster",
+   "emotion": "laughing",
+   "text": "বাঃ! একেবারে ঠিক বলেছিস।",
+   "perf": {
+    "pace": 1.0,
+    "loudness": 1.0,
+    "temperature": 0.7
+   },
+   "pause_before": 250,
+   "note": "delighted praise",
+   "marks": {
+    "pace": "normal",
+    "volume": "normal",
+    "expressiveness": "natural"
+   },
+   "turn": false
+  },
+  {
+   "type": "music",
+   "action": "swell",
+   "level": "mid",
+   "ms": 1500
+  },
+  {
+   "type": "line",
+   "speaker": "narrator",
+   "emotion": "neutral",
+   "text": "সারা দুপুর কেটে গেল স্বরে অ, স্বরে আ করতে করতে। পোস্টমাস্টার হাসিমুখে শুনে যেতেন।",
+   "perf": {
+    "pace": 0.93,
+    "loudness": 0.8,
+    "temperature": 0.68
+   },
+   "pause_before": 700,
+   "note": "fond montage, unhurried",
+   "marks": {
+    "pace": "measured",
+    "volume": "soft",
+    "expressiveness": "natural"
+   },
+   "turn": false
+  },
+  {
+   "type": "line",
+   "speaker": "ratan",
+   "emotion": "excited",
+   "text": "দাদাবাবু, ওই লেখাটা পড়লুম? পড়লুম না?",
+   "perf": {
+    "pace": 1.07,
+    "loudness": 1.3,
+    "temperature": 0.87
+   },
+   "pause_before": 400,
+   "note": "eager, seeking approval",
+   "marks": {
+    "pace": "brisk",
+    "volume": "raised",
+    "expressiveness": "expressive"
+   },
+   "turn": false
+  },
+  {
+   "type": "line",
+   "speaker": "postmaster",
+   "emotion": "tender",
+   "text": "পড়েছিস, পড়েছিস। আজ তো তুই যুক্ত-অক্ষরেও ঢুকে গেলি।",
+   "perf": {
+    "pace": 0.93,
+    "loudness": 1.0,
+    "temperature": 0.7
+   },
+   "pause_before": 300,
+   "note": "affectionate reassurance",
+   "marks": {
+    "pace": "measured",
+    "volume": "normal",
+    "expressiveness": "natural"
+   },
+   "turn": false
+  },
+  {
+   "type": "line",
+   "speaker": "ratan",
+   "emotion": "excited",
+   "text": "এই যে, ক আর মূর্ধন্য-ষ জুড়ে কেমন একাকার হয়ে গেল! একে কী বলে দাদাবাবু?",
+   "perf": {
+    "pace": 1.07,
+    "loudness": 1.3,
+    "temperature": 0.87
+   },
+   "pause_before": 250,
+   "note": "wonder at letters merging",
+   "marks": {
+    "pace": "brisk",
+    "volume": "raised",
+    "expressiveness": "expressive"
+   },
+   "turn": false
+  },
+  {
+   "type": "line",
+   "speaker": "postmaster",
+   "emotion": "laughing",
+   "text": "একে বলে ক্ষ। দেখলি, দুটো অক্ষর মিলে নতুন একটা হয়ে যায়।",
+   "perf": {
+    "pace": 1.0,
+    "loudness": 1.0,
+    "temperature": 0.7
+   },
+   "pause_before": 300,
+   "note": "gentle teaching, a smile in the voice",
+   "marks": {
+    "pace": "normal",
+    "volume": "normal",
+    "expressiveness": "natural"
+   },
+   "turn": false
+  },
+  {
+   "type": "line",
+   "speaker": "ratan",
+   "emotion": "excited",
+   "text": "আচ্ছা! আমি তো পড়তে শিখে গেলুম!",
+   "perf": {
+    "pace": 1.07,
+    "loudness": 1.3,
+    "temperature": 0.89
+   },
+   "pause_before": 300,
+   "note": "full childlike triumph",
+   "marks": {
+    "pace": "brisk",
+    "volume": "raised",
+    "expressiveness": "expressive"
+   },
+   "turn": false
+  },
+  {
+   "type": "line",
+   "speaker": "postmaster",
+   "emotion": "tender",
+   "text": "হুম… অল্পদিনেই তো যুক্ত-অক্ষর পার হয়ে গেলি রে।",
+   "perf": {
+    "pace": 0.93,
+    "loudness": 0.8,
+    "temperature": 0.82
+   },
+   "pause_before": 600,
+   "note": "warm pride shading into quiet wistfulness",
+   "marks": {
+    "pace": "measured",
+    "volume": "soft",
+    "expressiveness": "expressive"
+   },
+   "turn": false
+  },
+  {
+   "type": "music",
+   "action": "fade_out",
+   "ms": 4000
+  },
+  {
+   "type": "sfx",
+   "action": "stop",
+   "name": "forest_day",
+   "ms": 3000
+  }
+ ],
+ "spoken_chars": 1065,
+ "arc": [
+  {
+   "from": 1,
+   "to": 4,
+   "mood": "weary-tender melancholy"
+  },
+  {
+   "from": 5,
+   "to": 12,
+   "mood": "warm playful teaching, growing delight"
+  },
+  {
+   "from": 13,
+   "to": 18,
+   "mood": "deepening affection, quiet joy with undertone of longing"
+  }
+ ]
+}

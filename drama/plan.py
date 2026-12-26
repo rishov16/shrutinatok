@@ -1,0 +1,143 @@
+"""Plan a drama before writing it: story → episodes → scenes, sized to the length the user wants.
+
+    plan_story()      understand the story and lay it out (one story bible per episode)
+    sections()        the layout as a list the user can choose from, with time and cost estimates
+    write_section()   write, check and act the chosen scenes
+    render_section()  voice the chosen scenes and edit them (Remotion by default)
+
+A project folder holds plan.json and one folder per episode (epNN/: story.txt, bible.json,
+scene_K.json). Characters, voices and the story so far carry over from episode to episode.
+"""
+import json
+from pathlib import Path
+
+from . import directions as D
+from . import director, performance
+from .bible import make_bible
+from .chapters import split_chapters
+from .mix import render
+from .script import to_text, write_scene
+from .voice import TTS_COST, series_cast, uncached_chars
+
+WRITE_COST_PER_SCENE = 0.45      # draft, check, one rewrite, acting (GLM 5.3; estimated rate)
+PLAN_COST_PER_1K_CHARS = 0.012   # story bible, input and output (GLM 5.3; estimated rate)
+MIN_EPISODE_MINUTES = 5
+
+
+def planning_cost(story: str) -> float:
+    return round(max(0.05, len(story) / 1000 * PLAN_COST_PER_1K_CHARS), 2)
+
+
+def _minutes_split(chapters: list[dict], total: int) -> list[int]:
+    """Share the total length across episodes in proportion to their text, at least 5 minutes each."""
+    chars = sum(len(c["text"]) for c in chapters) or 1
+    mins = [max(MIN_EPISODE_MINUTES, round(total * len(c["text"]) / chars)) for c in chapters]
+    return mins
+
+
+def plan_story(story: str, total_minutes: int, folder: Path, on_progress=None) -> dict:
+    folder.mkdir(parents=True, exist_ok=True)
+    (folder / "story.txt").write_text(story)
+    chapters = split_chapters(story)
+    minutes = _minutes_split(chapters, total_minutes)
+    known, summaries, cast, episodes = [], [], {}, []
+    for k, (ch, m) in enumerate(zip(chapters, minutes), start=1):
+        if on_progress:
+            on_progress(k, len(chapters))
+        ep = folder / f"ep{k:02d}"
+        ep.mkdir(exist_ok=True)
+        (ep / "story.txt").write_text(ch["text"])
+        bible = make_bible(ch["text"], m, known=known or None, previously="\n".join(summaries))
+        (ep / "bible.json").write_text(json.dumps(bible, ensure_ascii=False, indent=1))
+        ids = {c["id"] for c in known}
+        known += [c for c in bible["characters"] if c["id"] not in ids]
+        summaries.append(f"{k}. {bible.get('synopsis', '')}")
+        cast = series_cast(bible, cast or None)
+        episodes.append({"n": k, "title": ch["title"] or bible.get("title", ""), "minutes": m, "chars": len(ch["text"])})
+    (folder / "cast.json").write_text(json.dumps(cast, ensure_ascii=False, indent=1))
+    plan = {"total_minutes": total_minutes, "episodes": episodes}
+    (folder / "plan.json").write_text(json.dumps(plan, ensure_ascii=False, indent=1))
+    return plan
+
+
+def _bible(folder: Path, ep: int) -> dict:
+    return json.loads((folder / f"ep{ep:02d}" / "bible.json").read_text())
+
+
+def _scene_file(folder: Path, ep: int, n: int) -> Path:
+    return folder / f"ep{ep:02d}" / f"scene_{n}.json"
+
+
+def _spoken_estimate(bible: dict) -> int:
+    seconds = bible.get("minutes", 10) * 60 / max(len(bible["scenes"]), 1)
+    return int(seconds * 0.8 * D.CHARS_PER_SECOND)
+
+
+def sections(folder: Path) -> list[dict]:
+    """Every scene of every episode, with its status and estimates."""
+    plan = json.loads((folder / "plan.json").read_text())
+    cast = json.loads((folder / "cast.json").read_text())
+    out = []
+    for e in plan["episodes"]:
+        bible = _bible(folder, e["n"])
+        for s in bible["scenes"]:
+            f = _scene_file(folder, e["n"], s["n"])
+            written = json.loads(f.read_text()) if f.exists() else None
+            if written:
+                chars = sum(uncached_chars(x["text"], cast.get(x["speaker"], cast["narrator"]), x["emotion"], x.get("perf"))
+                            * TTS_COST[cast.get(x["speaker"], cast["narrator"])["model"]]
+                            for x in written["events"] if x["type"] == "line")
+                voice_cost = round(chars, 2)
+            else:
+                voice_cost = round(_spoken_estimate(bible) * TTS_COST["bulbul:v4-flash"], 2)
+            out.append({"episode": e["n"], "episode_title": e["title"], "scene": s["n"], "title": s["title"],
+                        "purpose": s.get("purpose", ""), "minutes": round(bible.get("minutes", 10) / len(bible["scenes"]), 1),
+                        "written": bool(written), "write_cost": 0.0 if written else WRITE_COST_PER_SCENE,
+                        "voice_cost": voice_cost})
+    return out
+
+
+def write_section(folder: Path, ep: int, scene_ns: list[int], on_progress=None) -> list[dict]:
+    """Write, check (Gemini, one rewrite) and act each chosen scene, in order."""
+    bible = _bible(folder, ep)
+    story = (folder / f"ep{ep:02d}" / "story.txt").read_text()
+    done = []
+    for i, n in enumerate(scene_ns):
+        if on_progress:
+            on_progress(i, len(scene_ns), n)
+        prev_file = _scene_file(folder, ep, n - 1)
+        prev = json.loads(prev_file.read_text()) if prev_file.exists() else None
+        ending = "\n".join(x["text"] for x in prev["events"] if x["type"] == "line")[-400:] if prev else ""
+        mood = (prev.get("arc") or [{}])[-1].get("mood", "") if prev else ""
+        draft = write_scene(bible, n, ending, story=story)
+        review = director.review_scene(bible, n, draft["events"], story)
+        notes = "\n".join(review.get("problems", [])) + "\n" + review.get("notes", "")
+        if review["verdict"] == "revise" or notes.strip():
+            redo = write_scene(bible, n, ending, story=story, notes=notes)
+            if redo["spoken_chars"] >= 0.5 * draft["spoken_chars"]:
+                draft = redo
+        try:
+            performance.apply(draft, performance.direct(bible, draft, mood))
+        except Exception:
+            pass  # a scene without acting marks still voices with its emotion tags
+        draft["review"] = {k: review.get(k) for k in ("fidelity", "bengali", "verdict")}
+        _scene_file(folder, ep, n).write_text(json.dumps(draft, ensure_ascii=False, indent=1))
+        done.append(draft)
+    return done
+
+
+def scripts(folder: Path, ep: int, scene_ns: list[int]) -> list[dict]:
+    return [json.loads(_scene_file(folder, ep, n).read_text()) for n in scene_ns if _scene_file(folder, ep, n).exists()]
+
+
+def render_section(folder: Path, ep: int, scene_ns: list[int], on_progress=None) -> Path:
+    bible = _bible(folder, ep)
+    cast = json.loads((folder / "cast.json").read_text())
+    chosen = scripts(folder, ep, scene_ns)
+    out = folder / f"ep{ep:02d}" / f"drama_scenes_{'-'.join(map(str, scene_ns))}.mp3"
+    render(bible, chosen, cast, out, on_progress=on_progress)
+    return out
+
+
+def script_text(folder: Path, ep: int, scene_ns: list[int]) -> str:
+    return "\n\n".join(f"### SCENE {s['scene']}\n{to_text(s['events'])}" for s in scripts(folder, ep, scene_ns))

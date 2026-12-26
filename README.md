@@ -2,7 +2,7 @@
 
 **Any Bengali story, from a short story to a whole novel, turned into a directed, full-cast audio drama.**
 
-Shruti Natok adapts a story the way a radio-drama company would. It breaks the text into chapters and scenes, writes a script that stays true to the original, checks the script against the source, directs the acting line by line, and voices every character with Sarvam's native Bengali voices. Remotion then edits and mixes it like a studio production, with music, real sound effects and a sense of space. Every drama comes as audio, and can also come as a video with captions.
+Shruti Natok adapts a story the way a radio-drama company would. It understands the story, plans it as episodes and scenes sized to the length you want, lets you choose which part to produce, writes a script that stays true to the original, checks the script against the source, directs the acting line by line, and voices every character with Sarvam's native Bengali voices. Remotion then edits and mixes it like a studio production, with music, real sound effects and a sense of space. Every drama comes as audio, and can also come as a video with captions.
 
 Built on Sarvam AI for the Sarvam Year-End Hackathon, December 2026.
 
@@ -30,13 +30,14 @@ Built on Sarvam AI for the Sarvam Year-End Hackathon, December 2026.
 ```mermaid
 flowchart TD
     U["Bengali story<br/>text, Word, PDF or photos of pages"] --> R["Read<br/>Sarvam Vision"]
-    R --> C["Split into chapters<br/>by headings or paragraph breaks"]
-    C --> P
+    R --> C["Split into episodes<br/>by chapters or paragraph breaks"]
+    C --> P["Understand and plan<br/>scenes for each episode,<br/>sized to your chosen length<br/>GLM 5.3"]
+    P --> L(["You choose a section:<br/>one scene or a whole episode"])
+    L --> W
 
-    subgraph EP["Each chapter becomes an episode"]
+    subgraph SEC["For the section you choose"]
         direction TB
-        P["Understand<br/>story bible: tone, characters, scenes<br/>GLM 5.3"] --> W["Write each scene<br/>from the original text<br/>GLM 5.3"]
-        W --> K{"Check against<br/>the original<br/>Gemini"}
+        W["Write each scene<br/>from the original text<br/>GLM 5.3"] --> K{"Check against<br/>the original<br/>Gemini"}
         K -- "needs work" --> W
         K -- "faithful" --> A["Direct the acting<br/>emotion, pace, pauses, notes<br/>GLM 5.3"]
         A --> V["Review the script<br/>web app"]
@@ -51,9 +52,9 @@ flowchart TD
     classDef step fill:#fff7f7,stroke:#b3001b,color:#1b1212
     classDef io fill:#1b1212,stroke:#1b1212,color:#ffffff
     class R,P,W,A,S sarvam
-    class C,K,V,M step
+    class C,L,K,V,M step
     class U,O1,O2 io
-    style EP fill:#fbeef0,stroke:#b3001b,color:#1b1212
+    style SEC fill:#fbeef0,stroke:#b3001b,color:#1b1212
 ```
 
 <sub>Red: Sarvam products. White: other tools. Dark: input and output.</sub>
@@ -61,12 +62,13 @@ flowchart TD
 | Step | What happens |
 |---|---|
 | **Read** | Text, Word, PDF (up to 100 pages, read in batches of 20) or photos of pages. Scans are read with Bengali OCR, and the reading cost is shown first. |
-| **Chapters** | Long stories are split by their own headings (পরিচ্ছেদ, অধ্যায়, পর্ব, numbered sections, "Chapter") or at paragraph breaks. Each chapter becomes an episode, and characters, voices and the story so far carry over from one chapter to the next. |
-| **Understand** | A story bible for each chapter: tone, period, the characters and how each should sound, and a scene-by-scene outline. |
+| **Episodes** | Long stories are split by their own headings (পরিচ্ছেদ, অধ্যায়, পর্ব, numbered sections, "Chapter") or at paragraph breaks. Each part becomes an episode, and characters, voices and the story so far carry over from one episode to the next. |
+| **Plan** | The story is understood and laid out before anything is written. You choose the total length; it is shared across the episodes, and each episode gets a story bible (tone, period, the characters and how each should sound) and a scene-by-scene outline sized to its share. The layout shows every scene with its length and the cost to write and to voice it. |
+| **Choose** | You pick what to generate: a single scene or a whole episode. Only that section is written and voiced, so you spend only on what you choose. |
 | **Write** | Each scene is written with the original text in front of the writer. Its events, their order and its key lines are kept, in natural spoken (chalit) Bengali, with cues for music, sound, pauses and emotion. |
 | **Check** | Each scene is compared with the original for invented details, wrong order and unnatural or modern Bengali. A weak scene goes back to the writer once, with notes. |
 | **Direct** | The director reads the whole scene, maps its emotional arc and marks every line: emotion, pace, volume, expressiveness, the pause before it and an acting note. Lines are split where the emotion turns, and small performance words are added where an actor would add them. The code checks that the original words are unchanged. |
-| **Review** | The script, with its acting marks and the director's notes, is shown in the web app before anything is voiced. |
+| **Review** | The script, with its acting marks and its score against the original, is shown in the web app before anything is voiced. |
 | **Cast and voice** | Sarvam's native Bengali voices play the main roles, the narrator never shares a character's voice, and voices stay the same across chapters. Prism casts supporting roles. Each line is voiced once and cached, so an edit only pays for the lines that changed. |
 | **Edit and mix** | Remotion is the editor. Every line, breath, sound and music cue becomes a track on its timeline, and the mixing runs as code: music drops under speech, swells between lines and fades, and ambience loops under each scene. Each voice is first placed in the scene's space (a room's echo, offstage lines muffled and distant), with timing that follows the emotion and a faint room tone. The result is mastered to broadcast loudness with a chapter marker per scene. A built-in Python mixer takes over if Remotion is not installed. |
 
@@ -104,7 +106,7 @@ echo "SARVAM_API_KEY=..." > .env              # optional: GEMINI_API_KEY, FREESO
 .venv/bin/python app.py                       # web app on http://127.0.0.1:7860
 ```
 
-In the web app, upload a story, choose a chapter and a length, and press **Write the drama**. **Try the demo** opens the *Postmaster* script and story bible without spending credits.
+In the web app: upload a story, choose the total length and press **Plan the drama**. The layout of episodes and scenes appears, with the time and cost of each. Choose a section, then **Write this section** (the script with acting marks) and **Render this section** (voices, edited in Remotion). **See an example plan** opens *Postmaster* without spending credits.
 
 From the command line, for a story saved as `out/mystory/story.txt`:
 
@@ -128,10 +130,11 @@ npx remotion studio src/index.ts                                    # the edit o
 ## Project structure
 
 ```
-app.py                 web app: upload, chapters, script with acting marks, render
+app.py                 web app: plan the drama, choose a section, write it, render it
 drama/
   ingest.py            reading uploads (Sarvam Vision), long PDFs in batches
-  chapters.py          splitting stories into chapters
+  chapters.py          splitting stories into episodes
+  plan.py              planning episodes and scenes to a length; writing and rendering a chosen section
   bible.py             story bible per chapter (GLM 5.3)
   script.py            scene writing from the original, screenplay format, cleanup
   director.py          review against the original, writer–director loop, casting
@@ -144,7 +147,7 @@ drama/
   credits.py           credit ledger
 tools/                 command-line tools (write, render, assemble, bake-off, voices, sounds)
 video/                 Remotion project: the editor (Edit), video, animation, thumbnail
-examples/postmaster/   the worked example: video, audio, script, story bible
+examples/postmaster/   the worked example: video, audio, acting-marked script, and the plan used by the web app
 assets/                sound effects (Freesound CC0), voice catalogue
 ```
 
