@@ -161,12 +161,23 @@ def cast_report(folder: Path) -> dict | None:
     return json.loads(f.read_text()) if f.exists() else None
 
 
-def hold_auditions(folder: Path) -> dict:
-    """Write the audition lines, record every candidate, let Gemini listen and cast; save cast.json."""
-    story = (folder / "story.txt").read_text()
-    cast, report = auditions.hold(_bibles(folder), story, folder)
+def prepare_auditions(folder: Path) -> dict:
+    """Write the audition lines, record every candidate, build the audition packet (folder/auditions/)."""
+    return auditions.prepare(_bibles(folder), (folder / "story.txt").read_text(), folder)
+
+
+def apply_auditions(folder: Path, verdict: dict, by: str) -> dict:
+    """Apply a casting decision from any casting director (a coding agent, a person, or Gemini)."""
+    cast, report = auditions.apply_verdict(folder, verdict, by)
     (folder / "cast.json").write_text(json.dumps(cast, ensure_ascii=False, indent=1))
     plan = json.loads((folder / "plan.json").read_text())
-    plan["cast_by"] = "auditions"
+    plan["cast_by"] = by
     (folder / "plan.json").write_text(json.dumps(plan, ensure_ascii=False, indent=1))
     return report
+
+
+def hold_auditions(folder: Path) -> dict:
+    """Prepare the packet and let Gemini decide (the built-in casting director)."""
+    prepare_auditions(folder)
+    from . import gemini
+    return apply_auditions(folder, auditions.decide_with_gemini(folder), by=f"Gemini ({gemini.model()})")

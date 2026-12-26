@@ -32,7 +32,7 @@ flowchart TD
     U["Bengali story<br/>text, Word, PDF or photos of pages"] --> R["Read<br/>Sarvam Vision"]
     R --> C["Split into episodes<br/>by chapters or paragraph breaks"]
     C --> P["Understand and plan<br/>scenes for each episode,<br/>sized to your chosen length<br/>GLM 5.3"]
-    P --> AU["Hold auditions<br/>candidate voices read a line in character;<br/>Gemini listens and casts every role<br/>Sarvam Bulbul + Gemini"]
+    P --> AU["Hold auditions<br/>voices read a line in character;<br/>cast by your coding agent<br/>(if it can listen) or by Gemini<br/>Sarvam Bulbul"]
     AU --> L(["You choose a section:<br/>one scene or a whole episode"])
     L --> W
 
@@ -64,7 +64,7 @@ flowchart TD
 | **Read** | Text, Word, PDF (up to 100 pages, read in batches of 20) or photos of pages. Scans are read with Bengali OCR, and the reading cost is shown first. |
 | **Episodes** | Long stories are split by their own headings (পরিচ্ছেদ, অধ্যায়, পর্ব, numbered sections, "Chapter") or at paragraph breaks. Each part becomes an episode, and characters, voices and the story so far carry over from one episode to the next. |
 | **Plan** | The story is understood and laid out before anything is written. You choose the total length; it is shared across the episodes, and each episode gets a story bible (tone, period, the characters and how each should sound) and a scene-by-scene outline sized to its share. The layout shows every scene with its length and the cost to write and to voice it. |
-| **Auditions** | Every story is cast like a real production. GLM 5.3 writes one audition line per role, in character. A shortlist of voices reads it for each role: Sarvam's native Bengali voices first (with pitch variants for age), then the best-rated general voices of the right gender. Gemini listens to every take and scores its fit, naturalness and Bengali, and the best overall cast is chosen, one voice per role, with the narrator never sharing a character's voice. |
+| **Auditions** | Every story is cast like a real production. GLM 5.3 writes one audition line per role, in character. A shortlist of voices reads it for each role: Sarvam's native Bengali voices first (with pitch variants for age), then the best-rated general voices of the right gender. The casting director listens to every take and chooses: your own coding agent if it can listen to audio, otherwise Gemini (which scores fit, naturalness and Bengali), or you. The harness checks the choice: one voice per role, and the narrator never shares a character's voice. |
 | **Choose** | You pick what to generate: a single scene or a whole episode. Only that section is written and voiced, so you spend only on what you choose. |
 | **Write** | Each scene is written with the original text in front of the writer. Its events, their order and its key lines are kept, in natural spoken (chalit) Bengali, with cues for music, sound, pauses and emotion. |
 | **Check** | Each scene is compared with the original for invented details, wrong order and unnatural or modern Bengali. A weak scene goes back to the writer once, with notes. |
@@ -82,7 +82,7 @@ flowchart TD
 | **Sarvam Prism** (Decisions API) | Choosing voices for supporting roles |
 | **Sarvam Saaras** (speech-to-text) | Checking how clearly each voice speaks Bengali |
 | **Sarvam Voice Agents** | An experiment in improvised rehearsal ([tools/rehearse.py](tools/rehearse.py)) |
-| Gemini | Listening to the auditions and casting every role; checking each scene against the original |
+| Gemini | Casting from the auditions when your coding agent can't listen; checking each scene against the original |
 | Remotion | The editor and mixer for every drama, the video, and the animation above |
 | Freesound (CC0), ffmpeg, Gradio | Sound effects, audio processing, the web app |
 
@@ -127,6 +127,22 @@ npx remotion render src/index.ts DramaVideo ../out/mystory/ch01/drama.mp4
 npx remotion studio src/index.ts                                    # the edit on a timeline
 ```
 
+## Use it with your coding agent
+
+Shruti Natok is a programmable harness, in the way Remotion is for video. Your own coding agent (Claude Code, Codex, Cursor, Gemini CLI and others) can drive it end to end with one command-line tool, and act as the casting director if it can listen to audio. [AGENTS.md](AGENTS.md) has the full guide for agents.
+
+```bash
+S=".venv/bin/python tools/shruti.py"
+$S plan story.txt --minutes 10 --out out/mystory     # understand and lay out the drama
+$S audition prepare out/mystory                      # record the auditions → out/mystory/auditions/
+$S audition apply out/mystory                        # after your agent (or you) writes auditions/verdict.json
+$S audition decide out/mystory --judge gemini        # …or let Gemini listen and cast
+$S write out/mystory --episode 1 --scenes 1,2        # write, check and direct
+$S render out/mystory --episode 1 --scenes 1,2       # voice and edit in Remotion
+```
+
+Every paid command prints its cost and runs only with `--yes`.
+
 ## Project structure
 
 ```
@@ -146,7 +162,9 @@ drama/
   edl.py               edit decision list for Remotion
   mix.py, dsp.py       voice placement (space, distance, breaths, timing); fallback mixer
   credits.py           credit ledger
-tools/                 command-line tools (write, render, assemble, bake-off, voices, sounds)
+tools/shruti.py        the harness's command-line tool: plan, audition, write, render, video
+tools/                 other tools (assemble, credits, bake-off, voice catalogue, sounds)
+AGENTS.md              how a coding agent drives the harness and casts the voices
 video/                 Remotion project: the editor (Edit), video, animation, thumbnail
 examples/postmaster/   the worked example: video, audio, acting-marked script, and the plan used by the web app
 assets/                sound effects (Freesound CC0), voice catalogue

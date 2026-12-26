@@ -163,19 +163,144 @@ def assign(role_list: list[dict], takes: list[dict], scores: dict) -> dict:
     return {t["role"]: t for t in best}
 
 
-def hold(bibles: list[dict], story_excerpt: str, out_dir: Path, audition_lines: dict | None = None) -> tuple[dict, dict]:
-    """Run the auditions and return (cast, report). The report is also saved as auditions.json."""
-    out_dir.mkdir(parents=True, exist_ok=True)
+# ---------- the audition packet: any casting director can decide ----------
+PACKET = "auditions"
+
+
+def _evidence(clip: Path) -> dict:
+    """What a casting director who can't listen can still use: measured pitch, pitch range, length."""
+    import numpy as np
+    from .dsp import SR, load
+    x = load(clip).mean(axis=1)
+    frame, hop, lo, hi = int(0.04 * SR), int(0.01 * SR), int(SR / 400), int(SR / 70)
+    rms_all, f0 = float(np.sqrt(np.mean(x ** 2))) or 1e-9, []
+    for i in range(0, len(x) - frame, hop):
+        w = x[i:i + frame] * np.hanning(frame)
+        if np.sqrt(np.mean(w ** 2)) < 0.3 * rms_all:
+            continue
+        ac = np.fft.irfft(np.abs(np.fft.rfft(w, 2 * frame)) ** 2)[:frame]
+        if ac[0] > 0:
+            ac = ac / ac[0]
+            lag = lo + int(np.argmax(ac[lo:hi]))
+            if ac[lag] > 0.45:
+                f0.append(SR / lag)
+    f0 = np.array(f0)
+    return {"seconds": round(len(x) / SR, 2),
+            "pitch_hz": round(float(np.median(f0))) if len(f0) else None,
+            "pitch_range_semitones": round(float(12 * np.log2(np.percentile(f0, 90) / np.percentile(f0, 10))), 1)
+            if len(f0) > 10 else None}
+
+
+def prepare(bibles: list[dict], story_excerpt: str, out_dir: Path, audition_lines: dict | None = None) -> dict:
+    """Record every take and write the audition packet (auditions/): the takes as WAV files grouped by
+    role, manifest.json (roles, lines, takes, evidence), a listening page and instructions."""
+    import shutil
+    pkt = out_dir / PACKET
+    pkt.mkdir(parents=True, exist_ok=True)
     role_list = roles(bibles)
     audition_lines = audition_lines or lines(bibles, story_excerpt)
-    catalog = load_catalog()
-    takes = [t for r in role_list for t in shortlist(r, catalog)]
+    takes = [t for r in role_list for t in shortlist(r, load_catalog())]
     clips = record(takes, audition_lines)
-    verdict = judge(role_list, takes, clips, audition_lines)
-    chosen = assign(role_list, takes, verdict.get("scores", {}))
-    cast = {role: {**_voice(t)} for role, t in chosen.items()}
-    report = {"lines": audition_lines, "takes": takes, "clips": {k: str(v) for k, v in clips.items()},
-              "scores": verdict.get("scores", {}), "notes": verdict.get("notes", {}),
-              "chosen": {role: t["take"] for role, t in chosen.items()}, "by": f"Gemini ({gemini.model()})"}
+    catalog = load_catalog()
+    for t in takes:
+        if t["take"] not in clips:
+            continue
+        f = pkt / t["role"] / (t["take"].split(":", 1)[1].replace("+", "_up").replace("-", "_down") + ".wav")
+        f.parent.mkdir(exist_ok=True)
+        shutil.copy(clips[t["take"]], f)
+        t["file"] = str(f.relative_to(pkt))
+        t["evidence"] = _evidence(f)
+        t["earlier_listening"] = (catalog.get(t["speaker"], {}).get("listened") or {}).get("timbre", "")
+    manifest = {"roles": [{k: r.get(k) for k in ("id", "name", "gender", "age_group", "importance", "personality", "voice")}
+                          for r in role_list],
+                "lines": audition_lines, "takes": [t for t in takes if "file" in t],
+                "verdict_format": {"cast": {"<role id>": "<take id>"}, "notes": {"<role id>": "why"}}}
+    (pkt / "manifest.json").write_text(json.dumps(manifest, ensure_ascii=False, indent=1))
+    (pkt / "README.md").write_text(_instructions(manifest), encoding="utf-8")
+    (pkt / "index.html").write_text(_listening_page(manifest), encoding="utf-8")
+    return manifest
+
+
+def _instructions(m: dict) -> str:
+    rows = "\n".join(f"- `{r['id']}` ({r.get('name')}): {r.get('gender')}, {r.get('age_group')}; {r.get('voice', '')}"
+                      for r in m["roles"])
+    return f"""# Auditions
+
+You are the casting director. Each folder holds the takes for one role, all reading that role's line
+(see manifest.json). Listen to every take (or open index.html in a browser) and choose one take per role.
+
+Only a casting director who can actually LISTEN may decide. If you are a coding agent that cannot
+process audio, do not choose from the file names or the measurements: run
+
+    python tools/shruti.py audition decide <project folder> --judge gemini
+
+and Gemini will listen and cast. (The measurements in manifest.json are for reference only.)
+
+Rules: one voice per role (variants of the same voice, e.g. arnab_up_0.10 and arnab_down_0.12, count as
+the same voice), and the narrator must not share a voice with any character.
+
+Roles:
+{rows}
+
+Write your decision to `verdict.json` next to this file, then apply it:
+
+```json
+{json.dumps({"cast": {r["id"]: "<take id from manifest.json>" for r in m["roles"]}, "notes": {r["id"]: "why" for r in m["roles"]}}, ensure_ascii=False, indent=1)}
+```
+
+    python tools/shruti.py audition apply <project folder>
+"""
+
+
+def _listening_page(m: dict) -> str:
+    import html
+    blocks = []
+    for r in m["roles"]:
+        takes = [t for t in m["takes"] if t["role"] == r["id"]]
+        items = "".join(f"<li><code>{html.escape(t['take'])}</code><br><audio controls preload=none src='{html.escape(t['file'])}'></audio></li>"
+                        for t in takes)
+        blocks.append(f"<h2>{html.escape(str(r.get('name')))} <small>({html.escape(r['id'])})</small></h2>"
+                      f"<p>{html.escape(str(r.get('voice', '')))}</p><p><i>{html.escape(m['lines'].get(r['id'], ''))}</i></p><ol>{items}</ol>")
+    return ("<!doctype html><meta charset=utf-8><title>Auditions</title>"
+            "<style>body{font:16px system-ui;max-width:860px;margin:2rem auto;padding:0 1rem}li{margin:.8rem 0}</style>"
+            "<h1>Auditions</h1><p>Choose one take per role and write verdict.json (see README.md).</p>" + "".join(blocks))
+
+
+def apply_verdict(out_dir: Path, verdict: dict, by: str) -> tuple[dict, dict]:
+    """Check a casting decision and turn it into the cast. Raises ValueError with a clear message."""
+    m = json.loads((out_dir / PACKET / "manifest.json").read_text())
+    takes = {t["take"]: t for t in m["takes"]}
+    chosen = verdict.get("cast") or {}
+    missing = [r["id"] for r in m["roles"] if r["id"] not in chosen]
+    unknown = [v for v in chosen.values() if v not in takes]
+    if missing or unknown:
+        raise ValueError(f"verdict incomplete: missing roles {missing}, unknown takes {unknown}")
+    if any(takes[v]["role"] != role for role, v in chosen.items()):
+        raise ValueError("a take was chosen for a role it did not audition for")
+    speakers = [takes[v]["speaker"] for v in chosen.values()]
+    if len(set(speakers)) < len(speakers):
+        dup = sorted({s for s in speakers if speakers.count(s) > 1})
+        if takes[chosen["narrator"]]["speaker"] in dup:
+            raise ValueError(f"the narrator shares a voice with a character: {dup}")
+        raise ValueError(f"one voice was chosen for several roles: {dup}")
+    cast = {role: _voice(takes[v]) for role, v in chosen.items()}
+    report = {"lines": m["lines"], "takes": m["takes"], "scores": verdict.get("scores", {}),
+              "notes": verdict.get("notes", {}), "chosen": chosen, "by": by}
     (out_dir / "auditions.json").write_text(json.dumps(report, ensure_ascii=False, indent=1))
     return cast, report
+
+
+def decide_with_gemini(out_dir: Path) -> dict:
+    """The built-in casting director: Gemini listens to the packet and the best overall cast is chosen."""
+    m = json.loads((out_dir / PACKET / "manifest.json").read_text())
+    clips = {t["take"]: out_dir / PACKET / t["file"] for t in m["takes"]}
+    verdict = judge(m["roles"], m["takes"], clips, m["lines"])
+    chosen = assign(m["roles"], m["takes"], verdict.get("scores", {}))
+    return {"cast": {role: t["take"] for role, t in chosen.items()}, "notes": verdict.get("notes", {}),
+            "scores": verdict.get("scores", {})}
+
+
+def hold(bibles: list[dict], story_excerpt: str, out_dir: Path, audition_lines: dict | None = None) -> tuple[dict, dict]:
+    """Prepare the packet and let Gemini decide, in one go."""
+    prepare(bibles, story_excerpt, out_dir, audition_lines)
+    return apply_verdict(out_dir, decide_with_gemini(out_dir), by=f"Gemini ({gemini.model()})")
