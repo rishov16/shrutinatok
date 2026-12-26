@@ -1,6 +1,6 @@
 // "How it works" explainer (rendered as a GIF for the README), in Shruti Natok's Sarvam-styled look:
 // one moment of Tagore's "Postmaster" followed through the pipeline: the original text → the plan
-// → the auditions (Gemini listens and calls voices back) → the script with acting marks → voices
+// → the script with acting marks → casting (Gemini listens and calls voices back) → voices
 // and mix → the finished audio drama.
 import React from 'react';
 import {AbsoluteFill, Easing, interpolate, useCurrentFrame, useVideoConfig} from 'remotion';
@@ -12,8 +12,8 @@ export const HOW_SECONDS = 27;
 const STAGES = [
 	{key: 'original', en: 'Original', from: 0, to: 4.2},
 	{key: 'plan', en: 'Plan', from: 4.2, to: 8.2},
-	{key: 'auditions', en: 'Auditions', from: 8.2, to: 13.8},
-	{key: 'script', en: 'Script + acting', from: 13.8, to: 18.4},
+	{key: 'script', en: 'Script + acting', from: 8.2, to: 12.8},
+	{key: 'auditions', en: 'Casting', from: 12.8, to: 18.4},
 	{key: 'voices', en: 'Voices + mix', from: 18.4, to: 22.8},
 	{key: 'drama', en: 'Audio drama', from: 22.8, to: HOW_SECONDS},
 ];
@@ -121,11 +121,11 @@ const Wave: React.FC<{color: string; on: number; seed: number}> = ({color, on, s
 	</svg>
 );
 const Auditions: React.FC<{t: number}> = ({t}) => {
-	const t0 = STAGES[2].from;
+	const t0 = STAGES[3].from;
 	const scored = appear(t, t0 + 1.6);
 	const castAt = t0 + 3.6;
 	return (
-		<Panel o={span(t, STAGES[2].from, STAGES[2].to)} eyebrow="Gemini is the casting director"
+		<Panel o={span(t, STAGES[3].from, STAGES[3].to)} eyebrow="Behind the scenes · once per story"
 			title="Gemini listens, then calls voices back">
 			<div style={{display: 'flex', gap: 24}}>
 				{ROLES.map((r) => (
@@ -172,11 +172,11 @@ const LINES = [
 	{who: 'postmaster', marks: 'tender · measured', note: 'idle, affectionate question', text: 'তুই কী করছিস?'},
 ];
 const Script: React.FC<{t: number}> = ({t}) => (
-	<Panel o={span(t, STAGES[3].from, STAGES[3].to)} eyebrow="Written from the original · checked by Gemini · directed"
+	<Panel o={span(t, STAGES[2].from, STAGES[2].to)} eyebrow="Written from the original · checked by Gemini · directed"
 		title="A script in spoken Bengali, with acting marks">
 		<Card style={{padding: '18px 40px'}}>
 			{LINES.map((l, i) => {
-				const a = appear(t, STAGES[3].from + 0.3 + i * 0.7);
+				const a = appear(t, STAGES[2].from + 0.3 + i * 0.7);
 				const name = ROLES.find((c) => c.id === l.who)!.bn;
 				return (
 					<div key={i} style={{opacity: a, transform: `translateX(${(1 - a) * -20}px)`, padding: '20px 0',

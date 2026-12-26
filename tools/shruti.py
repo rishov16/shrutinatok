@@ -2,9 +2,12 @@
 
     shruti plan STORY.txt --minutes 10 --out DIR       understand the story; lay out episodes and scenes
     shruti status DIR                                   the layout: scenes, what is written, costs
+    shruti make DIR --episode 1 --scenes 2,3            everything for a section: write, check, direct,
+                                                        cast (the first time), voice, edit → MP3
+  or step by step:
     shruti audition DIR                                 auditions: Gemini listens, calls voices back, casts
     shruti write DIR --episode 1 --scenes 2,3           write, check and act the chosen scenes
-    shruti render DIR --episode 1 --scenes 2,3          voice them and edit in Remotion → MP3
+    shruti render DIR --episode 1 --scenes 2,3          voice them (casting first if needed), edit → MP3
     shruti video DIR --episode 1 --scenes 2,3           the video (Remotion; free once voiced)
 
 Every paid command prints its cost and runs only with --yes. Run as: .venv/bin/python tools/shruti.py …
@@ -74,11 +77,15 @@ def main(args: list[str]) -> None:
         ep, ns = scenes_of(d, args)
         rows = [r for r in P.sections(d) if r["episode"] == ep and r["scene"] in ns]
         if not all(r["written"] for r in rows):
-            raise SystemExit("Write these scenes first.")
-        if not P.cast_report(d):
-            raise SystemExit("Hold the auditions first (shruti audition DIR).")
-        confirm(args, sum(r["voice_cost"] for r in rows), "Voicing")
-        print(P.render_section(d, ep, ns))
+            raise SystemExit("Write these scenes first (or use make).")
+        c = P.make_cost(d, ep, ns)
+        confirm(args, c["voice"] + c["cast"], "Voicing" + (" (and casting the voices, the first time)" if c["cast"] else ""))
+        print(P.make_section(d, ep, ns, on_progress=lambda f, m: print(f"  {m}")))
+    elif cmd == "make":
+        ep, ns = scenes_of(d, args)
+        c = P.make_cost(d, ep, ns)
+        confirm(args, c["total"], "Making the section (write, check, direct" + (", cast" if c["cast"] else "") + ", voice, edit)")
+        print(P.make_section(d, ep, ns, on_progress=lambda f, m: print(f"  {m}")))
     elif cmd == "video":
         ep, ns = scenes_of(d, args)
         from drama.edl import export

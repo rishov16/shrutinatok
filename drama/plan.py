@@ -134,9 +134,38 @@ def render_section(folder: Path, ep: int, scene_ns: list[int], on_progress=None)
     bible = _bible(folder, ep)
     cast = json.loads((folder / "cast.json").read_text())
     chosen = scripts(folder, ep, scene_ns)
-    out = folder / f"ep{ep:02d}" / f"drama_scenes_{'-'.join(map(str, scene_ns))}.mp3"
+    out = section_audio(folder, ep, scene_ns)
     render(bible, chosen, cast, out, on_progress=on_progress)
     return out
+
+
+def section_audio(folder: Path, ep: int, scene_ns: list[int]) -> Path:
+    return folder / f"ep{ep:02d}" / f"drama_scenes_{'-'.join(map(str, scene_ns))}.mp3"
+
+
+def make_cost(folder: Path, ep: int, scene_ns: list[int]) -> dict:
+    """What making a section costs: writing any scene not yet written, voicing, and (the first time
+    anything is voiced) casting the voices."""
+    rows = [r for r in sections(folder) if r["episode"] == ep and r["scene"] in scene_ns]
+    w, v = sum(r["write_cost"] for r in rows), sum(r["voice_cost"] for r in rows)
+    c = casting_cost(folder)
+    return {"write": round(w, 2), "voice": round(v, 2), "cast": c, "total": round(w + v + c, 2),
+            "minutes": round(sum(r["minutes"] for r in rows), 1), "scenes": len(rows)}
+
+
+def make_section(folder: Path, ep: int, scene_ns: list[int], on_progress=None) -> Path:
+    """Everything for a chosen section, behind the scenes: write, check and direct any scene not yet
+    written; the first time anything is voiced, hold the auditions; then voice and edit.
+    on_progress(fraction, message)."""
+    say = on_progress or (lambda f, m: None)
+    todo = [n for n in scene_ns if not _scene_file(folder, ep, n).exists()]
+    if todo:
+        write_section(folder, ep, todo, on_progress=lambda i, n, s: say(0.45 * i / n, f"Writing scene {s}…"))
+    if not cast_ready(folder):
+        say(0.47, "Casting the voices…")
+        hold_auditions(folder, say=lambda m: say(0.5, "Casting the voices…"))
+    return render_section(folder, ep, scene_ns,
+                          on_progress=lambda i, n: say(0.55 + 0.45 * i / n, f"Voicing line {i} of {n}…"))
 
 
 def script_text(folder: Path, ep: int, scene_ns: list[int]) -> str:
@@ -159,6 +188,16 @@ def audition_estimate(folder: Path) -> dict:
     takes = len(roles) * auditions.TAKES_PER_ROLE
     first = round(takes * 70 * TTS_COST["bulbul:v4-flash"] * 1.2 + 0.03, 2)
     return {"first": first, "callbacks": round(first * CALLBACK_SHARE, 2), "most": round(first * (1 + CALLBACK_SHARE), 2)}
+
+
+def cast_ready(folder: Path) -> bool:
+    """The voices have been cast at the auditions (or the cast was fixed, as in the example)."""
+    plan = json.loads((folder / "plan.json").read_text())
+    return (folder / "auditions.json").exists() or bool(plan.get("cast_by"))
+
+
+def casting_cost(folder: Path) -> float:
+    return 0.0 if cast_ready(folder) else audition_estimate(folder)["most"]
 
 
 def cast_report(folder: Path) -> dict | None:

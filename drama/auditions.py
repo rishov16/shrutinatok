@@ -251,13 +251,12 @@ def _save(t: dict, clip: Path, pkt: Path) -> None:
 
 def _write_packet(pkt: Path, manifest: dict) -> None:
     (pkt / "manifest.json").write_text(json.dumps(manifest, ensure_ascii=False, indent=1))
-    (pkt / "README.md").write_text(_instructions(manifest), encoding="utf-8")
-    (pkt / "index.html").write_text(_listening_page(manifest), encoding="utf-8")
 
 
 def prepare(bibles: list[dict], story_excerpt: str, out_dir: Path, audition_lines: dict | None = None) -> dict:
-    """Record the first round of takes and write the audition packet (auditions/): the takes as WAV
-    files grouped by role, manifest.json (roles, lines, takes) and a listening page."""
+    """Record the first round of takes into auditions/ (WAV files grouped by role, and manifest.json
+    with the roles, lines and takes). Auditions run behind the scenes; nothing here is shown to the
+    audience."""
     pkt = out_dir / PACKET
     pkt.mkdir(parents=True, exist_ok=True)
     role_list = roles(bibles)
@@ -325,76 +324,6 @@ def cast_session(out_dir: Path, rounds: int = ROUNDS, budget: float = 1.0, say=p
     chosen = assign(role_list, m["takes"], scores)
     return {"cast": {role: t["take"] for role, t in chosen.items()}, "notes": notes, "scores": scores,
             "session": session, "callback_cost": round(spent, 2)}
-
-
-def _instructions(m: dict) -> str:
-    rows = "\n".join(f"- `{r['id']}` ({r.get('name')}): {r.get('gender')}, {r.get('age_group')}; {r.get('voice', '')}"
-                      for r in m["roles"])
-    return f"""# Auditions
-
-Each folder holds the takes for one role, all reading that role's line (see manifest.json); open
-index.html to listen. Gemini, the casting director, listens to every take, calls voices back with new
-settings where no take is right yet, and chooses one per role: one voice per role, and the narrator
-never shares a voice with a character. The rounds are in manifest.json ("session"); the result is in
-../auditions.json and ../cast.json.
-
-Roles:
-{rows}
-"""
-
-
-PAGE_CSS = """
-@import url('https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500&family=Figtree:wght@400;500&family=DM+Mono&family=Anek+Bangla:wght@400;500&family=Hind+Siliguri&display=swap');
-body{font:16px/1.55 Figtree,'Hind Siliguri',system-ui,sans-serif;background:#fcfcfc;color:#1f1f1f;margin:0}
-.hero{position:relative;text-align:center;padding:64px 16px 28px;overflow:hidden}
-.hero:before{content:"";position:absolute;left:50%;top:-300px;width:760px;height:520px;transform:translateX(-50%);border-radius:50%;
-  filter:blur(28px);background:radial-gradient(circle,#f9730c 0%,#f9730c 26%,#ffb053 38%,#bed2ff 52%,#e8effc 62%,rgba(252,252,252,0) 72%)}
-.hero>*{position:relative}
-.eyebrow{font-family:'DM Mono',monospace;font-size:12px;letter-spacing:.14em;text-transform:uppercase;color:#212191}
-h1{font-family:'Instrument Sans',sans-serif;font-weight:400;font-size:48px;letter-spacing:-.025em;margin:14px 0 6px}
-h2{font-family:'Anek Bangla','Instrument Sans',sans-serif;font-weight:500;font-size:26px;margin:0}
-main{max-width:920px;margin:0 auto;padding:0 20px 64px}
-.role{background:#fff;border:1px solid #e6e6e6;border-radius:24px;padding:24px 28px;margin:18px 0;box-shadow:0 10px 40px rgba(20,20,60,.05)}
-.brief{color:#666;margin:4px 0}.line{font-family:'Hind Siliguri',sans-serif;font-size:19px;color:#3d3d3d;margin:10px 0 14px}
-.take{display:flex;align-items:center;gap:14px;flex-wrap:wrap;padding:10px 14px;border:1px solid #e6e6e6;border-radius:16px;margin:8px 0;background:#f5f5f5}
-.take.cast{background:#fafcff;border-color:#a7c0f1}
-.take code{font-family:'DM Mono',monospace;font-size:13px;flex:1;min-width:220px}
-.tag{font-family:'DM Mono',monospace;font-size:11px;letter-spacing:.1em;text-transform:uppercase;border-radius:999px;padding:3px 10px;
-  background:#e8effc;color:#212191}
-.why{width:100%;font-size:14px;color:#3333cc}
-audio{height:36px}
-.rounds{background:#fff;border:1px solid #e6e6e6;border-radius:24px;padding:20px 28px;margin:18px 0}
-.rounds li{margin:6px 0}
-footer{text-align:center;color:#666;font-size:13px;margin-top:28px}
-"""
-
-
-def _listening_page(m: dict) -> str:
-    import html
-    e = html.escape
-    chosen = set((m.get("chosen") or {}).values())
-    blocks = []
-    for r in m["roles"]:
-        takes = [t for t in m["takes"] if t["role"] == r["id"]]
-        items = []
-        for t in takes:
-            tags = ("<span class=tag>cast</span>" if t["take"] in chosen else "") + \
-                (f"<span class=tag>callback · round {t['round']}</span>" if t.get("round", 1) > 1 else "")
-            why = f"<div class=why>Gemini: “{e(t['why'])}”</div>" if t.get("why") else ""
-            items.append(f"<div class='take{' cast' if t['take'] in chosen else ''}'><code>{e(t['take'].split(':', 1)[1])}</code>"
-                         f"{tags}<audio controls preload=none src='{e(t['file'])}'></audio>{why}</div>")
-        blocks.append(f"<section class=role><h2>{e(str(r.get('name')))}</h2>"
-                      f"<div class=brief>{e(r['id'])} · {e(str(r.get('voice', '')))}</div>"
-                      f"<div class=line>{e(m['lines'].get(r['id'], ''))}</div>{''.join(items)}</section>")
-    rounds = "".join(f"<li>Round {s['round']}: heard {len(s['heard'])} takes; "
-                     + (f"called back {len(s['callbacks'])}" if s["callbacks"] else "asked for nothing more") + "</li>"
-                     for s in m.get("session") or [])
-    return ("<!doctype html><meta charset=utf-8><meta name=viewport content='width=device-width,initial-scale=1'>"
-            f"<title>Auditions · Shruti Natok</title><style>{PAGE_CSS}</style>"
-            "<div class=hero><div class=eyebrow>Shruti Natok · auditions</div><h1>Every take, by role</h1>"
-            "<p>Gemini, the casting director, listened to each take and called voices back with notes.</p></div><main>"
-            + (f"<div class=rounds><div class=eyebrow>The casting session</div><ol>{rounds}</ol></div>" if rounds else "")
-            + "".join(blocks) + "<footer>Voices: Sarvam Bulbul · powered by Sarvam AI</footer></main>")
 
 
 def apply_verdict(out_dir: Path, verdict: dict, by: str) -> tuple[dict, dict]:

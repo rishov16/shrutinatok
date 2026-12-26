@@ -19,19 +19,17 @@ S=".venv/bin/python tools/shruti.py"
 
 $S plan story.txt --minutes 10 --out out/mystory    # understand the story; episodes and scenes (cost shown)
 $S status out/mystory                               # the layout: scenes, what is written, costs
-$S audition out/mystory                             # auditions: Gemini listens, calls voices back, casts (cost shown)
-$S write  out/mystory --episode 1 --scenes 1,2      # write from the original, check, direct the acting (cost shown)
-$S render out/mystory --episode 1 --scenes 1,2      # voice with the cast, edit in Remotion → MP3 (cost shown)
+$S make   out/mystory --episode 1 --scenes 1,2      # write, check, direct, cast (first time), voice, edit → MP3 (cost shown)
 $S video  out/mystory --episode 1 --scenes 1,2      # the video (free once voiced)
 ```
 
-Work one section at a time (a scene or an episode), and let the person hear each result before going on.
+Work one section at a time (a scene or an episode), and let the person hear each result before going on. The same steps also run one at a time: `audition`, `write`, `render`.
 
 ## Casting
 
-Gemini is the casting director. `audition` records every candidate voice for every role reading that role's audition line, and Gemini listens to every take. Where no take is right yet, Gemini calls a Sarvam voice back with notes (a new pitch, pace or expressiveness, or another voice) and hears the new take next to the best so far, for up to two more rounds; then it casts. The command shows the cost of the first hearing and the most the callbacks may add. The harness checks the result: one voice per role, and the narrator never shares a voice with a character. Rendering needs the cast, so hold the auditions before the first render.
+Gemini is the casting director. `audition` records every candidate voice for every role reading that role's audition line, and Gemini listens to every take. Where no take is right yet, Gemini calls a Sarvam voice back with notes (a new pitch, pace or expressiveness, or another voice) and hears the new take next to the best so far, for up to two more rounds; then it casts. The command shows the cost of the first hearing and the most the callbacks may add. The harness checks the result: one voice per role, and the narrator never shares a voice with a character. Casting happens on its own the first time a story is voiced, and its cost is included in the cost `make` and `render` show.
 
-The takes stay in `<project>/auditions/`: one folder per role, `manifest.json` with the roles, lines and every round of the casting session, and `index.html`, a page where the person can listen to every take and read Gemini's notes.
+Casting runs behind the scenes; the audience never sees the auditions. The takes stay in `<project>/auditions/` (one folder per role, and `manifest.json` with the roles, lines and every round of the casting session) for debugging.
 
 ## Where things are
 
@@ -41,5 +39,5 @@ The takes stay in `<project>/auditions/`: one folder per role, `manifest.json` w
 | `<project>/epNN/bible.json` | The story bible and scene outline for episode NN |
 | `<project>/epNN/scene_K.json` | A written scene: dialogue, sound cues, acting marks |
 | `<project>/cast.json`, `auditions.json` | The cast and how Gemini chose it |
-| `<project>/auditions/` | Every audition take, and a listening page |
+| `<project>/auditions/` | Every audition take (behind the scenes) |
 | `<project>/epNN/drama_scenes_*.mp3` | Rendered audio |
