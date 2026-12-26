@@ -39,7 +39,7 @@ flowchart TD
         W --> K{"Check against<br/>the original<br/>Gemini"}
         K -- "needs work" --> W
         K -- "faithful" --> A["Direct the acting<br/>emotion, pace, pauses, notes<br/>GLM 5.3"]
-        A --> V["Review and edit<br/>web app"]
+        A --> V["Review the script<br/>web app"]
         V --> S["Cast and voice<br/>native Bengali voices<br/>Sarvam Bulbul"]
         S --> M["Edit and mix<br/>space, breaths, music, sound<br/>Remotion"]
     end
@@ -66,7 +66,7 @@ flowchart TD
 | **Write** | Each scene is written with the original text in front of the writer. Its events, their order and its key lines are kept, in natural spoken (chalit) Bengali, with cues for music, sound, pauses and emotion. |
 | **Check** | Each scene is compared with the original for invented details, wrong order and unnatural or modern Bengali. A weak scene goes back to the writer once, with notes. |
 | **Direct** | The director reads the whole scene, maps its emotional arc and marks every line: emotion, pace, volume, expressiveness, the pause before it and an acting note. Lines are split where the emotion turns, and small performance words are added where an actor would add them. The code checks that the original words are unchanged. |
-| **Review** | The script, with its acting marks, can be read and edited before anything is voiced, so corrections cost nothing. |
+| **Review** | The script, with its acting marks and the director's notes, is shown in the web app before anything is voiced. |
 | **Cast and voice** | Sarvam's native Bengali voices play the main roles, the narrator never shares a character's voice, and voices stay the same across chapters. Prism casts supporting roles. Each line is voiced once and cached, so an edit only pays for the lines that changed. |
 | **Edit and mix** | Remotion is the editor. Every line, breath, sound and music cue becomes a track on its timeline, and the mixing runs as code: music drops under speech, swells between lines and fades, and ambience loops under each scene. Each voice is first placed in the scene's space (a room's echo, offstage lines muffled and distant), with timing that follows the emotion and a faint room tone. The result is mastered to broadcast loudness with a chapter marker per scene. A built-in Python mixer takes over if Remotion is not installed. |
 
@@ -128,7 +128,7 @@ npx remotion studio src/index.ts                                    # the edit o
 ## Project structure
 
 ```
-app.py                 web app: upload, chapters, script and acting editor, render
+app.py                 web app: upload, chapters, script with acting marks, render
 drama/
   ingest.py            reading uploads (Sarvam Vision), long PDFs in batches
   chapters.py          splitting stories into chapters
