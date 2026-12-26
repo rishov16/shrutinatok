@@ -1,7 +1,7 @@
 // "How it works" explainer (rendered as a GIF for the README), in Shruti Natok's Sarvam-styled look:
 // one moment of Tagore's "Postmaster" followed through the pipeline: the original text → the plan
-// → the script with acting marks → casting (Gemini listens and calls voices back) → voices
-// and mix → the finished audio drama.
+// → the script with acting marks → casting (Gemini listens and calls voices back) → sound,
+// voices and mix, checked by ear → the finished audio drama.
 import React from 'react';
 import {AbsoluteFill, Easing, interpolate, useCurrentFrame, useVideoConfig} from 'remotion';
 import edl from '../public/edl.json';
@@ -14,7 +14,7 @@ const STAGES = [
 	{key: 'plan', en: 'Plan', from: 4.2, to: 8.2},
 	{key: 'script', en: 'Script + acting', from: 8.2, to: 12.8},
 	{key: 'auditions', en: 'Casting', from: 12.8, to: 18.4},
-	{key: 'voices', en: 'Voices + mix', from: 18.4, to: 22.8},
+	{key: 'voices', en: 'Sound + mix', from: 18.4, to: 22.8},
 	{key: 'drama', en: 'Audio drama', from: 22.8, to: HOW_SECONDS},
 ];
 const ease = Easing.bezier(0.2, 0, 0, 1);
@@ -210,8 +210,8 @@ const Mix: React.FC<{t: number}> = ({t}) => {
 	let path = '';
 	for (let s = w0; s <= w0 + len; s += len / 300) path += `${path ? 'L' : 'M'}${x(s).toFixed(1)},${(380 - 60 * duck(s)).toFixed(1)}`;
 	return (
-		<Panel o={span(t, STAGES[4].from, STAGES[4].to)} eyebrow="Sarvam Bulbul voices · edited in Remotion"
-			title="Every line placed in the scene; music bows under speech">
+		<Panel o={span(t, STAGES[4].from, STAGES[4].to)} eyebrow="Sound director · Bulbul voices · Remotion edit · final check by ear"
+			title="Sound designed by ear, mixed, then checked by ear">
 			<Card style={{padding: '30px 36px'}}>
 				<svg viewBox="0 0 1680 470" style={{width: '100%'}}>
 					{lanes.map((ln) => (

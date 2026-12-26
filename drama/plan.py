@@ -12,7 +12,7 @@ import json
 from pathlib import Path
 
 from . import directions as D
-from . import auditions, director, performance
+from . import auditions, director, performance, producer, sound
 from .bible import make_bible
 from .chapters import split_chapters
 from .mix import render
@@ -144,28 +144,72 @@ def section_audio(folder: Path, ep: int, scene_ns: list[int]) -> Path:
 
 
 def make_cost(folder: Path, ep: int, scene_ns: list[int]) -> dict:
-    """What making a section costs: writing any scene not yet written, voicing, and (the first time
-    anything is voiced) casting the voices."""
+    """What making a section costs in Sarvam credits: writing any scene not yet written, voicing,
+    casting the voices (the first time anything is voiced) and the retakes the final check may ask
+    for (capped). The sound director and the final check listen with Gemini, not Sarvam credits."""
     rows = [r for r in sections(folder) if r["episode"] == ep and r["scene"] in scene_ns]
     w, v = sum(r["write_cost"] for r in rows), sum(r["voice_cost"] for r in rows)
-    c = casting_cost(folder)
-    return {"write": round(w, 2), "voice": round(v, 2), "cast": c, "total": round(w + v + c, 2),
+    c, rt = casting_cost(folder), producer.RETAKE_BUDGET
+    return {"write": round(w, 2), "voice": round(v, 2), "cast": c, "retakes": rt, "total": round(w + v + c + rt, 2),
             "minutes": round(sum(r["minutes"] for r in rows), 1), "scenes": len(rows)}
 
 
 def make_section(folder: Path, ep: int, scene_ns: list[int], on_progress=None) -> Path:
-    """Everything for a chosen section, behind the scenes: write, check and direct any scene not yet
-    written; the first time anything is voiced, hold the auditions; then voice and edit.
+    """The producer runs the company for a chosen section, behind the scenes:
+    1. the writer, the checker and the director write any scene not yet written;
+    2. the casting director casts the voices (the first time anything in the story is voiced);
+    3. the sound director designs each scene's music and sound by listening to the library;
+    4. the voices are recorded and Remotion edits and mixes the section;
+    5. the final check listens to the finished section and sends notes to the sound director, the
+       editor or the voice; the notes are applied and Remotion edits again (up to two rounds).
     on_progress(fraction, message)."""
     say = on_progress or (lambda f, m: None)
     todo = [n for n in scene_ns if not _scene_file(folder, ep, n).exists()]
     if todo:
-        write_section(folder, ep, todo, on_progress=lambda i, n, s: say(0.45 * i / n, f"Writing scene {s}…"))
+        write_section(folder, ep, todo, on_progress=lambda i, n, s: say(0.35 * i / n, f"Writing scene {s}…"))
     if not cast_ready(folder):
-        say(0.47, "Casting the voices…")
-        hold_auditions(folder, say=lambda m: say(0.5, "Casting the voices…"))
-    return render_section(folder, ep, scene_ns,
-                          on_progress=lambda i, n: say(0.55 + 0.45 * i / n, f"Voicing line {i} of {n}…"))
+        say(0.36, "Casting the voices…")
+        hold_auditions(folder, say=lambda m: say(0.4, "Casting the voices…"))
+    bible = _bible(folder, ep)
+    notes = sound.cast_notes(folder)
+    for n in scene_ns:
+        f = _scene_file(folder, ep, n)
+        sc = json.loads(f.read_text())
+        if not sc.get("sound"):
+            say(0.43, f"Designing the sound for scene {n}…")
+            try:
+                f.write_text(json.dumps(sound.design(bible, sc, notes), ensure_ascii=False, indent=1))
+            except Exception as e:  # the writer's cues still play
+                print(f"sound director skipped scene {n}: {e}")
+    out = render_section(folder, ep, scene_ns,
+                         on_progress=lambda i, n: say(0.46 + 0.34 * i / n, f"Voicing line {i} of {n}…"))
+    cast = json.loads((folder / "cast.json").read_text())
+    log, spent = [], 0.0
+    for rnd in range(producer.FIX_ROUNDS):
+        say(0.82 + 0.08 * rnd, "Final check: listening to the whole section…")
+        scenes = scripts(folder, ep, scene_ns)
+        timeline = json.loads(out.with_suffix(".timeline.json").read_text())
+        try:
+            verdict = producer.final_check(out, scenes, timeline, final=rnd == producer.FIX_ROUNDS - 1)
+        except Exception as e:
+            log.append({"round": rnd + 1, "error": str(e)[:200]})
+            break
+        entry = {"round": rnd + 1, **verdict}
+        if verdict["verdict"] == "ready" or not verdict["notes"]:
+            log.append(entry)
+            break
+        applied, skipped, cost = producer.apply_notes(scenes, timeline, verdict["notes"], cast,
+                                                      producer.RETAKE_BUDGET - spent)
+        spent += cost
+        log.append({**entry, "applied": len(applied), "skipped": skipped, "retake_cost": cost})
+        if not applied:
+            break
+        for sc in scenes:
+            _scene_file(folder, ep, sc["scene"]).write_text(json.dumps(sc, ensure_ascii=False, indent=1))
+        say(0.86 + 0.08 * rnd, "Applying the notes and editing again…")
+        out = render_section(folder, ep, scene_ns)
+    out.with_name(out.stem + ".production.json").write_text(json.dumps(log, ensure_ascii=False, indent=1))
+    return out
 
 
 def script_text(folder: Path, ep: int, scene_ns: list[int]) -> str:

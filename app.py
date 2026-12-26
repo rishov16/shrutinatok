@@ -76,7 +76,8 @@ def section_cost_md(sess: str, choice: str) -> str:
     if P.section_audio(folder(sess), ep, ns).exists():
         return f"**This section:** {c['scenes']} scene(s), about {c['minutes']:.0f} min · already made; it plays below."
     return (f"**This section:** {c['scenes']} scene(s), about {c['minutes']:.0f} min · about ₹{c['total']:.2f}"
-            + (f" (includes casting the voices, once per story: up to ₹{c['cast']:.2f})" if c["cast"] else ""))
+            + (f" (includes casting the voices, once per story: up to ₹{c['cast']:.2f})" if c["cast"] else "")
+            + " · at most; it is often less")
 
 
 # ---------- actions ----------
