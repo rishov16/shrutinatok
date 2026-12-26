@@ -4,7 +4,7 @@
 
 1. Upload a story and choose the total length. "Plan the drama" reads and understands it and lays
    it out as episodes and scenes, with the time and cost of each.
-2. Hold auditions: candidate voices read a line in character; Gemini listens and casts every role.
+2. Hold auditions: candidate voices read a line in character; Gemini listens, calls voices back with notes, and casts every role.
 3. Choose a section (one scene or a whole episode), write it, then render it (voices, edited and mixed
    in Remotion). Every paid step shows its cost on the page first.
 """
@@ -108,9 +108,19 @@ def status_md(sess: str, ep: int, ns: list[int]) -> str:
 
 def cast_md(sess: str) -> str:
     rep = P.cast_report(folder(sess))
+    fixed = folder(sess) / "cast.json"
+    if not rep and fixed.exists() and sess.startswith("example-"):
+        bible = json.loads((folder(sess) / "ep01" / "bible.json").read_text())
+        who = {"narrator": "কথক"} | {c["id"]: c["name"] for c in bible["characters"]}
+        rows = [f"- **{who.get(r, r)}** → {v['speaker'].split('_')[0]}"
+                + (f" (pitch {v['pitch']:+.2f})" if v.get("pitch") else "")
+                for r, v in json.loads(fixed.read_text()).items()]
+        return "**Cast of the example** (fixed; your own stories are cast at auditions by Gemini)\n" + "\n".join(rows)
     if not rep:
-        return (f"**Cast: not chosen yet.** Auditions: candidate voices read a line in character, and Gemini listens "
-                f"and casts every role. About ₹{P.audition_estimate(folder(sess)):.2f}, once per story.")
+        est = P.audition_estimate(folder(sess))
+        return (f"**Cast: not chosen yet.** Auditions: candidate voices read a line in character. Gemini, the casting "
+                f"director, listens, calls voices back with new pitch, pace or expressiveness where needed, and casts "
+                f"every role. About ₹{est['first']:.2f}, at most ₹{est['most']:.2f}, once per story.")
     bible = json.loads((folder(sess) / "ep01" / "bible.json").read_text())
     who = {"narrator": "কথক"} | {c["id"]: c["name"] for c in bible["characters"]}
     rows = []
@@ -118,7 +128,10 @@ def cast_md(sess: str) -> str:
         voice = take.split(":", 1)[1].replace("_bn_conversational", "").replace("_bn_conversation", "").replace("_bn_suspense", "")
         sc = rep["scores"].get(take, {})
         rows.append(f"- **{who.get(role, role)}** → {voice} · fit {sc.get('fit', '?')}/10 · {rep['notes'].get(role, '')}")
-    return "**Cast, chosen by auditions** (" + rep.get("by", "Gemini") + ")\n" + "\n".join(rows)
+    calls = sum(len(r["callbacks"]) for r in rep.get("session", []))
+    rounds = len(rep.get("session", []))
+    how = f"{rounds} round(s), {calls} callback(s)" if rounds else "auditions"
+    return f"**Cast, chosen by {rep.get('by', 'Gemini')}** · {how}\n" + "\n".join(rows)
 
 
 def hold_auditions(sess, progress=gr.Progress()):
@@ -126,8 +139,8 @@ def hold_auditions(sess, progress=gr.Progress()):
         raise gr.Error("The example's cast is fixed; upload your own story to hold auditions.")
     if credits.summary()["remaining"] <= 0:
         raise gr.Error("No credits left.")
-    progress(0.1, desc="Writing audition lines, recording every candidate, Gemini listening…")
-    P.hold_auditions(folder(sess))
+    progress(0.1, desc="Writing audition lines and recording every candidate…")
+    P.hold_auditions(folder(sess), say=lambda msg: progress(0.5, desc=msg))
     return cast_md(sess), layout_md(sess), badge()
 
 
@@ -194,17 +207,69 @@ def render_section(sess, choice, progress=gr.Progress()):
 
 
 # ---------- page ----------
+# The look follows Sarvam AI's (sarvam.ai), whose models and voices the app runs on: an off-white
+# canvas, an orange sun with an indigo halo, light display type with tight tracking, hairline cards
+# and pill buttons. Colours are Sarvam's palette; fonts are free stand-ins for their licensed faces.
+# Sarvam's logo is never used.
+THEME = gr.themes.Base(
+    primary_hue=gr.themes.colors.indigo, neutral_hue=gr.themes.colors.gray,
+    font=[gr.themes.GoogleFont("Figtree"), gr.themes.GoogleFont("Hind Siliguri"), "sans-serif"],
+    font_mono=[gr.themes.GoogleFont("DM Mono"), "monospace"],
+    radius_size=gr.themes.sizes.radius_lg,
+).set(
+    body_background_fill="#fcfcfc", body_text_color="#1f1f1f", body_text_color_subdued="#666666",
+    background_fill_primary="#ffffff", background_fill_secondary="#f5f5f5",
+    border_color_primary="#e6e6e6", border_color_accent="#a7c0f1", color_accent="#4250d5", color_accent_soft="#e8effc",
+    link_text_color="#3333cc", link_text_color_hover="#212191", link_text_color_visited="#3333cc",
+    block_background_fill="#ffffff", block_border_color="#e6e6e6", block_border_width="1px", block_radius="22px",
+    block_shadow="0 10px 40px rgba(20,20,60,0.05)", block_label_text_color="#666666", block_title_text_color="#1f1f1f",
+    input_background_fill="#ffffff", input_border_color="#e6e6e6", input_radius="14px",
+    input_border_color_focus="#a7c0f1", input_shadow_focus="0 0 0 3px #e8effc",
+    checkbox_background_color_selected="#4250d5", checkbox_border_color_selected="#4250d5",
+    checkbox_label_background_fill_selected="#e8effc", checkbox_label_border_color_selected="#a7c0f1",
+    checkbox_label_text_color_selected="#212191",
+    button_large_radius="999px", button_small_radius="999px",
+    button_primary_background_fill="#1e2033", button_primary_background_fill_hover="#141414",
+    button_primary_text_color="#ffffff", button_primary_border_color="#1e2033",
+    button_secondary_background_fill="#f5f5f5", button_secondary_background_fill_hover="#f0f0f0",
+    button_secondary_text_color="#1f1f1f", button_secondary_border_color="#e6e6e6",
+    slider_color="#4250d5",
+)
+
 CSS = """
-.gradio-container{max-width:1100px!important}
-#title h1{font-size:2.4rem;margin:0}
-#layout{max-height:620px;overflow-y:auto;padding:4px 12px;border:1px solid var(--border-color-primary);border-radius:8px}
+@import url('https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500&family=Anek+Bangla:wght@400;500&display=swap');
+.gradio-container{max-width:1120px!important}
+#hero{position:relative;text-align:center;padding:72px 16px 36px;overflow:hidden;border-radius:28px;margin-bottom:8px}
+#hero:before{content:"";position:absolute;left:50%;top:-330px;width:900px;height:640px;transform:translateX(-50%);z-index:0;
+  border-radius:50%;filter:blur(30px);
+  background:radial-gradient(circle,#f9730c 0%,#f9730c 26%,#ffb053 38%,#bed2ff 52%,#e8effc 62%,rgba(252,252,252,0) 72%)}
+#hero>*{position:relative;z-index:1}
+#hero .eyebrow{font-family:'DM Mono',monospace;font-size:13px;letter-spacing:.14em;text-transform:uppercase;color:#212191;
+  display:inline-block;padding-bottom:6px;border-bottom:1px solid #d2dff9}
+#hero h1{font-family:'Instrument Sans','Anek Bangla',sans-serif;font-weight:400;font-size:56px;letter-spacing:-0.025em;
+  line-height:1.05;color:#1f1f1f;margin:18px 0 10px}
+#hero h1 .bn{font-family:'Anek Bangla',sans-serif;font-weight:500}
+#hero p{font-size:18px;color:#3d3d3d;max-width:640px;margin:0 auto}
+#hero .powered{display:inline-block;margin-top:20px;font-size:13px;color:#666;border:1px solid #e6e6e6;background:#fff;
+  border-radius:999px;padding:6px 14px}
+#credit{text-align:center;color:#666}
+#layout{max-height:620px;overflow-y:auto;padding:4px 14px;border:1px solid #e6e6e6;border-radius:22px;background:#fff}
+#layout h3,#layout h4{font-family:'Instrument Sans','Anek Bangla',sans-serif;font-weight:500;letter-spacing:-0.01em}
+button.primary,button.secondary{font-weight:500!important}
+#cast{padding:4px 14px}
 """
+
+HERO = """<div id="hero">
+  <div class="eyebrow">Audio drama from any Bengali story</div>
+  <h1><span class="bn">শ্রুতি নাটক</span> · Shruti Natok</h1>
+  <p>Plan the drama first, hold auditions for every role, then write and voice the sections you want.</p>
+  <div class="powered">Powered by Sarvam AI</div>
+</div>"""
 
 with gr.Blocks(title="Shruti Natok") as app:
     sess = gr.State("")
-    gr.Markdown("# শ্রুতি নাটক · Shruti Natok\nAny Bengali story into a directed, full-cast audio drama. "
-                "Plan it first, then generate the sections you want.", elem_id="title")
-    credit = gr.Markdown(badge())
+    gr.HTML(HERO)
+    credit = gr.Markdown(badge(), elem_id="credit")
 
     with gr.Row():
         with gr.Column(scale=3):
@@ -222,7 +287,7 @@ with gr.Blocks(title="Shruti Natok") as app:
         with gr.Row():
             with gr.Column(scale=2):
                 layout = gr.Markdown(elem_id="layout")
-                cast = gr.Markdown()
+                cast = gr.Markdown(elem_id="cast")
                 audition_btn = gr.Button("Hold auditions")
             with gr.Column(scale=3):
                 section = gr.Dropdown(label="Section to generate", choices=[])
@@ -244,4 +309,4 @@ with gr.Blocks(title="Shruti Natok") as app:
     render_btn.click(render_section, [sess, section], [audio, layout, section_cost, credit])
 
 if __name__ == "__main__":
-    app.launch(server_name="127.0.0.1", css=CSS, theme=gr.themes.Soft(primary_hue="red"))
+    app.launch(server_name="127.0.0.1", css=CSS, theme=THEME)

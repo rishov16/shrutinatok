@@ -3,11 +3,11 @@
 // volume from the mixing rules every frame (ducking under speech, swells, fades).
 import React from 'react';
 import {AbsoluteFill, Html5Audio, Sequence, staticFile, useCurrentFrame} from 'remotion';
-import {loadFont} from '@remotion/google-fonts/HindSiliguri';
 import edl from '../public/edl.json';
 import {Change, fadeGain, levelAt, speechDuck} from './mixing';
+import {C, FONT, ROLE, SunHalo} from './brand';
 
-const {fontFamily} = loadFont();
+const fontFamily = FONT.bn;
 const fps = edl.fps;
 const fr = (t: number) => Math.round(t * fps);
 const len = (d: number) => Math.max(1, fr(d));
@@ -17,15 +17,16 @@ const NowPlaying: React.FC = () => {
 	const line = [...edl.voices].reverse().find((v: any) => v.text && v.start <= t && t <= v.start + v.dur + 0.4) as any;
 	const chapter = [...edl.chapters].reverse().find((c) => c.t <= t);
 	return (
-		<AbsoluteFill style={{background: '#16070a', color: '#f5eded', fontFamily, padding: 80, justifyContent: 'space-between'}}>
-			<div style={{fontSize: 34, color: '#ff5a64'}}>{edl.title} · {chapter?.title}</div>
+		<AbsoluteFill style={{background: C.surface, color: C.ink, fontFamily, padding: 80, justifyContent: 'space-between', overflow: 'hidden'}}>
+			<SunHalo x="50%" y={-260} size={900} />
+			<div style={{position: 'relative', fontFamily: FONT.bnDisplay, fontSize: 34, color: C.indigo900}}>{edl.title} · {chapter?.title}</div>
 			{line ? (
 				<div>
-					<div style={{fontSize: 30, color: '#ff8a91', marginBottom: 12}}>{line.name} · {line.emotion}{line.pos === 'far' ? ' · দূর থেকে' : ''}</div>
+					<div style={{fontSize: 30, color: ROLE[line.speaker] ?? C.indigo700, marginBottom: 12}}>{line.name} · {line.emotion}{line.pos === 'far' ? ' · দূর থেকে' : ''}</div>
 					<div style={{fontSize: 52, lineHeight: 1.35}}>{line.text}</div>
 				</div>
 			) : <div />}
-			<div style={{fontSize: 24, opacity: 0.6}}>{t.toFixed(1)} s / {edl.duration.toFixed(1)} s</div>
+			<div style={{fontFamily: FONT.mono, fontSize: 22, color: C.muted}}>{t.toFixed(1)} s / {edl.duration.toFixed(1)} s</div>
 		</AbsoluteFill>
 	);
 };

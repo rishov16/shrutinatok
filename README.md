@@ -7,7 +7,7 @@ Shruti Natok adapts a story the way a radio-drama company would. It understands 
 Built on Sarvam AI for the Sarvam Year-End Hackathon, December 2026.
 
 <p align="center">
-  <img src="examples/postmaster/how_it_works.gif" width="864" alt="Animation: a passage of Tagore's Postmaster becomes a plan, a script with acting marks, voiced and mixed tracks, and a finished audio-drama scene">
+  <img src="examples/postmaster/how_it_works.gif" width="864" alt="Animation: a passage of Tagore's Postmaster becomes a plan, auditions where Gemini calls a voice back, a script with acting marks, voiced and mixed tracks, and a finished audio-drama scene">
 </p>
 <p align="center"><sub>One moment of Tagore's <i>Postmaster</i>, from the original text to the finished scene.</sub></p>
 
@@ -28,43 +28,75 @@ Built on Sarvam AI for the Sarvam Year-End Hackathon, December 2026.
 ## How it works
 
 ```mermaid
+%%{init: {"theme": "base", "themeVariables": {"fontSize": "15px", "primaryColor": "#ffffff", "primaryTextColor": "#1f1f1f", "primaryBorderColor": "#e6e6e6", "lineColor": "#81a0e9", "clusterBkg": "#fafcff", "clusterBorder": "#d2dff9", "edgeLabelBackground": "#fcfcfc", "titleColor": "#212191"}, "flowchart": {"curve": "basis", "nodeSpacing": 30, "rankSpacing": 38, "padding": 14}}}%%
 flowchart TD
-    U["Bengali story<br/>text, Word, PDF or photos of pages"] --> R["Read<br/>Sarvam Vision"]
-    R --> C["Split into episodes<br/>by chapters or paragraph breaks"]
-    C --> P["Understand and plan<br/>scenes for each episode,<br/>sized to your chosen length<br/>GLM 5.3"]
-    P --> AU["Hold auditions<br/>each voice reads a line in role;<br/>Gemini listens and casts<br/>Sarvam Bulbul + Gemini"]
-    AU --> L(["You choose a section:<br/>one scene or a whole episode"])
-    L --> W
+    U(["<b>Your Bengali story</b><br/>text · Word · PDF · page photos"])
 
-    subgraph SEC["For the section you choose"]
+    subgraph S1["01 · UNDERSTAND#160;#160;#160;#160;#160;#160;#160;#160;#160;#160;#160;#160;#160;#160;#160;#160;#160;#160;#160;#160;#160;#160;#160;#160;#160;#160;#160;#160;#160;#160;#160;#160;#160;#160;#160;#160;#160;#160;#160;#160;#160;#160;#160;#160;#160;#160;#160;#160;#160;#160;#160;#160;"]
         direction TB
-        W["Write each scene<br/>from the original text<br/>GLM 5.3"] --> K{"Check against<br/>the original<br/>Gemini"}
-        K -- "needs work" --> W
-        K -- "faithful" --> A["Direct the acting<br/>emotion, pace, pauses, notes<br/>GLM 5.3"]
-        A --> S["Voice<br/>each role in the voice<br/>it won at the auditions<br/>Sarvam Bulbul"]
-        S --> M["Edit and mix<br/>space, breaths, music, sound<br/>Remotion"]
+        R["<b>Read</b><br/>Sarvam Vision"]
+        C["<b>Split into episodes</b><br/>by chapters or paragraphs"]
+        P["<b>Plan the scenes</b><br/>sized to your chosen length<br/>GLM 5.3 on Sarvam"]
+        R --> C --> P
     end
 
-    M --> O1["Audio drama<br/>MP3 with chapter markers"]
-    M --> O2["Video<br/>scene, captions, credits<br/>Remotion"]
+    subgraph S2["02 · CAST#160;#160;#160;#160;#160;#160;#160;#160;#160;#160;#160;#160;#160;#160;#160;#160;#160;#160;#160;#160;#160;#160;#160;#160;#160;#160;#160;#160;#160;#160;#160;#160;#160;#160;"]
+        direction TB
+        AU["<b>Auditions</b><br/>every candidate voice reads<br/>a line in character<br/>Sarvam Bulbul"]
+        G{{"<b>Casting director</b><br/>listens, scores, casts<br/>Gemini"}}
+        AU --> G
+        G -. "call back with notes:<br/>pitch · pace · expressiveness" .-> AU
+    end
 
-    classDef sarvam fill:#b3001b,stroke:#7a0012,color:#ffffff
-    classDef step fill:#fff7f7,stroke:#b3001b,color:#1b1212
-    classDef io fill:#1b1212,stroke:#1b1212,color:#ffffff
-    class R,P,AU,W,A,S sarvam
-    class C,L,K,M step
-    class U,O1,O2 io
-    style SEC fill:#fbeef0,stroke:#b3001b,color:#1b1212
+    L(["<b>You choose a section</b><br/>one scene or a whole episode"])
+
+    subgraph S3["03 · MAKE THE SECTION#160;#160;#160;#160;#160;#160;#160;#160;#160;#160;#160;#160;#160;#160;#160;#160;#160;#160;#160;#160;#160;#160;#160;#160;#160;#160;#160;#160;#160;#160;#160;#160;#160;#160;#160;#160;#160;#160;#160;#160;#160;#160;#160;#160;#160;#160;#160;#160;#160;#160;#160;#160;#160;#160;#160;#160;#160;#160;#160;#160;#160;#160;#160;#160;#160;#160;#160;#160;#160;#160;#160;#160;"]
+        direction TB
+        W["<b>Write</b> each scene<br/>from the original text<br/>GLM 5.3 on Sarvam"]
+        K{{"<b>Check</b><br/>against the original<br/>Gemini"}}
+        A["<b>Direct the acting</b><br/>emotion · pace · pauses<br/>GLM 5.3 on Sarvam"]
+        V["<b>Voice</b><br/>each role in its cast voice<br/>Sarvam Bulbul"]
+        M["<b>Edit and mix</b><br/>space · music · sound<br/>Remotion"]
+        W --> K
+        K -. "needs work" .-> W
+        K -- "faithful" --> A --> V --> M
+    end
+
+    U --> R
+    P --> AU
+    G -- "cast" --> L
+    L --> W
+    M --> O1(["<b>Audio drama</b><br/>MP3 with chapter markers"])
+    M --> O2(["<b>Video</b><br/>scene · captions · credits"])
+
+    classDef sarvam fill:#ffffff,stroke:#f9730c,stroke-width:2px,color:#1f1f1f
+    classDef gemini fill:#e8effc,stroke:#4250d5,stroke-width:2px,color:#11115b
+    classDef remotion fill:#1e2033,stroke:#1e2033,color:#ffffff
+    classDef plain fill:#ffffff,stroke:#cccccc,stroke-width:1px,color:#1f1f1f
+    classDef you fill:#fff8e6,stroke:#feb12b,stroke-width:1.5px,color:#1f1f1f
+    classDef story fill:#212191,stroke:#212191,color:#ffffff
+    classDef result fill:#f9730c,stroke:#e6651b,color:#ffffff
+    class R,P,AU,W,A,V sarvam
+    class G,K gemini
+    class M remotion
+    class C plain
+    class L you
+    class U story
+    class O1,O2 result
+    style S1 fill:#fafcff,stroke:#d2dff9,color:#212191
+    style S2 fill:#fafcff,stroke:#d2dff9,color:#212191
+    style S3 fill:#fafcff,stroke:#d2dff9,color:#212191
+    linkStyle default stroke:#81a0e9,stroke-width:2px
 ```
 
-<sub>Red: Sarvam products. White: other tools. Dark: input and output.</sub>
+<p align="center"><sub>Orange outline: Sarvam AI · Indigo: Gemini · Dark: Remotion · Yellow: your choice</sub></p>
 
 | Step | What happens |
 |---|---|
 | **Read** | Text, Word, PDF (up to 100 pages, read in batches of 20) or photos of pages. Scans are read with Bengali OCR, and the reading cost is shown first. |
 | **Episodes** | Long stories are split by their own headings (পরিচ্ছেদ, অধ্যায়, পর্ব, numbered sections, "Chapter") or at paragraph breaks. Each part becomes an episode, and characters, voices and the story so far carry over from one episode to the next. |
 | **Plan** | The story is understood and laid out before anything is written. You choose the total length; it is shared across the episodes, and each episode gets a story bible (tone, period, the characters and how each should sound) and a scene-by-scene outline sized to its share. The layout shows every scene with its length and the cost to write and to voice it. |
-| **Auditions** | Every story is cast like a real production. GLM 5.3 writes one audition line per role, in character. A shortlist of voices reads it for each role: Sarvam's native Bengali voices first (with pitch variants for age), then the best-rated general voices of the right gender. Gemini, the casting director, listens to every take, scores its fit, naturalness and Bengali, and casts every role. The harness checks the choice: one voice per role, and the narrator never shares a character's voice. Every take is kept in a listening page, so you can hear why each voice won. |
+| **Auditions** | Every story is cast like a real production. GLM 5.3 writes one audition line per role, in character. A shortlist of voices reads it for each role: Sarvam's native Bengali voices first (with pitch variants for age), then the best-rated general voices of the right gender. Gemini, the casting director, listens to every take and scores its fit, naturalness and Bengali. Where no take is right yet, it calls a Sarvam voice back with notes (a new pitch, pace or expressiveness, or another voice), hears the new take next to the best so far, and repeats for up to two more rounds before it casts every role. Callbacks have their own spending cap, shown before the auditions start. The harness checks the choice: one voice per role, and the narrator never shares a character's voice. Every take is kept in a listening page, so you can hear why each voice won. |
 | **Choose** | You pick what to generate: a single scene or a whole episode. Only that section is written and voiced, so you spend only on what you choose. |
 | **Write** | Each scene is written with the original text in front of the writer. Its events, their order and its key lines are kept, in natural spoken (chalit) Bengali, with cues for music, sound, pauses and emotion. |
 | **Check** | Each scene is compared with the original for invented details, wrong order and unnatural or modern Bengali. A weak scene goes back to the writer once, with notes. |
@@ -79,12 +111,14 @@ flowchart TD
 | **Sarvam Vision** (Document AI) | Reading uploads, including scanned Bengali pages |
 | **Sarvam Token Factory: GLM 5.3** | Story bible, scene writing, the director's review and acting marks |
 | **Sarvam Bulbul** (v4 native Bengali voices, v3) | Every voice in the drama |
-| **Sarvam Prism** (Decisions API) | Choosing voices for supporting roles |
+| **Sarvam Prism** (Decisions API) | Choosing voices for supporting roles in the first casting flow, before auditions |
 | **Sarvam Saaras** (speech-to-text) | Checking how clearly each voice speaks Bengali |
 | **Sarvam Voice Agents** | An experiment in improvised rehearsal ([tools/rehearse.py](tools/rehearse.py)) |
-| Gemini | Listening to the auditions and casting every role; checking each scene against the original |
+| Gemini | The casting director: listening to the auditions, calling voices back with notes and casting every role; checking each scene against the original |
 | Remotion | The editor and mixer for every drama, the video, and the animation above |
 | Freesound (CC0), ffmpeg, Gradio | Sound effects, audio processing, the web app |
+
+The videos, the web app, the audition pages and the diagram follow Sarvam AI's visual language: Sarvam's colour palette, an orange sun with an indigo halo, light display type and pill-shaped controls. Free fonts (Instrument Sans, Figtree, DM Mono, Anek Bangla, Hind Siliguri) stand in for Sarvam's licensed typefaces, and Sarvam's logos are not used.
 
 ## What we learned
 
@@ -134,7 +168,7 @@ Shruti Natok is a programmable harness, in the way Remotion is for video. Any co
 ```bash
 S=".venv/bin/python tools/shruti.py"
 $S plan story.txt --minutes 10 --out out/mystory     # understand and lay out the drama
-$S audition out/mystory                              # every candidate reads a line; Gemini casts
+$S audition out/mystory                              # Gemini listens, calls voices back, casts
 $S write out/mystory --episode 1 --scenes 1,2        # write, check and direct
 $S render out/mystory --episode 1 --scenes 1,2       # voice and edit in Remotion
 ```
@@ -153,7 +187,7 @@ drama/
   script.py            scene writing from the original, screenplay format, cleanup
   director.py          review against the original, writer–director loop, casting
   performance.py       acting pass: arc, marks, phrases, performance words
-  auditions.py         auditions: lines, shortlists, recording, Gemini's verdict, the cast
+  auditions.py         auditions: lines, shortlists, recording, Gemini's casting session and callbacks
   voice.py             voicing with cache (Bulbul), fallback casting rules
   prism_cast.py        supporting-role casting (Sarvam Prism)
   remotion.py          the default editor: edit list → Remotion mix → mastering, chapters
@@ -163,7 +197,7 @@ drama/
 tools/shruti.py        the harness's command-line tool: plan, audition, write, render, video
 tools/                 other tools (assemble, credits, bake-off, voice catalogue, sounds)
 AGENTS.md              how a coding agent drives the harness
-video/                 Remotion project: the editor (Edit), video, animation, thumbnail
+video/                 Remotion project: the editor (Edit), video, animation, thumbnail; brand.tsx holds the look
 examples/postmaster/   the worked example: video, audio, acting-marked script, and the plan used by the web app
 assets/                sound effects (Freesound CC0), voice catalogue
 ```

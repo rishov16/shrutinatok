@@ -19,7 +19,7 @@ S=".venv/bin/python tools/shruti.py"
 
 $S plan story.txt --minutes 10 --out out/mystory    # understand the story; episodes and scenes (cost shown)
 $S status out/mystory                               # the layout: scenes, what is written, costs
-$S audition out/mystory                             # auditions: every candidate reads a line; Gemini casts (cost shown)
+$S audition out/mystory                             # auditions: Gemini listens, calls voices back, casts (cost shown)
 $S write  out/mystory --episode 1 --scenes 1,2      # write from the original, check, direct the acting (cost shown)
 $S render out/mystory --episode 1 --scenes 1,2      # voice with the cast, edit in Remotion → MP3 (cost shown)
 $S video  out/mystory --episode 1 --scenes 1,2      # the video (free once voiced)
@@ -29,9 +29,9 @@ Work one section at a time (a scene or an episode), and let the person hear each
 
 ## Casting
 
-Gemini is the casting director. `audition` records every candidate voice for every role reading that role's audition line, lets Gemini listen to every take, and saves the cast. The harness checks the result: one voice per role, and the narrator never shares a voice with a character. Rendering needs the cast, so hold the auditions before the first render.
+Gemini is the casting director. `audition` records every candidate voice for every role reading that role's audition line, and Gemini listens to every take. Where no take is right yet, Gemini calls a Sarvam voice back with notes (a new pitch, pace or expressiveness, or another voice) and hears the new take next to the best so far, for up to two more rounds; then it casts. The command shows the cost of the first hearing and the most the callbacks may add. The harness checks the result: one voice per role, and the narrator never shares a voice with a character. Rendering needs the cast, so hold the auditions before the first render.
 
-The takes stay in `<project>/auditions/`: one folder per role, `manifest.json` with the roles and lines, and `index.html`, a page where the person can listen to every take.
+The takes stay in `<project>/auditions/`: one folder per role, `manifest.json` with the roles, lines and every round of the casting session, and `index.html`, a page where the person can listen to every take and read Gemini's notes.
 
 ## Where things are
 

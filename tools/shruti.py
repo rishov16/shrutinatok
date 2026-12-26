@@ -2,7 +2,7 @@
 
     shruti plan STORY.txt --minutes 10 --out DIR       understand the story; lay out episodes and scenes
     shruti status DIR                                   the layout: scenes, what is written, costs
-    shruti audition DIR                                 auditions: every candidate reads a line; Gemini casts
+    shruti audition DIR                                 auditions: Gemini listens, calls voices back, casts
     shruti write DIR --episode 1 --scenes 2,3           write, check and act the chosen scenes
     shruti render DIR --episode 1 --scenes 2,3          voice them and edit in Remotion → MP3
     shruti video DIR --episode 1 --scenes 2,3           the video (Remotion; free once voiced)
@@ -57,7 +57,9 @@ def main(args: list[str]) -> None:
             state = "written" if r["written"] else f"write ₹{r['write_cost']:.2f}"
             print(f"  episode {r['episode']} · scene {r['scene']}: {r['title']} · {r['minutes']} min · {state} · voice ≈ ₹{r['voice_cost']:.2f}")
     elif cmd == "audition":
-        confirm(args, P.audition_estimate(d), "Auditions (recording every candidate; Gemini casts)")
+        est = P.audition_estimate(d)
+        print(f"First hearing about ₹{est['first']:.2f}; Gemini's callbacks up to ₹{est['callbacks']:.2f} more.")
+        confirm(args, est["most"], "Auditions (at most)")
         rep = P.hold_auditions(d)
         for role, take in rep["chosen"].items():
             sc = rep["scores"].get(take, {})

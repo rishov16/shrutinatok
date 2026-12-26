@@ -1,25 +1,26 @@
-// Thumbnail for the README: the village scene, the title and a play button.
+// Thumbnail for the README: the village at dusk, a light title card and a play button.
 import React from 'react';
 import {AbsoluteFill} from 'remotion';
-import {loadFont as loadTitle} from '@remotion/google-fonts/AnekBangla';
-import {loadFont as loadBody} from '@remotion/google-fonts/HindSiliguri';
 import {Scene} from './DramaVideo';
-
-const {fontFamily: titleFont} = loadTitle();
-const {fontFamily: bodyFont} = loadBody();
+import {C, Eyebrow, FONT, Pill, POWERED, Ripple} from './brand';
 
 export const Poster: React.FC = () => (
 	<AbsoluteFill>
 		<Scene t={14} total={60} flame={0.85} />
-		<AbsoluteFill style={{background: 'linear-gradient(90deg, rgba(10,6,16,0.82) 0%, rgba(10,6,16,0.35) 55%, rgba(10,6,16,0) 100%)'}} />
-		<div style={{position: 'absolute', left: 110, top: 300}}>
-			<div style={{fontFamily: titleFont, fontSize: 150, fontWeight: 800, color: '#fbefd0', lineHeight: 1}}>পোস্টমাস্টার</div>
-			<div style={{fontFamily: titleFont, fontSize: 52, color: '#ff8a91', marginTop: 20}}>রবীন্দ্রনাথ ঠাকুর · শ্রুতি নাটক</div>
-			<div style={{fontFamily: bodyFont, fontSize: 38, color: '#e8dccf', marginTop: 34}}>Scene 1, opening · audio drama with captions · 1:06</div>
+		<div style={{position: 'absolute', left: 96, top: 205, padding: '56px 64px 60px', borderRadius: 36,
+			background: C.surface, border: `1px solid ${C.line}`, boxShadow: '0 30px 90px rgba(13,13,82,0.45)'}}>
+			<Ripple width={200} color={C.indigo300} />
+			<div style={{marginTop: 22}}><Eyebrow size={24}>An audio drama · <span style={{fontFamily: FONT.bnDisplay, letterSpacing: 0}}>শ্রুতি নাটক</span></Eyebrow></div>
+			<div style={{fontFamily: FONT.bnDisplay, fontSize: 132, fontWeight: 500, color: C.ink, lineHeight: 1.12, marginTop: 18}}>পোস্টমাস্টার</div>
+			<div style={{fontFamily: FONT.bnDisplay, fontSize: 46, color: C.muted, marginTop: 4}}>রবীন্দ্রনাথ ঠাকুর</div>
+			<div style={{display: 'flex', gap: 16, marginTop: 44}}>
+				<Pill dark size={30}>▶&nbsp; Watch scene 1 · 1:06</Pill>
+				<Pill size={30}>{POWERED}</Pill>
+			</div>
 		</div>
-		<div style={{position: 'absolute', right: 300, top: 400, width: 250, height: 250, borderRadius: '50%', background: 'rgba(179,0,27,0.92)',
-			display: 'flex', alignItems: 'center', justifyContent: 'center', boxShadow: '0 12px 50px rgba(0,0,0,0.5)'}}>
-			<svg width="110" height="110" viewBox="0 0 100 100"><polygon points="32,20 32,80 82,50" fill="#fff" /></svg>
+		<div style={{position: 'absolute', left: 1060, top: 430, width: 210, height: 210, borderRadius: '50%', background: 'rgba(252,252,252,0.96)',
+			display: 'flex', alignItems: 'center', justifyContent: 'center', boxShadow: '0 20px 70px rgba(13,13,82,0.5)'}}>
+			<svg width="92" height="92" viewBox="0 0 100 100"><polygon points="34,20 34,80 84,50" fill={C.button} /></svg>
 		</div>
 	</AbsoluteFill>
 );

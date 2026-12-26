@@ -131,6 +131,8 @@ def _params(v: dict, emotion: str, perf: dict | None = None) -> dict:
     pace, pitch, loud, temp = table.get(emotion, table["neutral"])
     if perf:  # the director's acting marks for this line
         pace, loud, temp = perf["pace"], perf["loudness"], perf["temperature"]
+    if v.get("expressiveness"):  # set at the auditions by the casting director
+        temp = round(min(1.0, max(0.3, temp + v["expressiveness"])), 2)
     return {
         "model": v["model"], "speaker": v["speaker"], "language_code": LANG,
         "pace": round(min(2.0, max(0.5, pace * v.get("pace", 1.0))), 2),

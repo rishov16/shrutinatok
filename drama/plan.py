@@ -149,11 +149,16 @@ def _bibles(folder: Path) -> list[dict]:
     return [_bible(folder, e["n"]) for e in plan["episodes"]]
 
 
-def audition_estimate(folder: Path) -> float:
-    """Before the audition lines exist: about 70 characters per take, plus the lines themselves."""
+CALLBACK_SHARE = 0.5   # the callbacks may spend up to half again the first hearing's cost
+
+
+def audition_estimate(folder: Path) -> dict:
+    """Before the audition lines exist: about 70 characters per take, plus the lines themselves.
+    `first` is the first hearing; `most` adds the callbacks Gemini may ask for (capped)."""
     roles = auditions.roles(_bibles(folder))
     takes = len(roles) * auditions.TAKES_PER_ROLE
-    return round(takes * 70 * TTS_COST["bulbul:v4-flash"] * 1.2 + 0.03, 2)
+    first = round(takes * 70 * TTS_COST["bulbul:v4-flash"] * 1.2 + 0.03, 2)
+    return {"first": first, "callbacks": round(first * CALLBACK_SHARE, 2), "most": round(first * (1 + CALLBACK_SHARE), 2)}
 
 
 def cast_report(folder: Path) -> dict | None:
@@ -176,8 +181,10 @@ def apply_auditions(folder: Path, verdict: dict, by: str) -> dict:
     return report
 
 
-def hold_auditions(folder: Path) -> dict:
-    """Record every candidate, let Gemini listen and cast, and save the cast."""
+def hold_auditions(folder: Path, say=print) -> dict:
+    """Record every candidate, let Gemini listen, call voices back with notes and cast; save the cast."""
+    est = audition_estimate(folder)
     prepare_auditions(folder)
     from . import gemini
-    return apply_auditions(folder, auditions.decide_with_gemini(folder), by=f"Gemini ({gemini.model()})")
+    verdict = auditions.cast_session(folder, budget=est["callbacks"], say=say)
+    return apply_auditions(folder, verdict, by=f"Gemini ({gemini.model()})")

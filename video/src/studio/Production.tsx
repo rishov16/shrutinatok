@@ -3,11 +3,11 @@
 // status and costs, the script with acting marks, and every voiced line as a track.
 import React from 'react';
 import {AbsoluteFill, CalculateMetadataFunction, useCurrentFrame} from 'remotion';
-import {loadFont} from '@remotion/google-fonts/HindSiliguri';
+import {C, FONT} from '../brand';
 import {z} from 'zod';
 import {Tracks} from './Tracks';
 
-const {fontFamily} = loadFont();
+const fontFamily = `${FONT.body}, ${FONT.bn}`;
 const API = 'http://localhost:8765';
 const FPS = 30;
 
@@ -46,7 +46,7 @@ export const calculateProductionMetadata: CalculateMetadataFunction<Props> = asy
 	return {props: {...props, state}, durationInFrames: dur, fps: FPS};
 };
 
-const red = '#ff5a64';
+const red = C.indigo700;
 const STAGE_NAMES: Record<string, string> = {write: 'Write + check (GLM 5.3, Gemini)', act: 'Act (GLM 5.3)', voice: 'Voice + edit (Bulbul, Remotion)'};
 const COUNTER: Record<string, string> = {write: 'runWrite', act: 'runAct', voice: 'runVoice'};
 
@@ -54,21 +54,21 @@ export const Production: React.FC<Props> = (props) => {
 	const t = useCurrentFrame() / FPS;
 	const st = props.state;
 	if (!st || st.error) {
-		return <AbsoluteFill style={{background: '#16070a', color: '#f5eded', fontFamily, padding: 60, fontSize: 32}}>{st?.error ?? 'Loading…'}</AbsoluteFill>;
+		return <AbsoluteFill style={{background: C.surface, color: C.ink, fontFamily, padding: 60, fontSize: 32}}>{st?.error ?? 'Loading…'}</AbsoluteFill>;
 	}
 	const voiced = st.edl?.voices?.filter((v: any) => v.text) ?? [];
 	const nowIdx = voiced.findIndex((v: any) => v.start <= t && t <= v.start + v.dur + 0.3);
 	return (
-		<AbsoluteFill style={{background: '#16070a', color: '#f5eded', fontFamily, flexDirection: 'row'}}>
+		<AbsoluteFill style={{background: C.surface, color: C.ink, fontFamily, flexDirection: 'row'}}>
 			{st.edl ? <Tracks edl={st.edl} /> : null}
-			<div style={{width: '38%', padding: 48, borderRight: `3px solid ${red}`, display: 'flex', flexDirection: 'column', gap: 22}}>
-				<div style={{fontSize: 40, fontWeight: 700, color: red}}>{st.title}</div>
+			<div style={{width: '38%', padding: 48, borderRight: `1px solid ${C.line}`, background: C.card, display: 'flex', flexDirection: 'column', gap: 22}}>
+				<div style={{fontFamily: FONT.bnDisplay, fontSize: 44, fontWeight: 500, color: C.ink}}>{st.title}</div>
 				<div style={{fontSize: 26}}>দৃশ্য {st.scene}: {st.scene_title} · first {st.lines} lines</div>
 				{['write', 'act', 'voice'].map((k) => {
 					const s = st.stages[k];
 					return (
-						<div key={k} style={{border: `2px solid ${s.done ? red : '#5a3a3d'}`, padding: '14px 18px', borderRadius: 10, background: s.done ? '#2a1215' : 'transparent'}}>
-							<div style={{fontSize: 26, fontWeight: 700}}>{s.done ? '✓ ' : ''}{STAGE_NAMES[k]}</div>
+						<div key={k} style={{border: `1px solid ${s.done ? C.indigo300 : C.line}`, padding: '16px 20px', borderRadius: 22, background: s.done ? C.indigo50 : C.surface2}}>
+							<div style={{fontSize: 26, fontWeight: 500}}>{s.done ? '✓ ' : ''}{STAGE_NAMES[k]}</div>
 							<div style={{fontSize: 20, opacity: 0.85, marginTop: 4}}>
 								{s.done ? `done · ₹${(s.cost ?? 0).toFixed(2)}`
 									: !s.ready ? 'waiting for the previous stage'
@@ -88,7 +88,7 @@ export const Production: React.FC<Props> = (props) => {
 					const marks = [l.emotion, ...Object.values(l.marks ?? {})].join(' · ');
 					return (
 						<div key={i} style={{opacity: nowIdx >= 0 && !live ? 0.45 : 1, borderLeft: live ? `6px solid ${red}` : '6px solid transparent', paddingLeft: 14}}>
-							<div style={{fontSize: 18, color: '#ff8a91'}}>{l.name} · {marks}{l.pause ? ` · pause ${l.pause}` : ''}{l.note ? ` · “${l.note}”` : ''}</div>
+							<div style={{fontFamily: FONT.mono, fontSize: 17, color: C.indigo800}}>{l.name} · {marks}{l.pause ? ` · pause ${l.pause}` : ''}{l.note ? ` · “${l.note}”` : ''}</div>
 							<div style={{fontSize: 27, lineHeight: 1.35}}>{l.text}</div>
 						</div>
 					);
