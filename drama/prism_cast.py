@@ -7,7 +7,6 @@ combination: no two roles share a voice, and characters who appear together soun
 Prism is billed on input tokens only (₹4 per 1M), so casting a story costs a fraction of a paisa.
 """
 import itertools
-import json
 import math
 
 from . import credits

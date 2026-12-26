@@ -9,12 +9,11 @@ Sarvam's notes plus measured pitch, expressiveness, pace and Saaras-checked Beng
 If a voice has a "listened" description (from an audio-capable model), the director uses it.
 """
 import json
-from pathlib import Path
 
 from . import voice as V
 from .client import ROOT
 from .llm import _extract_json, chat
-from .script import FALLBACK_WRITER, spoken_chars, to_text, write_scene
+from .script import to_text, write_scene
 
 DIRECTOR_MODEL = "glm5.3"
 CATALOG = ROOT / "assets" / "voice_catalog.json"

@@ -1,10 +1,8 @@
-"""shruti: drive the whole audio-drama harness from the command line (or from your coding agent).
+"""shruti: drive the whole audio-drama harness from the command line, by hand or from any coding agent.
 
     shruti plan STORY.txt --minutes 10 --out DIR       understand the story; lay out episodes and scenes
     shruti status DIR                                   the layout: scenes, what is written, costs
-    shruti audition prepare DIR                         record every candidate; write the audition packet
-    shruti audition decide DIR --judge gemini           let Gemini cast (or write DIR/auditions/verdict.json yourself)
-    shruti audition apply DIR                           apply DIR/auditions/verdict.json
+    shruti audition DIR                                 auditions: every candidate reads a line; Gemini casts
     shruti write DIR --episode 1 --scenes 2,3           write, check and act the chosen scenes
     shruti render DIR --episode 1 --scenes 2,3          voice them and edit in Remotion → MP3
     shruti video DIR --episode 1 --scenes 2,3           the video (Remotion; free once voiced)
@@ -51,7 +49,7 @@ def main(args: list[str]) -> None:
         P.plan_story(story, int(arg(args, "--minutes", 10)), d,
                      on_progress=lambda k, n: print(f"  understanding episode {k}/{n}…"))
         cmd, args = "status", ["status", str(d)]
-    d = Path(args[1] if cmd != "audition" else args[2])
+    d = Path(args[1])
     if cmd == "status":
         plan = json.loads((d / "plan.json").read_text())
         print(f"{len(plan['episodes'])} episode(s), about {plan['total_minutes']} min · cast: {plan.get('cast_by', 'not chosen yet')}")
@@ -59,25 +57,11 @@ def main(args: list[str]) -> None:
             state = "written" if r["written"] else f"write ₹{r['write_cost']:.2f}"
             print(f"  episode {r['episode']} · scene {r['scene']}: {r['title']} · {r['minutes']} min · {state} · voice ≈ ₹{r['voice_cost']:.2f}")
     elif cmd == "audition":
-        step = args[1]
-        if step == "prepare":
-            confirm(args, P.audition_estimate(d), "Recording the auditions")
-            m = P.prepare_auditions(d)
-            print(f"Audition packet: {d / 'auditions'} ({len(m['takes'])} takes for {len(m['roles'])} roles). "
-                  f"Listen, then write {d / 'auditions' / 'verdict.json'} (see README.md there), or run "
-                  f"`audition decide --judge gemini`.")
-        elif step == "decide":
-            if arg(args, "--judge", "gemini") != "gemini":
-                raise SystemExit("Built-in judge: gemini. Any other casting director writes auditions/verdict.json.")
-            from drama import auditions, gemini
-            v = auditions.decide_with_gemini(d)
-            (d / "auditions" / "verdict.json").write_text(json.dumps(v, ensure_ascii=False, indent=1))
-            rep = P.apply_auditions(d, v, by=f"Gemini ({gemini.model()})")
-            print(json.dumps(rep["chosen"], ensure_ascii=False, indent=1))
-        elif step == "apply":
-            v = json.loads((d / "auditions" / "verdict.json").read_text())
-            rep = P.apply_auditions(d, v, by=arg(args, "--by", "casting director"))
-            print("Cast applied:", json.dumps(rep["chosen"], ensure_ascii=False))
+        confirm(args, P.audition_estimate(d), "Auditions (recording every candidate; Gemini casts)")
+        rep = P.hold_auditions(d)
+        for role, take in rep["chosen"].items():
+            sc = rep["scores"].get(take, {})
+            print(f"  {role:12} → {take.split(':', 1)[1]:34} fit {sc.get('fit')} · {rep['notes'].get(role, '')}")
     elif cmd == "write":
         ep, ns = scenes_of(d, args)
         todo = [r for r in P.sections(d) if r["episode"] == ep and r["scene"] in ns and not r["written"]]
@@ -90,7 +74,7 @@ def main(args: list[str]) -> None:
         if not all(r["written"] for r in rows):
             raise SystemExit("Write these scenes first.")
         if not P.cast_report(d):
-            raise SystemExit("Choose the cast first (shruti audition …).")
+            raise SystemExit("Hold the auditions first (shruti audition DIR).")
         confirm(args, sum(r["voice_cost"] for r in rows), "Voicing")
         print(P.render_section(d, ep, ns))
     elif cmd == "video":

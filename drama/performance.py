@@ -12,7 +12,7 @@ import json
 import re
 
 from . import directions as d
-from .llm import _extract_json, chat
+from .llm import chat
 
 ACTING_MODEL = "glm5.3"
 

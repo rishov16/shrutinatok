@@ -167,7 +167,7 @@ def prepare_auditions(folder: Path) -> dict:
 
 
 def apply_auditions(folder: Path, verdict: dict, by: str) -> dict:
-    """Apply a casting decision from any casting director (a coding agent, a person, or Gemini)."""
+    """Apply the casting decision: save cast.json and record who cast it."""
     cast, report = auditions.apply_verdict(folder, verdict, by)
     (folder / "cast.json").write_text(json.dumps(cast, ensure_ascii=False, indent=1))
     plan = json.loads((folder / "plan.json").read_text())
@@ -177,7 +177,7 @@ def apply_auditions(folder: Path, verdict: dict, by: str) -> dict:
 
 
 def hold_auditions(folder: Path) -> dict:
-    """Prepare the packet and let Gemini decide (the built-in casting director)."""
+    """Record every candidate, let Gemini listen and cast, and save the cast."""
     prepare_auditions(folder)
     from . import gemini
     return apply_auditions(folder, auditions.decide_with_gemini(folder), by=f"Gemini ({gemini.model()})")

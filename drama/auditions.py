@@ -1,4 +1,5 @@
-"""Auditions: every story gets its cast the way a radio-drama company would cast it.
+"""Auditions: every story gets its cast the way a radio-drama company would cast it. Gemini is the
+casting director.
 
 1. lines()       GLM 5.3 writes one short audition line per role (narrator included), in character
 2. shortlist()   candidates per role from the voice catalogue: Sarvam's native Bengali voices first
@@ -214,7 +215,7 @@ def prepare(bibles: list[dict], story_excerpt: str, out_dir: Path, audition_line
     manifest = {"roles": [{k: r.get(k) for k in ("id", "name", "gender", "age_group", "importance", "personality", "voice")}
                           for r in role_list],
                 "lines": audition_lines, "takes": [t for t in takes if "file" in t],
-                "verdict_format": {"cast": {"<role id>": "<take id>"}, "notes": {"<role id>": "why"}}}
+                }
     (pkt / "manifest.json").write_text(json.dumps(manifest, ensure_ascii=False, indent=1))
     (pkt / "README.md").write_text(_instructions(manifest), encoding="utf-8")
     (pkt / "index.html").write_text(_listening_page(manifest), encoding="utf-8")
@@ -226,29 +227,13 @@ def _instructions(m: dict) -> str:
                       for r in m["roles"])
     return f"""# Auditions
 
-You are the casting director. Each folder holds the takes for one role, all reading that role's line
-(see manifest.json). Listen to every take (or open index.html in a browser) and choose one take per role.
-
-Only a casting director who can actually LISTEN may decide. If you are a coding agent that cannot
-process audio, do not choose from the file names or the measurements: run
-
-    python tools/shruti.py audition decide <project folder> --judge gemini
-
-and Gemini will listen and cast. (The measurements in manifest.json are for reference only.)
-
-Rules: one voice per role (variants of the same voice, e.g. arnab_up_0.10 and arnab_down_0.12, count as
-the same voice), and the narrator must not share a voice with any character.
+Each folder holds the takes for one role, all reading that role's line (see manifest.json); open
+index.html to listen. Gemini, the casting director, listens to every take and chooses one per role:
+one voice per role, and the narrator never shares a voice with a character. The result is in
+../auditions.json and ../cast.json.
 
 Roles:
 {rows}
-
-Write your decision to `verdict.json` next to this file, then apply it:
-
-```json
-{json.dumps({"cast": {r["id"]: "<take id from manifest.json>" for r in m["roles"]}, "notes": {r["id"]: "why" for r in m["roles"]}}, ensure_ascii=False, indent=1)}
-```
-
-    python tools/shruti.py audition apply <project folder>
 """
 
 
@@ -263,11 +248,11 @@ def _listening_page(m: dict) -> str:
                       f"<p>{html.escape(str(r.get('voice', '')))}</p><p><i>{html.escape(m['lines'].get(r['id'], ''))}</i></p><ol>{items}</ol>")
     return ("<!doctype html><meta charset=utf-8><title>Auditions</title>"
             "<style>body{font:16px system-ui;max-width:860px;margin:2rem auto;padding:0 1rem}li{margin:.8rem 0}</style>"
-            "<h1>Auditions</h1><p>Choose one take per role and write verdict.json (see README.md).</p>" + "".join(blocks))
+            "<h1>Auditions</h1><p>Every take, grouped by role. Gemini chose the cast; see ../auditions.json.</p>" + "".join(blocks))
 
 
 def apply_verdict(out_dir: Path, verdict: dict, by: str) -> tuple[dict, dict]:
-    """Check a casting decision and turn it into the cast. Raises ValueError with a clear message."""
+    """Check the casting decision and turn it into the cast. Raises ValueError with a clear message."""
     m = json.loads((out_dir / PACKET / "manifest.json").read_text())
     takes = {t["take"]: t for t in m["takes"]}
     chosen = verdict.get("cast") or {}
