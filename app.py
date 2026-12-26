@@ -4,8 +4,8 @@
 
 1. Upload a story and choose the total length. "Plan the drama" reads and understands it and lays
    it out as episodes and scenes, with the time and cost of each.
-2. Choose a section (one scene or a whole episode), write it (script with acting marks), then render
-   it (voices, edited and mixed in Remotion). Every paid step shows its cost on the page first.
+2. Choose a section (one scene or a whole episode), write it, then render it (voices, edited and mixed
+   in Remotion). Every paid step shows its cost on the page first.
 """
 import json
 import shutil
@@ -22,9 +22,6 @@ ROOT = Path(__file__).resolve().parent
 SESSIONS = ROOT / "out" / "sessions"
 EXAMPLE = ROOT / "examples" / "postmaster" / "plan"
 LENGTHS = ["5", "10", "15", "30", "60"]
-EMO_BN = {"neutral": "", "hushed": "নিচু স্বরে", "whisper": "ফিসফিস করে", "scared": "ভয়ে", "angry": "রেগে",
-          "shout": "চিৎকার করে", "tender": "স্নেহে", "sad": "দুঃখে", "laughing": "হেসে", "sly": "চতুরভাবে",
-          "distant": "দূর থেকে", "excited": "উৎসাহে", "weary": "ক্লান্ত স্বরে"}
 
 
 def folder(sess: str) -> Path:
@@ -80,41 +77,6 @@ def section_cost_md(sess: str, choice: str) -> str:
             f" · voicing ≈ ₹{v:.2f}")
 
 
-# ---------- the script ----------
-def describe(e: dict) -> str:
-    a, n = e.get("action", ""), e.get("name", "").replace("_", " ")
-    if e["type"] == "pause":
-        return f"pause {e.get('ms', 1000) / 1000:g}s"
-    if e["type"] == "music":
-        return {"start": f"music: {n} begins", "crossfade": f"music: crossfade to {n}", "swell": "music swells",
-                "sting": f"sting: {n}", "fade_out": "music fades out", "stop": "music stops"}.get(a, f"music {a}")
-    return {"loop": f"sound: {n} (keeps running)", "once": f"sound: {n}", "stop": f"sound: {n} fades"}.get(a, n)
-
-
-def script_md(sess: str, ep: int, ns: list[int]) -> str:
-    bible = json.loads((folder(sess) / f"ep{ep:02d}" / "bible.json").read_text())
-    who = {"narrator": "কথক"} | {c["id"]: c["name"] for c in bible["characters"]}
-    out = []
-    for sc in P.scripts(folder(sess), ep, ns):
-        title = next((s["title"] for s in bible["scenes"] if s["n"] == sc["scene"]), "")
-        rv = sc.get("review") or {}
-        out.append(f"### Scene {sc['scene']}: {title}")
-        if rv.get("fidelity"):
-            out.append(f"<span style='opacity:.7'>Checked against the original: fidelity {rv['fidelity']}/10 · "
-                       f"Bengali {rv.get('bengali')}/10</span>")
-        if sc.get("arc"):
-            out.append("<span style='opacity:.7'>Arc: " + " → ".join(b.get("mood", "") for b in sc["arc"]) + "</span>")
-        for e in sc["events"]:
-            if e["type"] == "line":
-                marks = " · ".join([EMO_BN.get(e["emotion"], "")] + list((e.get("marks") or {}).values()))
-                note = f" — “{e['note']}”" if e.get("note") else ""
-                out.append(f"**{who.get(e['speaker'], e['speaker'])}** *({marks.strip(' ·')}{note})*: {e['text']}")
-            else:
-                out.append(f"<span style='opacity:.55;font-size:.9em'>— {describe(e)}</span>")
-        out.append("")
-    return "\n\n".join(out) or "_Not written yet. Choose this section and press **Write this section**._"
-
-
 # ---------- actions ----------
 def reading_note(upload, pasted):
     try:
@@ -129,12 +91,26 @@ def reading_note(upload, pasted):
     return ""
 
 
+def status_md(sess: str, ep: int, ns: list[int]) -> str:
+    rows = {(r["episode"], r["scene"]): r for r in P.sections(folder(sess))}
+    done = [sc for sc in P.scripts(folder(sess), ep, ns)]
+    if not done:
+        return "_Not written yet. Press **Write this section**._"
+    parts = []
+    for sc in done:
+        rv = sc.get("review") or {}
+        score = f" (checked against the original: {rv['fidelity']}/10)" if rv.get("fidelity") else ""
+        parts.append(f"Scene {sc['scene']}: {rows[(ep, sc['scene'])]['title']}{score}")
+    missing = len(ns) - len(done)
+    return "**Written:** " + " · ".join(parts) + (f" · {missing} scene(s) still to write" if missing else "")
+
+
 def views(sess: str):
     choices = section_choices(sess)
     first = choices[1] if len(choices) > 1 else choices[0]
     ep, ns = parse_choice(sess, first)
     return (sess, layout_md(sess), gr.update(choices=choices, value=first), section_cost_md(sess, first),
-            script_md(sess, ep, ns), gr.update(visible=True), badge(), None)
+            status_md(sess, ep, ns), gr.update(visible=True), badge(), None)
 
 
 def plan_drama(upload, pasted, minutes, rights, progress=gr.Progress()):
@@ -159,7 +135,7 @@ def load_example():
 
 def pick_section(sess, choice):
     ep, ns = parse_choice(sess, choice)
-    return section_cost_md(sess, choice), script_md(sess, ep, ns)
+    return section_cost_md(sess, choice), status_md(sess, ep, ns)
 
 
 def write_section(sess, choice, progress=gr.Progress()):
@@ -172,7 +148,7 @@ def write_section(sess, choice, progress=gr.Progress()):
             raise gr.Error("No credits left.")
         P.write_section(folder(sess), ep, todo,
                         on_progress=lambda i, n, s: progress(i / n, desc=f"Writing scene {s}: draft, check, acting…"))
-    return layout_md(sess), section_cost_md(sess, choice), script_md(sess, ep, ns), badge()
+    return layout_md(sess), section_cost_md(sess, choice), status_md(sess, ep, ns), badge()
 
 
 def render_section(sess, choice, progress=gr.Progress()):
@@ -193,7 +169,7 @@ def render_section(sess, choice, progress=gr.Progress()):
 CSS = """
 .gradio-container{max-width:1100px!important}
 #title h1{font-size:2.4rem;margin:0}
-#script, #layout{max-height:620px;overflow-y:auto;padding:4px 12px;border:1px solid var(--border-color-primary);border-radius:8px}
+#layout{max-height:620px;overflow-y:auto;padding:4px 12px;border:1px solid var(--border-color-primary);border-radius:8px}
 """
 
 with gr.Blocks(title="Shruti Natok") as app:
@@ -224,17 +200,16 @@ with gr.Blocks(title="Shruti Natok") as app:
                 with gr.Row():
                     write_btn = gr.Button("Write this section", variant="primary")
                     render_btn = gr.Button("Render this section")
+                status = gr.Markdown()
                 audio = gr.Audio(label="Your audio drama", type="filepath")
-                gr.Markdown("### Script, with the director's acting marks")
-                script = gr.Markdown(elem_id="script")
 
-    outputs = [sess, layout, section, section_cost, script, result, credit, audio]
+    outputs = [sess, layout, section, section_cost, status, result, credit, audio]
     plan_btn.click(plan_drama, [upload, pasted, minutes, rights], outputs)
     demo.click(load_example, None, outputs)
     upload.change(reading_note, [upload, pasted], plan_note)
     pasted.change(reading_note, [upload, pasted], plan_note)
-    section.change(pick_section, [sess, section], [section_cost, script])
-    write_btn.click(write_section, [sess, section], [layout, section_cost, script, credit])
+    section.change(pick_section, [sess, section], [section_cost, status])
+    write_btn.click(write_section, [sess, section], [layout, section_cost, status, credit])
     render_btn.click(render_section, [sess, section], [audio, layout, section_cost, credit])
 
 if __name__ == "__main__":
