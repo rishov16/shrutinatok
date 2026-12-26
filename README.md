@@ -86,7 +86,7 @@ flowchart LR
 | **Choose** | You pick a section, a single scene or a whole episode, and press one button. Everything after that happens behind the scenes, and only that section is made, so you spend only on what you choose. |
 | **Write** | Each scene is written with the original text in front of the writer. Its events, their order and its key lines are kept, in natural spoken (chalit) Bengali, with cues for music, sound, pauses and emotion. |
 | **Check** | Each scene is compared with the original for invented details, wrong order and unnatural or modern Bengali. A weak scene goes back to the writer once, with notes. |
-| **Direct** | The director reads the whole scene, maps its emotional arc and marks every line: emotion, pace, volume, expressiveness, the pause before it and an acting note. Lines are split where the emotion turns, and small performance words are added where an actor would add them. The code checks that the original words are unchanged. |
+| **Direct** | The director (GLM 5.3) works like a director at the table read, following a nine-step method written into its prompt: find the arc and turning points, know each character's want and subtext, phrase like an actor breathes, keep contrast, build to the peak and release, keep each character continuous, keep the narrator a storyteller, let physical states be heard, and let the words carry what the voice cannot be told. Two worked example scenes in the prompt show the method; the code checks them against the rules they teach. Every line gets an emotion (29 of them), an intensity (1-5), a pace (9 steps), a volume (9 steps), an expressiveness (8 steps), the pause before it and an acting note, and a line is split into up to four phrases where its feeling turns. Small performance words (আহা, ওমা, হুম, রে…) are added where an actor would add them; the code checks that every original word is kept, in order. |
 | **Cast** | Behind the scenes, the first time a story is voiced, it is cast like a real production at auditions. GLM 5.3 writes one audition line per role, in character. A shortlist of voices reads it for each role: Sarvam's native Bengali voices first (with pitch variants for age), then the best-rated general voices of the right gender. Gemini, the casting director, listens to every take and scores its fit, naturalness and Bengali. Where no take is right yet, it calls a Sarvam voice back with notes (a new pitch, pace or expressiveness, or another voice), hears the new take next to the best so far, and repeats for up to four more rounds, until it is satisfied, before it casts every role. It describes what it hears in each take (age, pitch, timbre, any problem) before it scores, keeps 9 and 10 for a voice that is exactly right, and always tests its first choice for a lead role with at least one callback. Callbacks have their own spending cap, included in the cost shown before you make the section. The harness checks the choice: one voice per role, and the narrator never shares a character's voice. |
 | **Sound** | The sound director (Gemini) listens to the whole library (eleven music tracks, five stings, twelve ambience loops) and reads the scene line by line with its acting marks and what the casting director heard in each voice. It replaces the writer's rough cues with the scene's sound design: the music for each part and how loud, where it swells, crossfades or stops, the ambience, every one-shot sound and the rare sting, each anchored to a line. The plan is checked against the library before it is used. |
 | **Voice** | Each role is voiced by the voice it won at the auditions, the same in every episode. Each line is voiced once and cached, so a change only pays for the lines that changed. |
@@ -97,75 +97,10 @@ flowchart LR
 
 Shruti Natok works like a radio-drama company. A producer (code) runs the company for each section: it hands the work from agent to agent, and every agent reads and edits the same score, one file per scene holding its lines, acting marks and sound cues. The listening agents (Gemini) hear real audio: the casting director hears the auditions, the sound director hears the library, and the final check hears the finished mix.
 
-```mermaid
-%%{init: {"theme": "base", "themeVariables": {"fontSize": "15px", "primaryColor": "#ffffff", "primaryTextColor": "#1f1f1f", "primaryBorderColor": "#e6e6e6", "lineColor": "#81a0e9", "clusterBkg": "#fafcff", "clusterBorder": "#d2dff9", "edgeLabelBackground": "#fcfcfc", "titleColor": "#212191"}, "flowchart": {"curve": "basis", "nodeSpacing": 24, "rankSpacing": 34, "padding": 12}}}%%
-flowchart TB
-    subgraph YOU1["YOU · 1"]
-        direction LR
-        Y1(["<b>Upload a story</b><br/>confirm the rights"]) --> Y2(["<b>Choose the total length</b><br/>5 to 60 minutes"])
-    end
-
-    subgraph PLAN["ONCE PER STORY · PLANNING"]
-        direction LR
-        RD["<b>Reader</b><br/>Sarvam Vision<br/>₹0.50 per scanned page"] --> SP["<b>Splitter</b><br/>chapters → episodes<br/>code · free"] --> PL["<b>Planner</b><br/>story bible, characters, scenes<br/>sized to the length<br/>GLM 5.3 · ≈ ₹0.01 per 1K chars"]
-    end
-
-    subgraph YOU2["YOU · 2"]
-        direction LR
-        Y3(["<b>Pick a section</b><br/>a scene or an episode"]) --> Y4(["<b>Approve the cost</b><br/>shown before anything runs"]) --> GO(["<b>Make this section</b><br/>the producer takes over"])
-    end
-
-    subgraph ROOM["WRITERS' ROOM · each scene not yet written · ≈ ₹0.45 a scene"]
-        direction LR
-        WR["<b>Writer</b><br/>writes from the original,<br/>rough sound cues<br/>GLM 5.3"] --> CK{{"<b>Checker</b><br/>fidelity · Bengali<br/>Gemini"}}
-        CK -. "notes · one rewrite" .-> WR
-        CK --> DR["<b>Director</b><br/>arc, emotion, pace,<br/>pauses, acting notes<br/>GLM 5.3"] --> SC1[("<b>The score</b><br/>scene_K.json")]
-    end
-
-    subgraph CAST["CASTING · the first section of a story only · about ₹0.70 a role, callbacks capped at half again"]
-        direction LR
-        AU["<b>Auditions</b><br/>4 candidate voices<br/>read each role's line<br/>Sarvam Bulbul"] --> CD{{"<b>Casting director</b><br/>listens and scores<br/>fit · naturalness · Bengali<br/>Gemini"}}
-        CD -. "callbacks · ≤ 4 rounds<br/>pitch · pace · expressiveness" .-> AU
-        CD --> CJ[("<b>The cast</b><br/>cast.json<br/>one voice per role")]
-    end
-
-    subgraph STUDIO["STUDIO · each section"]
-        direction LR
-        SD{{"<b>Sound director</b><br/>listens to the library;<br/>music, ambience,<br/>effects, stings<br/>Gemini"}} --> VO["<b>Voice</b><br/>every line, cached<br/>Sarvam Bulbul<br/>₹2 per 1K chars"] --> ED["<b>Editor and mixer</b><br/>space, ducking,<br/>loudness, chapters<br/>Remotion · free"] --> FC{{"<b>Final check</b><br/>listens to the<br/>finished section<br/>Gemini"}}
-        FC -. "sound notes" .-> SD
-        FC -. "timing notes" .-> ED
-        FC -. "retakes · ≤ ₹0.50" .-> VO
-        FC -- "ready · ≤ 2 rounds" --> OUT(["<b>Audio drama</b><br/>MP3 with chapters<br/>and a video"])
-    end
-
-    YOU1 --> PLAN
-    PLAN -- "the layout: scenes, times, costs" --> YOU2
-    YOU2 --> ROOM
-    ROOM -- "the score" --> CAST
-    CAST -- "the cast, and what the<br/>casting director heard" --> STUDIO
-
-    classDef sarvam fill:#ffffff,stroke:#f9730c,stroke-width:2px,color:#1f1f1f
-    classDef gemini fill:#e8effc,stroke:#4250d5,stroke-width:2px,color:#11115b
-    classDef remotion fill:#1e2033,stroke:#1e2033,color:#ffffff
-    classDef plain fill:#ffffff,stroke:#cccccc,stroke-width:1px,color:#1f1f1f
-    classDef you fill:#fff8e6,stroke:#feb12b,stroke-width:1.5px,color:#1f1f1f
-    classDef result fill:#f9730c,stroke:#e6651b,color:#ffffff
-    classDef store fill:#f5f5f5,stroke:#b3b3b3,stroke-width:1px,color:#3d3d3d
-    class RD,PL,WR,DR,AU,VO sarvam
-    class CK,CD,SD,FC gemini
-    class ED remotion
-    class SP plain
-    class Y1,Y2,Y3,Y4,GO you
-    class OUT result
-    class SC1,CJ store
-    style YOU1 fill:#fffdf5,stroke:#ffe8b7,color:#a27224
-    style YOU2 fill:#fffdf5,stroke:#ffe8b7,color:#a27224
-    style PLAN fill:#fafcff,stroke:#d2dff9,color:#212191
-    style ROOM fill:#fafcff,stroke:#d2dff9,color:#212191
-    style CAST fill:#fafcff,stroke:#d2dff9,color:#212191
-    style STUDIO fill:#fafcff,stroke:#d2dff9,color:#212191
-    linkStyle default stroke:#81a0e9,stroke-width:2px
-```
+<p align="center">
+  <a href="docs/agents_map.png"><img src="docs/agents_map.png" width="880" alt="The full map of Shruti Natok's agents: for each stage (you, planning, writers' room, casting, studio), every agent with its model, what it does, the prompt and code techniques it uses, its cost, and the loops between agents"></a>
+</p>
+<p align="center"><sub>The full map, with every agent's model, prompt and code techniques, loops and costs. Open it at full size for the detail.</sub></p>
 
 | Agent | Model | Listens to | Decides | Runs | Sarvam credits |
 |---|---|---|---|---|---|
@@ -191,6 +126,9 @@ flowchart TB
 | Retake budget per section | ₹0.50 | `RETAKE_BUDGET` in [drama/producer.py](drama/producer.py) | More lines re-acted after the final check |
 | Final-check rounds | 2 | `FIX_ROUNDS` in [drama/producer.py](drama/producer.py) | More polish; each round is a Remotion edit (free) and a Gemini listen |
 | Notes per round | 8 | `MAX_NOTES` in [drama/producer.py](drama/producer.py) | More changes per round |
+| Phrases per line | 4 | `MAX_PHRASES` in [drama/performance.py](drama/performance.py) | Finer acting inside long lines; each phrase is voiced on its own |
+| Acting scales | 9 paces, 9 volumes, 8 expressiveness steps | `PACE`, `VOLUME`, `EXPRESSION` in [drama/performance.py](drama/performance.py) | Each step's number is what Bulbul receives |
+| Emotions | 29 | `EMOTIONS` in [drama/directions.py](drama/directions.py) | Each new one needs a family for the mixer and a base delivery in [drama/voice.py](drama/voice.py) |
 | Sound library | 11 music tracks, 5 stings, 12 ambience loops, 22 effects | [drama/directions.py](drama/directions.py), [assets/](assets/) | More choice for the sound director; music is the thinnest part today |
 
 ## Built with
@@ -286,7 +224,8 @@ drama/
 tools/shruti.py        the harness's command-line tool: plan, make, video (and audition, write, render)
 tools/                 other tools (assemble, credits, bake-off, voice catalogue, sounds)
 AGENTS.md              how a coding agent drives the harness
-video/                 Remotion project: the editor (Edit), video, animation, thumbnail; brand.tsx holds the look
+video/                 Remotion project: the editor (Edit), video, animation, thumbnail, the agents map; brand.tsx holds the look
+docs/agents_map.png    the full agents map (rendered from video/src/PipelineMap.tsx)
 examples/postmaster/   the worked example: video, audio, acting-marked script, and the plan used by the web app
 assets/                sound effects (Freesound CC0), voice catalogue
 ```

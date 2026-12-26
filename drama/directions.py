@@ -32,7 +32,21 @@ SFX_ONCE = [
 EMOTIONS = [
     "neutral", "hushed", "whisper", "scared", "angry", "shout", "tender",
     "sad", "laughing", "sly", "distant", "excited", "weary",
+    # finer shades for the acting pass (each belongs to one of the families above, for the mixer)
+    "wistful", "longing", "anxious", "pleading", "proud", "shy", "teasing", "amused", "joyful",
+    "relieved", "resigned", "bitter", "stern", "coaxing", "awed", "feverish",
 ]
+# The mixer (breaths, sighs, gaps, levels) thinks in the thirteen base emotions.
+EMOTION_FAMILY = {
+    "wistful": "tender", "longing": "tender", "coaxing": "tender", "shy": "hushed", "awed": "hushed",
+    "anxious": "scared", "pleading": "sad", "resigned": "weary", "feverish": "weary", "bitter": "angry",
+    "stern": "angry", "proud": "excited", "joyful": "excited", "relieved": "tender", "teasing": "sly",
+    "amused": "laughing",
+}
+
+
+def family(emotion: str) -> str:
+    return EMOTION_FAMILY.get(emotion, emotion)
 
 LEVELS = ["bed", "low", "mid", "full"]
 

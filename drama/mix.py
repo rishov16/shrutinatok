@@ -8,6 +8,7 @@ from pathlib import Path
 
 import numpy as np
 
+from . import directions as D
 from . import dsp
 from .client import ROOT
 from .dsp import SR, secs
@@ -109,13 +110,13 @@ def _place_in_space(x: np.ndarray, speaker: str, pos: str, space: str, pan: floa
 def _voice_clip(paths: list[Path], speaker: str, emotion: str, bible_ids: list[str],
                 pos: str = "near", space: str = "room") -> np.ndarray:
     x = np.concatenate([dsp.load(p) for p in paths])
-    x = dsp.rms_normalize(x, -20) * EMOTION_GAIN.get(emotion, 1.0)
+    x = dsp.rms_normalize(x, -20) * EMOTION_GAIN.get(D.family(emotion), 1.0)
     if speaker == "narrator" or speaker not in bible_ids:
         return x  # the narrator is outside the story world: dry and close
     ghostly = any(w in speaker for w in GHOST_WORDS)
     if ghostly:
         x = dsp.reverb(dsp.lowpass(x, 3800), 2.8, 0.5)
-    elif emotion == "shout":  # a call across a space: a little more room around it
+    elif D.family(emotion) == "shout":  # a call across a space: a little more room around it
         x = dsp.reverb(x, 1.2, 0.22)
     pan = PANS[bible_ids.index(speaker) % len(PANS)]
     return _place_in_space(x, speaker, pos, space, pan)
@@ -126,15 +127,15 @@ def _gap_after(e: dict, nxt: dict | None) -> float:
     if e["text"].rstrip().endswith(("—", "–", "-")):
         return -0.25
     gap = 0.25 if nxt and nxt.get("speaker") == e["speaker"] else 0.35
-    if e.get("emotion") in QUICK:
+    if D.family(e.get("emotion", "")) in QUICK:
         gap -= 0.1
-    elif e.get("emotion") in HEAVY:
+    elif D.family(e.get("emotion", "")) in HEAVY:
         gap += 0.15
     return gap
 
 
 def _human_sound(e: dict, gender: str) -> str | None:
-    emo, pause = e.get("emotion"), e.get("pause_before", 0)
+    emo, pause = D.family(e.get("emotion", "")), e.get("pause_before", 0)
     if emo == "laughing":
         return f"laugh_{gender}"
     if emo in ("sad", "weary") and pause >= 500:

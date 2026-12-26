@@ -114,8 +114,9 @@ ALIASES = {
 EMOTION_ALIASES = {
     "reflective": "tender", "nostalgic": "tender", "gentle": "tender", "calm": "neutral",
     "suspicious": "sly", "mocking": "sly", "fearful": "scared", "terrified": "scared",
-    "nervous": "scared", "furious": "angry", "shouting": "shout", "crying": "sad", "sorrowful": "sad",
-    "happy": "excited", "joyful": "excited", "tired": "weary", "soft": "hushed", "quiet": "hushed",
+    "nervous": "anxious", "furious": "angry", "shouting": "shout", "crying": "sad", "sorrowful": "sad",
+    "happy": "joyful", "tired": "weary", "worried": "anxious", "begging": "pleading", "sheepish": "shy",
+    "playful": "teasing", "fond": "tender", "yearning": "longing", "ill": "feverish", "sick": "feverish", "soft": "hushed", "quiet": "hushed",
     "mysterious": "hushed", "eerie": "hushed", "echoing": "distant", "far": "distant",
 }
 
@@ -166,8 +167,9 @@ def _read_marks(ev: dict, inside: str) -> None:
     parts = [p.strip().lower() for p in re.split(r"[·,;|]", inside) if p.strip()]
     marks = {}
     for i, p in enumerate(parts):
-        if i == 0 and p not in PACE and p not in VOLUME and p not in EXPRESSION:
-            ev["emotion"] = EMOTION_ALIASES.get(p, p)
+        if i == 0 and (p in d.EMOTIONS or p in EMOTION_ALIASES
+                       or (p not in PACE and p not in VOLUME and p not in EXPRESSION)):
+            ev["emotion"] = EMOTION_ALIASES.get(p, p)  # the first mark is the emotion ("shout" too)
         elif p in PACE:
             marks["pace"] = p
         elif p in VOLUME:

@@ -50,6 +50,22 @@ EMOTION = {
     "distant":  (0.95, 0.0, 0.8, 0.7),
     "excited":  (1.08, 0.0, 1.15, 0.9),
     "weary":    (0.88, 0.0, 0.9, 0.7),
+    "wistful":  (0.90, 0.0, 0.9, 0.75),
+    "longing":  (0.90, 0.0, 0.9, 0.78),
+    "anxious":  (1.04, 0.0, 0.95, 0.8),
+    "pleading": (0.95, 0.0, 0.95, 0.82),
+    "proud":    (1.0, 0.0, 1.1, 0.8),
+    "shy":      (0.94, 0.0, 0.8, 0.7),
+    "teasing":  (1.04, 0.0, 1.05, 0.85),
+    "amused":   (1.0, 0.0, 1.0, 0.85),
+    "joyful":   (1.06, 0.0, 1.1, 0.88),
+    "relieved": (0.95, 0.0, 0.95, 0.75),
+    "resigned": (0.88, 0.0, 0.85, 0.62),
+    "bitter":   (0.98, 0.0, 1.05, 0.78),
+    "stern":    (0.95, 0.0, 1.15, 0.65),
+    "coaxing":  (0.94, 0.0, 0.9, 0.78),
+    "awed":     (0.9, 0.0, 0.85, 0.78),
+    "feverish": (0.86, 0.0, 0.8, 0.72),
 }
 # The first settings, kept only so clips already voiced with them stay cached (voice "style": "v1").
 EMOTION_V1 = {

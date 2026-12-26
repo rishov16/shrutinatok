@@ -16,51 +16,122 @@ from .llm import chat
 
 ACTING_MODEL = "glm5.3"
 
-PACE = {"slow": 0.86, "measured": 0.93, "normal": 1.0, "brisk": 1.07, "fast": 1.14}
-VOLUME = {"whisper": 0.6, "soft": 0.8, "normal": 1.0, "raised": 1.3, "loud": 1.7}
-EXPRESSION = {"restrained": 0.55, "natural": 0.7, "expressive": 0.85, "heightened": 0.95}
-STEP = {"pace": 0.08, "loudness": 0.35, "temperature": 0.12}   # largest change between a character's lines
+# Fine scales: each name is a step an actor would recognise; the numbers are what Bulbul takes.
+PACE = {"lingering": 0.82, "slow": 0.87, "unhurried": 0.92, "measured": 0.96, "normal": 1.0,
+        "quick": 1.05, "brisk": 1.09, "fast": 1.14, "rushed": 1.2}
+VOLUME = {"whisper": 0.55, "hushed": 0.68, "soft": 0.8, "gentle": 0.9, "normal": 1.0,
+          "firm": 1.15, "raised": 1.3, "loud": 1.55, "shout": 1.8}
+EXPRESSION = {"flat": 0.42, "restrained": 0.52, "contained": 0.6, "natural": 0.68, "warm": 0.75,
+              "expressive": 0.82, "vivid": 0.9, "heightened": 0.97}
+STEP = {"pace": 0.12, "loudness": 0.5, "temperature": 0.18}   # largest change between a character's lines
+MAX_PHRASES = 4
 
-CHUNK = 18   # lines marked per call; the director always reads the whole scene
+CHUNK = 12   # lines marked per call (phrases make rows longer); the director always reads the whole scene
 # Words an actor may add to carry emotion the TTS can't be told about (interjections, tone particles).
 PERF_WORDS = ["আহা", "আহ", "উঃ", "উফ", "ইস", "ওমা", "ও", "হুম", "আচ্ছা", "আরে", "এ্যাই", "এই", "হায়", "বাবা",
               "তো", "রে", "গো", "গা", "না", "কি", "যে", "ই", "বুঝি", "বইকি", "হ্যাঁ", "উঁহু", "ইশ"]
 MAX_ADDED = 2
 
-PROMPT = """You are the director of a Bengali radio drama, at the table read before recording. \
-Read the WHOLE scene first and understand its emotional arc, then mark how the requested lines \
-should be performed, the way a director marks a script for actors.
+# Two worked examples, written for this prompt (not from any story the company adapts). The code
+# checks them against its own rules at import, so an example can never teach a mistake.
+EXAMPLES = [
+    {"title": "Storm night: a mother waits for her son",
+     "lines": [("NARRATOR", "neutral", "বাইরে তখন ঝড় উঠেছে। মা বারবার দরজার দিকে তাকাচ্ছেন।"),
+               ("MOTHER", "anxious", "খোকা এখনও ফিরল না… এত রাত হল, কোথায় গেল ছেলেটা?"),
+               ("NARRATOR", "neutral", "হঠাৎ দরজায় টোকা।"),
+               ("SON", "scared", "মা, আমি… দরজা খোলো, মা!"),
+               ("MOTHER", "angry", "কোথায় ছিলি এতক্ষণ? জানিস, আমি কত ভয় পেয়েছিলাম!"),
+               ("SON", "pleading", "নদীর ধারে বাছুরটা আটকে গিয়েছিল, মা। ওকে ফেলে আসতে পারলাম না।"),
+               ("MOTHER", "tender", "পাগল ছেলে আমার। আয়, ভেজা জামাটা ছাড়।")],
+     "marks": """ARC: 1-2 dread building ; 3-4 a jolt of fear ; 5 relief bursting out as anger ; 6-7 anger melting into tenderness
+1 | anxious | 3 | unhurried | soft | contained | 600 | no | storyteller leaning in; the storm is outside, the fear is inside | বাইরে তখন ঝড় উঠেছে। মা বারবার, দরজার দিকে তাকাচ্ছেন।
+2.1 | anxious | 3 | slow | hushed | warm | 700 | no | to herself, the thought trails off | খোকা এখনও ফিরল না…
+2.2 | anxious | 4 | quick | normal | expressive | 200 | no | the worry spills over into a real question | এত রাত হল, কোথায় গেল ছেলেটা?
+3 | hushed | 3 | quick | soft | contained | 1100 | yes | a held silence, then the knock lands | হঠাৎ, দরজায় টোকা।
+4.1 | scared | 4 | rushed | raised | vivid | 150 | yes | breathless, from outside the door | মা, আমি…
+4.2 | scared | 5 | fast | loud | heightened | 100 | no | urgent, the voice cracks upward | দরজা খোলো, মা!
+5.1 | angry | 4 | brisk | loud | vivid | 300 | yes | relief exploding as anger | কোথায় ছিলি এতক্ষণ?
+5.2 | anxious | 4 | quick | raised | expressive | 250 | no | the fear underneath shows through | জানিস, আমি কত ভয় পেয়েছিলাম!
+6.1 | pleading | 3 | measured | gentle | warm | 500 | yes | the fright is over; guilty, explaining carefully | নদীর ধারে বাছুরটা আটকে গিয়েছিল, মা।
+6.2 | proud | 2 | unhurried | soft | warm | 300 | no | quietly sure he did the right thing | ওকে ফেলে আসতে পারলাম না।
+7.1 | tender | 3 | slow | soft | warm | 1000 | yes | the anger is gone; love, almost a sigh | আহা, পাগল ছেলে আমার।
+7.2 | coaxing | 2 | measured | gentle | natural | 300 | no | practical mothering again | আয়, ভেজা জামাটা ছাড়।"""},
+    {"title": "A spring fair: two friends tease each other",
+     "lines": [("NARRATOR", "joyful", "চৈত্রের মেলা। চারদিকে বাঁশির সুর, নাগরদোলার ক্যাঁচক্যাঁচ।"),
+               ("MINU", "teasing", "কী রে বিশু, আবার জিলিপির দোকানে দাঁড়িয়ে?"),
+               ("BISHU", "shy", "না… মানে, শুধু দেখছিলাম।"),
+               ("MINU", "laughing", "শুধু দেখছিলি! মুখে তো রস লেগে আছে।"),
+               ("BISHU", "amused", "একটা খেয়েছি। তুইও খাবি?")],
+     "marks": """ARC: 1 festive bustle ; 2-4 teasing banter ; 5 caught out, giving in with a grin
+1 | joyful | 3 | quick | normal | vivid | 400 | no | a bright storyteller with the fair all around | চৈত্রের মেলা। চারদিকে বাঁশির সুর, নাগরদোলার ক্যাঁচক্যাঁচ।
+2 | teasing | 3 | brisk | firm | vivid | 300 | no | catching him red-handed and enjoying it | কী রে বিশু, আবার জিলিপির দোকানে দাঁড়িয়ে?
+3.1 | shy | 3 | slow | soft | contained | 250 | no | caught; stalling for time | না… মানে,
+3.2 | shy | 2 | quick | gentle | natural | 100 | no | a weak excuse, rushed out | শুধু দেখছিলাম।
+4 | laughing | 4 | brisk | raised | heightened | 150 | no | can't hold the laugh in | ওমা, শুধু দেখছিলি! মুখে তো রস লেগে আছে।
+5.1 | amused | 3 | measured | gentle | warm | 400 | yes | gives in with a grin | আচ্ছা, একটা খেয়েছি।
+5.2 | joyful | 3 | quick | normal | expressive | 150 | no | generous, lifting at the end | তুইও খাবি?"""},
+]
 
-The actors are synthetic voices. They can only vary: pace (slow, measured, normal, brisk, fast), \
-volume (whisper, soft, normal, raised, loud) and expressiveness (restrained, natural, expressive, \
-heightened), plus the pause before a line and the line's punctuation.
 
-Rules:
-- Performance must be continuous. Each character's delivery evolves gradually through the scene; \
-a sudden change only at a real turn in the story (a shock, a revelation, an outburst): mark turn yes.
-- Begin from the mood the previous scene (or the previous marks) ended in.
-- Pauses carry meaning: a beat before a painful answer, almost none in a quick exchange (0-2500 ms).
-- The voices cannot take direction, so the WORDS must carry the emotion. In the last field you may \
-give the line with (a) punctuation for delivery (commas for breath, "…" for hesitation or trailing \
-off, "!" or "?" where the voice rises) and (b) at most TWO performance words that a real actor would \
-add: an interjection or a tone particle from this list only: PERFWORDS, or a repeat of a word already \
-in the line ("দিচ্ছি, দিচ্ছি"). Keep every original word, in order. Change nothing else. Use them \
-the way a real actor would: in roughly one in three of the CHARACTERS' lines (never the narrator's), \
-where they add feeling, e.g. "এ্যাই, তুই কী করছিস রে?", "ওমা, তোমারও দিদি আছে?", "হুম… আচ্ছা রতন, \
-তোর মাকে মনে পড়ে?". Leave the field empty if the line is already right.
-- If the emotion TURNS inside a line (e.g. a soft confession that brightens at the end), split it \
-into phrases: write rows "<n>.1", "<n>.2" (… at most 3) instead of "<n>", each with its own marks \
-and its own phrase text in the last field; together the phrases must contain the whole line. The \
-pause of a later phrase is the small beat inside the line (100-600 ms).
-- emotion is one of: EMOTIONS. intensity is 1-5.
+def _example_block() -> str:
+    out = []
+    for i, ex in enumerate(EXAMPLES, 1):
+        lines = "\n".join(f"{n}. {spk} [{emo}]: {text}" for n, (spk, emo, text) in enumerate(ex["lines"], 1))
+        out.append(f"EXAMPLE {i} · {ex['title']}\nTHE LINES:\n{lines}\nTHE MARKS:\n{ex['marks']}")
+    return "\n\n".join(out)
 
-Answer in this exact plain-text format and nothing else:
+
+PROMPT = """You are the director of a celebrated Bengali radio-drama company, at the table read before \
+recording. Your actors are synthetic voices: they speak exactly the words they are given and can only \
+vary what you mark. Your marks are the whole performance, so mark like a great director.
+
+YOUR METHOD
+1. Read the WHOLE scene first. Find its emotional arc and its turning points, and write the ARC.
+2. For every character line, know what the character wants in this moment and what they are not \
+saying (the subtext). Your acting note says it in a few words; the marks make it audible.
+3. Phrase like an actor breathes. Split a line into phrases ("<n>.1", "<n>.2"… at most MAX_PHRASES) \
+wherever the feeling or the energy turns inside it, or where a long line needs a breath: a question \
+after a statement, a confession that brightens, anger that cracks into fear. Each phrase has its own \
+marks; together the phrases hold the whole line, in order. The pause of a later phrase is the small \
+beat inside the line (100-600 ms). Split the lines that need it; a short line that holds one feeling \
+stays whole.
+4. Contrast and life: never three rows in a row with the same pace, volume and expressiveness. Quick \
+exchanges pick up their cues (pauses 100-300 ms); a painful answer waits (800-1500 ms); the biggest \
+moment of the scene gets the longest silence before it.
+5. Build and release: intensity (1-5) rises towards the scene's peak and falls after it. Save 5 and \
+"heightened" for the peak.
+6. Continuity: each character's delivery evolves gradually through the scene. A sudden change only at \
+a real turn (a shock, a revelation, an outburst): mark turn yes.
+7. The narrator is a storyteller, not a newsreader: restrained, warm, unhurried, leaning in for \
+suspense and softening for sorrow, never more intense than the characters.
+8. Physical states are heard: fever slows and softens, running makes speech rushed and breathless, \
+a call across a courtyard is raised and distant, a secret is hushed.
+9. The words carry what the voice cannot be told. In the last field you may give the line with \
+(a) punctuation for delivery (commas for breath, "…" for hesitation or trailing off, "!" or "?" \
+where the voice rises) and (b) at most TWO performance words a real actor would add, from this list \
+only: PERFWORDS, or a repeat of a word already in the line ("দিচ্ছি, দিচ্ছি"). Use them in about \
+one in three CHARACTER lines (never the narrator's), where they add feeling. Keep every original \
+word, in order; change nothing else. For a whole line, leave the field empty if it is already right.
+
+THE SCALES (what each step does to the voice)
+- emotion: EMOTIONS
+- pace: lingering, slow, unhurried, measured, normal, quick, brisk, fast, rushed
+- volume: whisper, hushed, soft, gentle, normal, firm, raised, loud, shout
+- expressiveness (how much the voice moves): flat, restrained, contained, natural, warm, expressive, \
+vivid, heightened. Higher is livelier but less steady: "heightened" only at a peak.
+- intensity: 1-5. pause: milliseconds before the line or phrase (0-2500).
+
+FORMAT: plain text only, exactly like the examples.
 ARC: <from>-<to> <mood> ; <from>-<to> <mood> ; ...
-<n or n.1> | <emotion> | <intensity> | <pace> | <volume> | <expressiveness> | <pause ms> | <turn yes/no> | <short acting note in English> | <performed text, or empty>
-Example of a split line:
-7.1 | tender | 3 | slow | soft | natural | 900 | no | soft confession | একটু একটু পড়ে, দাদাবাবু…
-7.2 | tender | 3 | measured | normal | expressive | 300 | no | warmer, a small lift for the father | মায়ের চেয়ে বাপ আমাকে বেশি ভালোবাসত।
-""".replace("EMOTIONS", ", ".join(d.EMOTIONS)).replace("PERFWORDS", ", ".join(PERF_WORDS))
+<n or n.k> | <emotion> | <intensity> | <pace> | <volume> | <expressiveness> | <pause ms> | <turn yes/no> | <acting note in English> | <performed text, or empty>
+
+EXAMPLES
+
+EXAMPLE_BLOCK
+
+Before you answer, check: every requested line is marked; every phrase row together holds the whole \
+line; no three rows in a row are marked the same.
+""".replace("MAX_PHRASES", str(MAX_PHRASES)).replace("PERFWORDS", ", ".join(PERF_WORDS))
 
 
 def _words(text: str) -> list[str]:
@@ -87,9 +158,9 @@ def _parse(text: str) -> dict:
         line = raw.strip().strip("`")
         if line.upper().startswith("ARC:"):
             for part in line[4:].split(";"):
-                m = re.match(r"\s*(\d+)\s*-\s*(\d+)\s+(.+)", part)
+                m = re.match(r"\s*(\d+)(?:\s*-\s*(\d+))?\s+(.+)", part)
                 if m:
-                    arc.append({"from": int(m.group(1)), "to": int(m.group(2)), "mood": m.group(3).strip()})
+                    arc.append({"from": int(m.group(1)), "to": int(m.group(2) or m.group(1)), "mood": m.group(3).strip()})
             continue
         f = [x.strip() for x in line.split("|")]
         if len(f) >= 9 and re.fullmatch(r"\d+(\.\d+)?", f[0]):
@@ -134,9 +205,11 @@ def direct(bible: dict, scene: dict, previous_mood: str = "", save_raw=None, upt
 
 
 def _perf(m: dict) -> dict:
-    intensity = min(5, max(1, int(m.get("intensity", 3))))
-    return {"pace": PACE.get(m.get("pace"), 1.0), "loudness": VOLUME.get(m.get("volume"), 1.0),
-            "temperature": round(min(1.0, EXPRESSION.get(m.get("expressiveness"), 0.7) + 0.02 * (intensity - 3)), 2)}
+    """Marks → Bulbul settings. Intensity fine-tunes within a step: a little more energy and movement."""
+    i = min(5, max(1, int(m.get("intensity", 3)))) - 3
+    return {"pace": round(PACE.get(m.get("pace"), 1.0) * (1 + 0.01 * i), 2),
+            "loudness": round(VOLUME.get(m.get("volume"), 1.0) * (1 + 0.04 * i), 2),
+            "temperature": round(min(1.0, max(0.3, EXPRESSION.get(m.get("expressiveness"), 0.68) + 0.025 * i)), 2)}
 
 
 def apply(scene: dict, marks: dict) -> dict:
@@ -155,11 +228,11 @@ def apply(scene: dict, marks: dict) -> dict:
         if not rows:
             out.append(e)
             continue
-        phrases = [r for r in rows if r.get("part")]
+        phrases = [r for r in rows if r.get("part")][:MAX_PHRASES]
         joined = " ".join(str(r.get("text", "")).strip() for r in phrases)
         if len(phrases) >= 2 and performed_ok(e["text"], joined):
             for j, r in enumerate(phrases):
-                out.append(_marked(dict(e), r, str(r.get("text", "")).strip(), first=(j == 0)))
+                out.append(dict(_marked(dict(e), r, str(r.get("text", "")).strip(), first=(j == 0)), phrase=j))
         else:
             r = rows[0]
             new = str(r.get("text", "")).strip()
@@ -170,7 +243,7 @@ def apply(scene: dict, marks: dict) -> dict:
         if e["type"] != "line" or "perf" not in e:
             continue
         prev = last.get(e["speaker"])
-        if prev and not e.get("turn"):
+        if prev and not e.get("turn") and not e.get("phrase"):  # a phrase may turn within its own line
             for key, step in STEP.items():
                 e["perf"][key] = round(min(prev[key] + step, max(prev[key] - step, e["perf"][key])), 2)
         last[e["speaker"]] = e["perf"]
@@ -186,6 +259,7 @@ def _marked(e: dict, m: dict, text: str, first: bool) -> dict:
     e["pause_before"] = min(2500, max(0, int(m.get("pause_before_ms", 0))))
     e["note"] = str(m.get("note", ""))[:120]
     e["marks"] = {k: m.get(k) for k in ("pace", "volume", "expressiveness") if m.get(k)}
+    e["intensity"] = min(5, max(1, int(m.get("intensity", 3))))
     e["turn"] = bool(m.get("turn"))
     e["text"] = text
     return e
@@ -194,3 +268,21 @@ def _marked(e: dict, m: dict, text: str, first: bool) -> dict:
 def end_mood(marks: dict) -> str:
     arc = marks.get("arc") or []
     return arc[-1].get("mood", "") if arc else ""
+
+
+def _check_examples() -> None:
+    """The worked examples must obey the rules they teach."""
+    for ex in EXAMPLES:
+        marks = _parse(ex["marks"])
+        for n, (_, _, text) in enumerate(ex["lines"], 1):
+            rows = sorted([m for m in marks["lines"] if m["n"] == n], key=lambda m: m["part"])
+            assert rows, f"example line {n} unmarked"
+            for r in rows:
+                assert r["emotion"] in d.EMOTIONS and r["pace"] in PACE and r["volume"] in VOLUME \
+                    and r["expressiveness"] in EXPRESSION, f"example line {n}: unknown mark in {r}"
+            joined = " ".join(r["text"] for r in rows if r["part"]) if rows[0]["part"] else (rows[0]["text"] or text)
+            assert performed_ok(text, joined), f"example line {n} changes the words: {joined}"
+
+
+_check_examples()
+PROMPT = PROMPT.replace("EMOTIONS", ", ".join(d.EMOTIONS)).replace("EXAMPLE_BLOCK", _example_block())
