@@ -32,7 +32,8 @@ flowchart TD
     U["Bengali story<br/>text, Word, PDF or photos of pages"] --> R["Read<br/>Sarvam Vision"]
     R --> C["Split into episodes<br/>by chapters or paragraph breaks"]
     C --> P["Understand and plan<br/>scenes for each episode,<br/>sized to your chosen length<br/>GLM 5.3"]
-    P --> L(["You choose a section:<br/>one scene or a whole episode"])
+    P --> AU["Hold auditions<br/>candidate voices read a line in character;<br/>Gemini listens and casts every role<br/>Sarvam Bulbul + Gemini"]
+    AU --> L(["You choose a section:<br/>one scene or a whole episode"])
     L --> W
 
     subgraph SEC["For the section you choose"]
@@ -40,7 +41,7 @@ flowchart TD
         W["Write each scene<br/>from the original text<br/>GLM 5.3"] --> K{"Check against<br/>the original<br/>Gemini"}
         K -- "needs work" --> W
         K -- "faithful" --> A["Direct the acting<br/>emotion, pace, pauses, notes<br/>GLM 5.3"]
-        A --> S["Cast and voice<br/>native Bengali voices<br/>Sarvam Bulbul"]
+        A --> S["Voice<br/>each role in the voice<br/>it won at the auditions<br/>Sarvam Bulbul"]
         S --> M["Edit and mix<br/>space, breaths, music, sound<br/>Remotion"]
     end
 
@@ -50,7 +51,7 @@ flowchart TD
     classDef sarvam fill:#b3001b,stroke:#7a0012,color:#ffffff
     classDef step fill:#fff7f7,stroke:#b3001b,color:#1b1212
     classDef io fill:#1b1212,stroke:#1b1212,color:#ffffff
-    class R,P,W,A,S sarvam
+    class R,P,AU,W,A,S sarvam
     class C,L,K,M step
     class U,O1,O2 io
     style SEC fill:#fbeef0,stroke:#b3001b,color:#1b1212
@@ -63,11 +64,12 @@ flowchart TD
 | **Read** | Text, Word, PDF (up to 100 pages, read in batches of 20) or photos of pages. Scans are read with Bengali OCR, and the reading cost is shown first. |
 | **Episodes** | Long stories are split by their own headings (পরিচ্ছেদ, অধ্যায়, পর্ব, numbered sections, "Chapter") or at paragraph breaks. Each part becomes an episode, and characters, voices and the story so far carry over from one episode to the next. |
 | **Plan** | The story is understood and laid out before anything is written. You choose the total length; it is shared across the episodes, and each episode gets a story bible (tone, period, the characters and how each should sound) and a scene-by-scene outline sized to its share. The layout shows every scene with its length and the cost to write and to voice it. |
+| **Auditions** | Every story is cast like a real production. GLM 5.3 writes one audition line per role, in character. A shortlist of voices reads it for each role: Sarvam's native Bengali voices first (with pitch variants for age), then the best-rated general voices of the right gender. Gemini listens to every take and scores its fit, naturalness and Bengali, and the best overall cast is chosen, one voice per role, with the narrator never sharing a character's voice. |
 | **Choose** | You pick what to generate: a single scene or a whole episode. Only that section is written and voiced, so you spend only on what you choose. |
 | **Write** | Each scene is written with the original text in front of the writer. Its events, their order and its key lines are kept, in natural spoken (chalit) Bengali, with cues for music, sound, pauses and emotion. |
 | **Check** | Each scene is compared with the original for invented details, wrong order and unnatural or modern Bengali. A weak scene goes back to the writer once, with notes. |
 | **Direct** | The director reads the whole scene, maps its emotional arc and marks every line: emotion, pace, volume, expressiveness, the pause before it and an acting note. Lines are split where the emotion turns, and small performance words are added where an actor would add them. The code checks that the original words are unchanged. |
-| **Cast and voice** | Sarvam's native Bengali voices play the main roles, the narrator never shares a character's voice, and voices stay the same across chapters. Prism casts supporting roles. Each line is voiced once and cached, so an edit only pays for the lines that changed. |
+| **Voice** | Each role is voiced by the voice it won at the auditions, the same in every episode. Each line is voiced once and cached, so a change only pays for the lines that changed. |
 | **Edit and mix** | Remotion is the editor. Every line, breath, sound and music cue becomes a track on its timeline, and the mixing runs as code: music drops under speech, swells between lines and fades, and ambience loops under each scene. Each voice is first placed in the scene's space (a room's echo, offstage lines muffled and distant), with timing that follows the emotion and a faint room tone. The result is mastered to broadcast loudness with a chapter marker per scene. A built-in Python mixer takes over if Remotion is not installed. |
 
 ## Built with
@@ -80,7 +82,7 @@ flowchart TD
 | **Sarvam Prism** (Decisions API) | Choosing voices for supporting roles |
 | **Sarvam Saaras** (speech-to-text) | Checking how clearly each voice speaks Bengali |
 | **Sarvam Voice Agents** | An experiment in improvised rehearsal ([tools/rehearse.py](tools/rehearse.py)) |
-| Gemini | Checking each scene against the original, and listening to voices and scenes |
+| Gemini | Listening to the auditions and casting every role; checking each scene against the original |
 | Remotion | The editor and mixer for every drama, the video, and the animation above |
 | Freesound (CC0), ffmpeg, Gradio | Sound effects, audio processing, the web app |
 
@@ -88,7 +90,7 @@ flowchart TD
 
 - **The writer must read the original.** Writing from a summary invented family members and backstory. With the source text in the prompt, the scenes became faithful to Tagore.
 - **Choosing the model.** Seven Token Factory models were compared on *Postmaster* ([tools/bakeoff.py](tools/bakeoff.py)). GLM 5.3 understood the story best and wrote the most natural Bengali, so it writes, reviews and directs.
-- **Native Bengali voices win.** A Bengali listener preferred Sarvam's three native personas (Arnab, Roopa and Bimal) to every general voice, even where automatic ratings rated them alike.
+- **Native Bengali voices win.** A Bengali listener preferred Sarvam's three native personas (Arnab, Roopa and Bimal) to every general voice. That is why auditions start with the native voices, including pitch variants: a slightly lowered Arnab won the Postmaster's role over every alternative.
 - **Acting marks changed everything.** Bulbul takes no written directions, so the director's notes are translated into pace, loudness and expressiveness, phrase splits and performance words. Pitch is never shifted: in a side-by-side test, pitch shifts made questions fall flat.
 - **Every rupee is tracked.** Paid steps show their cost before they run, chapters are processed one at a time, and only changed lines are voiced again ([tools/credits.py](tools/credits.py)).
 
@@ -104,7 +106,7 @@ echo "SARVAM_API_KEY=..." > .env              # optional: GEMINI_API_KEY, FREESO
 .venv/bin/python app.py                       # web app on http://127.0.0.1:7860
 ```
 
-In the web app: upload a story, choose the total length and press **Plan the drama**. The layout of episodes and scenes appears, with the time and cost of each. Choose a section, then **Write this section** and **Render this section** (voices, edited in Remotion). **See an example plan** opens *Postmaster* without spending credits.
+In the web app: upload a story, choose the total length and press **Plan the drama**. The layout of episodes and scenes appears, with the time and cost of each. Press **Hold auditions** to cast the voices, then choose a section and press **Write this section** and **Render this section** (voices, edited in Remotion). **See an example plan** opens *Postmaster* without spending credits.
 
 From the command line, for a story saved as `out/mystory/story.txt`:
 
@@ -137,7 +139,8 @@ drama/
   script.py            scene writing from the original, screenplay format, cleanup
   director.py          review against the original, writer–director loop, casting
   performance.py       acting pass: arc, marks, phrases, performance words
-  voice.py             casting rules and voicing with cache (Bulbul)
+  auditions.py         auditions: lines, shortlists, recording, Gemini's verdict, the cast
+  voice.py             voicing with cache (Bulbul), fallback casting rules
   prism_cast.py        supporting-role casting (Sarvam Prism)
   remotion.py          the default editor: edit list → Remotion mix → mastering, chapters
   edl.py               edit decision list for Remotion

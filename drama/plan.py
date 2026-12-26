@@ -12,7 +12,7 @@ import json
 from pathlib import Path
 
 from . import directions as D
-from . import director, performance
+from . import auditions, director, performance
 from .bible import make_bible
 from .chapters import split_chapters
 from .mix import render
@@ -141,3 +141,32 @@ def render_section(folder: Path, ep: int, scene_ns: list[int], on_progress=None)
 
 def script_text(folder: Path, ep: int, scene_ns: list[int]) -> str:
     return "\n\n".join(f"### SCENE {s['scene']}\n{to_text(s['events'])}" for s in scripts(folder, ep, scene_ns))
+
+
+# ---------- auditions ----------
+def _bibles(folder: Path) -> list[dict]:
+    plan = json.loads((folder / "plan.json").read_text())
+    return [_bible(folder, e["n"]) for e in plan["episodes"]]
+
+
+def audition_estimate(folder: Path) -> float:
+    """Before the audition lines exist: about 70 characters per take, plus the lines themselves."""
+    roles = auditions.roles(_bibles(folder))
+    takes = len(roles) * auditions.TAKES_PER_ROLE
+    return round(takes * 70 * TTS_COST["bulbul:v4-flash"] * 1.2 + 0.03, 2)
+
+
+def cast_report(folder: Path) -> dict | None:
+    f = folder / "auditions.json"
+    return json.loads(f.read_text()) if f.exists() else None
+
+
+def hold_auditions(folder: Path) -> dict:
+    """Write the audition lines, record every candidate, let Gemini listen and cast; save cast.json."""
+    story = (folder / "story.txt").read_text()
+    cast, report = auditions.hold(_bibles(folder), story, folder)
+    (folder / "cast.json").write_text(json.dumps(cast, ensure_ascii=False, indent=1))
+    plan = json.loads((folder / "plan.json").read_text())
+    plan["cast_by"] = "auditions"
+    (folder / "plan.json").write_text(json.dumps(plan, ensure_ascii=False, indent=1))
+    return report

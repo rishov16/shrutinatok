@@ -1,0 +1,181 @@
+"""Auditions: every story gets its cast the way a radio-drama company would cast it.
+
+1. lines()       GLM 5.3 writes one short audition line per role (narrator included), in character
+2. shortlist()   candidates per role from the voice catalogue: Sarvam's native Bengali voices first
+                 (with pitch variants for age), then the best-rated general voices of the right gender
+3. record()      every candidate reads its role's line (cached; re-runs are free)
+4. judge()       Gemini listens to every take and scores it for each role
+5. assign()      the best overall cast: one voice per role, the narrator never shares a character's voice
+
+hold() runs all five and returns (cast, report). estimate() gives the cost before anything is recorded.
+"""
+import itertools
+import json
+from pathlib import Path
+
+from . import gemini
+from .director import load_catalog
+from .llm import _extract_json, chat
+from .voice import BN_V4, TTS_COST, render_line, uncached_chars
+
+AUDITION_PERF = {"pace": 0.95, "loudness": 1.0, "temperature": 0.75}
+TAKES_PER_ROLE = 4
+
+# Native Bengali voices and the variants worth hearing for each kind of role.
+NATIVE = {
+    ("male", "young"): [("arnab_bn_conversation", -0.12), ("arnab_bn_conversation", 0.0), ("bimal_bn_suspense", 0.05)],
+    ("male", "adult"): [("arnab_bn_conversation", -0.12), ("bimal_bn_suspense", 0.0)],
+    ("male", "middle_aged"): [("bimal_bn_suspense", 0.0), ("arnab_bn_conversation", -0.15)],
+    ("male", "elderly"): [("bimal_bn_suspense", -0.05), ("arnab_bn_conversation", -0.18)],
+    ("male", "child"): [("arnab_bn_conversation", 0.08), ("arnab_bn_conversation", 0.0)],
+    ("female", "child"): [("roopa_bn_conversational", 0.15), ("roopa_bn_conversational", 0.08)],
+    ("female", "young"): [("roopa_bn_conversational", 0.05), ("roopa_bn_conversational", 0.0)],
+    ("female", "adult"): [("roopa_bn_conversational", 0.0)],
+    ("female", "middle_aged"): [("roopa_bn_conversational", -0.05)],
+    ("female", "elderly"): [("roopa_bn_conversational", -0.1)],
+}
+AGE_WORDS = {"child": ("child", "teen"), "young": ("young adult", "teen"), "adult": ("adult", "young adult"),
+             "middle_aged": ("middle-aged", "adult"), "elderly": ("elderly", "middle-aged")}
+
+LINES_PROMPT = """You are casting a Bengali radio drama. For every role below, write ONE audition line \
+(at most 90 characters) that this character would really say in the story: natural spoken (chalit) \
+Bengali, true to their age, personality and the story's period, showing their typical feeling. Use a \
+line from the original story where the character speaks, if there is a good one. For the narrator, \
+write one atmospheric narration sentence in the story's tone (third person).
+Return ONLY JSON: {"<role id>": "<line>", ...}"""
+
+JUDGE_PROMPT = """You are the casting director of a Bengali radio-drama company. Above are audition takes: \
+each is labelled with the ROLE it is for and a TAKE id, and reads that role's audition line. Listen to every \
+take and score how well it fits ITS role:
+- fit: does it sound like this character (gender, age, personality, the way the brief says they should sound)?
+- natural: does it sound like a human actor (not thin, squeaky, robotic, choppy)?
+- bengali: does it sound native and fluent in Bengali?
+Scores are 1-10. Then give one sentence on the best take for each role.
+ROLES:
+ROLES_JSON
+Return ONLY JSON: {"scores": {"<take id>": {"fit": 0, "natural": 0, "bengali": 0}}, "notes": {"<role id>": "..."}}"""
+
+
+def roles(bibles: list[dict]) -> list[dict]:
+    """The narrator plus every character across the story's episodes (first appearance wins)."""
+    out, seen = [{"id": "narrator", "name": "কথক", "gender": "male", "age_group": "adult", "importance": "lead",
+                  "voice": "clear, warm, steady storyteller; outside the story"}], {"narrator"}
+    for b in bibles:
+        for c in b["characters"]:
+            if c["id"] not in seen:
+                seen.add(c["id"])
+                out.append(c)
+    return out
+
+
+def lines(bibles: list[dict], story_excerpt: str = "") -> dict:
+    b0 = bibles[0]
+    brief = [{k: r.get(k) for k in ("id", "name", "gender", "age_group", "personality", "voice")} for r in roles(bibles)]
+    user = (f"{LINES_PROMPT}\n\nSTORY: {b0.get('title')} ({b0.get('genre')}; {b0.get('tone')}; {b0.get('period')})\n"
+            f"{b0.get('synopsis', '')}\n\nROLES:\n{json.dumps(brief, ensure_ascii=False, indent=1)}\n\n"
+            + (f"FROM THE ORIGINAL:\n{story_excerpt[:6000]}" if story_excerpt else ""))
+    text, _ = chat("glm5.3", "You are a meticulous Bengali radio-drama casting director.", user,
+                   thinking="light", temperature=0.4, note="auditions: lines", timeout=180)
+    got = _extract_json(text)
+    return {r["id"]: str(got.get(r["id"]) or "").strip()[:120] for r in roles(bibles)}
+
+
+def _general(role: dict, catalog: dict, n: int) -> list[tuple[str, float]]:
+    """Best-rated general voices of the role's gender and age, by what Gemini heard of them."""
+    want = AGE_WORDS.get(role.get("age_group", "adult"), ("adult",))
+    pool = []
+    for spk, v in catalog.items():
+        h = v.get("listened") or {}
+        if spk in BN_V4 or (h.get("gender") or v.get("gender")) != role.get("gender"):
+            continue
+        age_ok = any(w in str(h.get("age", "")).lower() for w in want)
+        pool.append(((h.get("bengali") or 0) + (h.get("natural") or 0) + (1 if age_ok else 0), spk))
+    pool.sort(reverse=True)
+    return [(spk, 0.0) for _, spk in pool[:n]]
+
+
+def shortlist(role: dict, catalog: dict) -> list[dict]:
+    if role["id"] == "narrator":
+        native = [("bimal_bn_suspense", 0.0), ("arnab_bn_conversation", -0.12)]
+        general = _general({"gender": "male", "age_group": "adult"}, catalog, 1) + \
+            _general({"gender": "female", "age_group": "adult"}, catalog, 1)
+    else:
+        native = NATIVE.get((role.get("gender"), role.get("age_group", "adult")), [])
+        general = _general(role, catalog, TAKES_PER_ROLE)
+    takes = []
+    for spk, pitch in (native + general)[:TAKES_PER_ROLE]:
+        model = "bulbul:v4-flash" if spk in BN_V4 else "bulbul:v3"
+        tid = f"{role['id']}:{spk}{'' if pitch == 0 else f'{pitch:+.2f}'}"
+        takes.append({"take": tid, "role": role["id"], "model": model, "speaker": spk, "pitch": pitch})
+    return takes
+
+
+def _voice(t: dict) -> dict:
+    return {"model": t["model"], "speaker": t["speaker"], "pace": 1.0, "pitch": t["pitch"]}
+
+
+def estimate(takes: list[dict], audition_lines: dict) -> float:
+    return round(sum(uncached_chars(audition_lines[t["role"]], _voice(t), "neutral", AUDITION_PERF) * TTS_COST[t["model"]]
+                     for t in takes if audition_lines.get(t["role"])), 2)
+
+
+def record(takes: list[dict], audition_lines: dict) -> dict:
+    clips = {}
+    for t in takes:
+        line = audition_lines.get(t["role"])
+        if line:
+            clips[t["take"]] = render_line(line, _voice(t), "neutral", AUDITION_PERF)[0]
+    return clips
+
+
+def judge(role_list: list[dict], takes: list[dict], clips: dict, audition_lines: dict) -> dict:
+    brief = [{"role": r["id"], "name": r.get("name"), "gender": r.get("gender"), "age": r.get("age_group"),
+              "personality": r.get("personality", ""), "should sound": r.get("voice", ""),
+              "line": audition_lines.get(r["id"])} for r in role_list]
+    audio = [(f"ROLE: {t['role']} · TAKE: {t['take']}", Path(clips[t["take"]])) for t in takes if t["take"] in clips]
+    return gemini.ask(JUDGE_PROMPT.replace("ROLES_JSON", json.dumps(brief, ensure_ascii=False, indent=1)), audio,
+                      temperature=0.2)
+
+
+WEIGHT = {"lead": 1.3, "narrator": 1.1, "supporting": 1.0, "minor": 0.8}
+
+
+def assign(role_list: list[dict], takes: list[dict], scores: dict) -> dict:
+    """Best weighted total with one voice per role (pitch variants share a voice). Lead characters
+    weigh most, then the narrator, then supporting and minor roles."""
+    weight = {r["id"]: WEIGHT["narrator"] if r["id"] == "narrator" else WEIGHT.get(r.get("importance"), 1.0)
+              for r in role_list}
+
+    def score(t):
+        s = scores.get(t["take"], {})
+        return weight[t["role"]] * (2 * (s.get("fit") or 0) + (s.get("natural") or 0) + (s.get("bengali") or 0))
+    options = {r["id"]: sorted([t for t in takes if t["role"] == r["id"]], key=score, reverse=True)[:3] for r in role_list}
+    order = [r["id"] for r in role_list if options[r["id"]]]
+    best, best_total = None, -1
+    for combo in itertools.product(*(options[r] for r in order)):
+        if len({t["speaker"] for t in combo}) < len(combo):
+            continue
+        total = sum(score(t) for t in combo)
+        if total > best_total:
+            best, best_total = combo, total
+    if best is None:  # fewer voices than roles: allow sharing, but never with the narrator
+        best = tuple(options[r][0] for r in order)
+    return {t["role"]: t for t in best}
+
+
+def hold(bibles: list[dict], story_excerpt: str, out_dir: Path, audition_lines: dict | None = None) -> tuple[dict, dict]:
+    """Run the auditions and return (cast, report). The report is also saved as auditions.json."""
+    out_dir.mkdir(parents=True, exist_ok=True)
+    role_list = roles(bibles)
+    audition_lines = audition_lines or lines(bibles, story_excerpt)
+    catalog = load_catalog()
+    takes = [t for r in role_list for t in shortlist(r, catalog)]
+    clips = record(takes, audition_lines)
+    verdict = judge(role_list, takes, clips, audition_lines)
+    chosen = assign(role_list, takes, verdict.get("scores", {}))
+    cast = {role: {**_voice(t)} for role, t in chosen.items()}
+    report = {"lines": audition_lines, "takes": takes, "clips": {k: str(v) for k, v in clips.items()},
+              "scores": verdict.get("scores", {}), "notes": verdict.get("notes", {}),
+              "chosen": {role: t["take"] for role, t in chosen.items()}, "by": f"Gemini ({gemini.model()})"}
+    (out_dir / "auditions.json").write_text(json.dumps(report, ensure_ascii=False, indent=1))
+    return cast, report

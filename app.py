@@ -4,7 +4,8 @@
 
 1. Upload a story and choose the total length. "Plan the drama" reads and understands it and lays
    it out as episodes and scenes, with the time and cost of each.
-2. Choose a section (one scene or a whole episode), write it, then render it (voices, edited and mixed
+2. Hold auditions: candidate voices read a line in character; Gemini listens and casts every role.
+3. Choose a section (one scene or a whole episode), write it, then render it (voices, edited and mixed
    in Remotion). Every paid step shows its cost on the page first.
 """
 import json
@@ -105,12 +106,37 @@ def status_md(sess: str, ep: int, ns: list[int]) -> str:
     return "**Written:** " + " · ".join(parts) + (f" · {missing} scene(s) still to write" if missing else "")
 
 
+def cast_md(sess: str) -> str:
+    rep = P.cast_report(folder(sess))
+    if not rep:
+        return (f"**Cast: not chosen yet.** Auditions: candidate voices read a line in character, and Gemini listens "
+                f"and casts every role. About ₹{P.audition_estimate(folder(sess)):.2f}, once per story.")
+    bible = json.loads((folder(sess) / "ep01" / "bible.json").read_text())
+    who = {"narrator": "কথক"} | {c["id"]: c["name"] for c in bible["characters"]}
+    rows = []
+    for role, take in rep["chosen"].items():
+        voice = take.split(":", 1)[1].replace("_bn_conversational", "").replace("_bn_conversation", "").replace("_bn_suspense", "")
+        sc = rep["scores"].get(take, {})
+        rows.append(f"- **{who.get(role, role)}** → {voice} · fit {sc.get('fit', '?')}/10 · {rep['notes'].get(role, '')}")
+    return "**Cast, chosen by auditions** (" + rep.get("by", "Gemini") + ")\n" + "\n".join(rows)
+
+
+def hold_auditions(sess, progress=gr.Progress()):
+    if sess.startswith("example-"):
+        raise gr.Error("The example's cast is fixed; upload your own story to hold auditions.")
+    if credits.summary()["remaining"] <= 0:
+        raise gr.Error("No credits left.")
+    progress(0.1, desc="Writing audition lines, recording every candidate, Gemini listening…")
+    P.hold_auditions(folder(sess))
+    return cast_md(sess), layout_md(sess), badge()
+
+
 def views(sess: str):
     choices = section_choices(sess)
     first = choices[1] if len(choices) > 1 else choices[0]
     ep, ns = parse_choice(sess, first)
     return (sess, layout_md(sess), gr.update(choices=choices, value=first), section_cost_md(sess, first),
-            status_md(sess, ep, ns), gr.update(visible=True), badge(), None)
+            status_md(sess, ep, ns), gr.update(visible=True), badge(), None, cast_md(sess))
 
 
 def plan_drama(upload, pasted, minutes, rights, progress=gr.Progress()):
@@ -158,6 +184,8 @@ def render_section(sess, choice, progress=gr.Progress()):
     rows = [r for r in P.sections(folder(sess)) if r["episode"] == ep and r["scene"] in ns]
     if not all(r["written"] for r in rows):
         raise gr.Error("Write this section first.")
+    if not P.cast_report(folder(sess)) and not sess.startswith("example-"):
+        raise gr.Error("Hold the auditions first, so every role has its voice.")
     if credits.summary()["remaining"] < sum(r["voice_cost"] for r in rows):
         raise gr.Error("Not enough credits left for this section.")
     out = P.render_section(folder(sess), ep, ns,
@@ -194,6 +222,8 @@ with gr.Blocks(title="Shruti Natok") as app:
         with gr.Row():
             with gr.Column(scale=2):
                 layout = gr.Markdown(elem_id="layout")
+                cast = gr.Markdown()
+                audition_btn = gr.Button("Hold auditions")
             with gr.Column(scale=3):
                 section = gr.Dropdown(label="Section to generate", choices=[])
                 section_cost = gr.Markdown()
@@ -203,12 +233,13 @@ with gr.Blocks(title="Shruti Natok") as app:
                 status = gr.Markdown()
                 audio = gr.Audio(label="Your audio drama", type="filepath")
 
-    outputs = [sess, layout, section, section_cost, status, result, credit, audio]
+    outputs = [sess, layout, section, section_cost, status, result, credit, audio, cast]
     plan_btn.click(plan_drama, [upload, pasted, minutes, rights], outputs)
     demo.click(load_example, None, outputs)
     upload.change(reading_note, [upload, pasted], plan_note)
     pasted.change(reading_note, [upload, pasted], plan_note)
     section.change(pick_section, [sess, section], [section_cost, status])
+    audition_btn.click(hold_auditions, sess, [cast, layout, credit])
     write_btn.click(write_section, [sess, section], [layout, section_cost, status, credit])
     render_btn.click(render_section, [sess, section], [audio, layout, section_cost, credit])
 
