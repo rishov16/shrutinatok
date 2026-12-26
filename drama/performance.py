@@ -24,15 +24,16 @@ VOLUME = {"whisper": 0.55, "hushed": 0.68, "soft": 0.8, "gentle": 0.9, "normal":
 EXPRESSION = {"flat": 0.42, "restrained": 0.52, "contained": 0.6, "natural": 0.68, "warm": 0.75,
               "expressive": 0.82, "vivid": 0.9, "heightened": 0.97}
 STEP = {"pace": 0.12, "loudness": 0.5, "temperature": 0.18}   # largest change between a character's lines
-MAX_PHRASES = 6
+MAX_PHRASES = 10   # cues almost word by word, as a theatre director gives them
 
-CHUNK = 8    # lines marked per call (finer phrases make many rows); the director always reads the whole scene
+CHUNK = 5    # lines marked per call (near word-level cues make many rows); the director always reads the whole scene
 # Words an actor may add to carry emotion the TTS can't be told about (interjections, tone particles).
 PERF_WORDS = ["আহা", "আহ", "উঃ", "উফ", "ইস", "ওমা", "ও", "হুম", "আচ্ছা", "আরে", "এ্যাই", "এই", "হায়", "বাবা",
               "তো", "রে", "গো", "গা", "না", "কি", "যে", "ই", "বুঝি", "বইকি", "হ্যাঁ", "উঁহু", "ইশ"]
 MAX_ADDED = 2
+MAX_ECHOES, ECHO_WORDS = 2, 4   # a phrase said again right after itself, for emphasis
 
-# Five worked examples, written for this prompt (not from any story the company adapts). The code
+# Six worked examples, written for this prompt (not from any story the company adapts). The code
 # checks them against its own rules at import, so an example can never teach a mistake.
 EXAMPLES = [
     {"title": "Storm night: a mother waits for her son",
@@ -49,8 +50,9 @@ EXAMPLES = [
 2.1 | anxious | 3 | slow | hushed | warm | 700 | no | to herself, the thought trails off | খোকা এখনও ফিরল না…
 2.2 | anxious | 4 | quick | normal | expressive | 200 | no | the worry spills over into a real question | এত রাত হল, কোথায় গেল ছেলেটা?
 3 | hushed | 3 | quick | soft | contained | 1100 | yes | a held silence, then the knock lands | হঠাৎ, দরজায় টোকা।
-4.1 | scared | 4 | rushed | raised | vivid | 150 | yes | breathless, from outside the door | মা, আমি…
-4.2 | scared | 5 | fast | loud | heightened | 100 | no | urgent, the voice cracks upward | দরজা খোলো, মা!
+4.1 | scared | 4 | fast | raised | vivid | 150 | yes | a cry through the door | মা,
+4.2 | scared | 4 | rushed | soft | expressive | 80 | no | breathless, the word half swallowed | আমি…
+4.3 | scared | 5 | fast | loud | heightened | 100 | no | urgent, the voice cracks upward on "মা" | দরজা খোলো, মা!
 5.1 | angry | 4 | brisk | loud | vivid | 300 | yes | relief exploding as anger | কোথায় ছিলি এতক্ষণ?
 5.2 | anxious | 4 | quick | raised | expressive | 250 | no | the fear underneath shows through | জানিস, আমি কত ভয় পেয়েছিলাম!
 6.1 | pleading | 3 | measured | gentle | warm | 500 | yes | the fright is over; guilty, explaining carefully | নদীর ধারে বাছুরটা আটকে গিয়েছিল, মা।
@@ -121,6 +123,15 @@ EXAMPLES = [
 4.2 | angry | 3 | quick | raised | expressive | 150 | no | mock disbelief | তোমার কি মাথা খারাপ হয়েছে?
 5.1 | amused | 3 | quick | gentle | warm | 250 | yes | soothing; he has played this game before | আচ্ছা আচ্ছা, আপনার জন্য সাতশো।
 5.2 | stern | 3 | measured | firm | contained | 200 | no | the final word, mock-serious | আর এক পয়সাও কম না।"""},
+    {"title": "A storyteller's long sentence: clause by clause, with echoes",
+     "lines": [("NARRATOR", "wistful", "কেউ জানত না— কিন্তু ওই বুড়ো মাঝির মনে, ভোরের কুয়াশায়, একলা নদীর বুকে, একটা পুরোনো গান গুনগুন করে বাজত।")],
+     "marks": """ARC: 1 a secret tenderness, told slowly
+1.1 | wistful | 2 | slow | soft | warm | 700 | no | the plain fact first | কেউ জানত না,
+1.2 | wistful | 2 | lingering | hushed | warm | 250 | no | an echo, quieter, turned over in the mind | কেউ জানত না—
+1.3 | longing | 3 | measured | gentle | warm | 400 | no | the turn: but inside him; one thought, one breath | কিন্তু ওই বুড়ো মাঝির মনে, ভোরের কুয়াশায়,
+1.4 | wistful | 2 | slow | soft | warm | 200 | no | the picture opens out | একলা নদীর বুকে,
+1.5 | wistful | 2 | lingering | hushed | contained | 250 | no | the echo: let the loneliness settle | একলা নদীর বুকে,
+1.6 | longing | 3 | lingering | soft | expressive | 300 | no | the image lingers and fades | একটা পুরোনো গান গুনগুন করে বাজত।"""},
 ]
 
 
@@ -148,7 +159,17 @@ of more than about eight words become two or three phrases; long narration becom
 a few words each, with the storyteller's pace and colour changing from group to group. Each phrase \
 has its own marks; together the phrases hold the whole line, in order. The pause of a later phrase is \
 the beat inside the line: 0-80 ms when the words run on in one breath, 150-600 ms for a real beat. A \
-short line that holds one feeling stays whole.
+short line that holds one feeling stays whole. A clause that stands on its own gets its own phrase; \
+clauses that belong together in meaning share one.
+3a. Cue almost word by word, as a theatre director does at rehearsal: wherever a word or a small group \
+of words needs its own colour, give it its own phrase and cue. Lean on the key word, let a word fall \
+away, hurry past an aside, hold back before a name, lift the last word of a question. A phrase can be \
+a single word when that word stands alone: a name called, a cry, "হঠাৎ,", "মা,". Otherwise keep a \
+phrase to at least two words, so the voice can shape it.
+3b. Echo: a storyteller or an actor may say a short phrase of the line (up to ECHO_WORDS words) again \
+right after saying it, so it sinks in ("কেউ জানত না, / কেউ জানত না—"). The echo is its own phrase, \
+usually quieter and slower, like a thought turned over. At most MAX_ECHOES echoes in a line, and only in \
+the few lines of a scene where it deepens the moment; the narrator may echo too.
 4. Contrast and life: never three rows in a row with the same pace, volume and expressiveness. Quick \
 exchanges pick up their cues (pauses 100-300 ms); a painful answer waits (800-1500 ms); the biggest \
 moment of the scene gets the longest silence before it.
@@ -185,7 +206,8 @@ EXAMPLE_BLOCK
 
 Before you answer, check: every requested line is marked; every phrase row together holds the whole \
 line; no three rows in a row are marked the same.
-""".replace("MAX_PHRASES", str(MAX_PHRASES)).replace("PERFWORDS", ", ".join(PERF_WORDS))
+""".replace("MAX_PHRASES", str(MAX_PHRASES)).replace("PERFWORDS", ", ".join(PERF_WORDS)) \
+    .replace("ECHO_WORDS", str(ECHO_WORDS)).replace("MAX_ECHOES", str(MAX_ECHOES))
 
 
 def _words(text: str) -> list[str]:
@@ -193,14 +215,20 @@ def _words(text: str) -> list[str]:
 
 
 def performed_ok(original: str, performed: str) -> bool:
-    """Every original word kept, in order; additions only from PERF_WORDS or repeats; at most MAX_ADDED."""
+    """Every original word kept, in order. Additions: performance words or single repeats (at most
+    MAX_ADDED), and echoes: a phrase of up to ECHO_WORDS words said again right after itself (at most
+    MAX_ECHOES)."""
     orig, new = _words(original), _words(performed)
-    i, added = 0, 0
-    for w in new:
-        if i < len(orig) and w == orig[i]:
-            i += 1
-        elif w in PERF_WORDS or w in orig:
-            added += 1
+    i = j = added = echoes = 0
+    while j < len(new):
+        if i < len(orig) and new[j] == orig[i]:
+            i, j = i + 1, j + 1
+            continue
+        echo = next((n for n in range(min(ECHO_WORDS, i), 0, -1) if new[j:j + n] == orig[i - n:i]), 0)
+        if echo and echoes < MAX_ECHOES:
+            echoes, j = echoes + 1, j + echo
+        elif new[j] in PERF_WORDS or new[j] in orig:
+            added, j = added + 1, j + 1
         else:
             return False
     return i == len(orig) and added <= MAX_ADDED

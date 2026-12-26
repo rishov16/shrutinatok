@@ -125,9 +125,9 @@ const WRITERS: Agent[] = [
 	{kind: 'sarvam', name: 'Director', model: 'GLM 5.3 · acting pass', cost: '*included', flex: 1.45,
 		does: 'Marks how every line is performed: the arc, then emotion, intensity, pace, volume, expressiveness, the pause before it and an acting note.',
 		how: ['A director\'s 9-step method: arc, subtext, phrasing, contrast, build, continuity, the narrator as storyteller, physical states, words that carry feeling',
-			'Five worked example scenes written for the prompt, checked by code against its own rules', 'Fine scales: 9 paces, 9 volumes, 8 expressiveness steps, intensity 1-5, 29 emotions',
-			'Splits lines finely into breath groups, up to 6 phrases, joined without the clips\' silences', 'Up to 2 performance words per line from a list of 27 (আহা, ওমা, হুম, রে, গো…)',
-			'Compact pipe format, 8 lines a call, always reading the whole scene', 'Code guard: every original word kept in order; continuity smoothing except at marked turns']},
+			'Six worked example scenes written for the prompt, checked by code against its own rules', 'Fine scales: 9 paces, 9 volumes, 8 expressiveness steps, intensity 1-5, 29 emotions',
+			'Cues almost word by word, up to 10 phrases a line, with echoes; joined without the clips\' silences', 'Up to 2 performance words per line from a list of 27 (আহা, ওমা, হুম, রে, গো…)',
+			'Compact pipe format, 5 lines a call, always reading the whole scene', 'Code guard: every original word kept in order; continuity smoothing except at marked turns']},
 ];
 
 const CASTING: Agent[] = [
