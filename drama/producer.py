@@ -34,7 +34,8 @@ important first. Address each note to who can fix it:
 - {"to": "sound", "cue": "C3", "change": "remove"}
 - {"to": "sound", "change": "add", "before": "L5", "type": "sfx|music", "action": "once|loop|sting", "name": "<name>", "level": "low"}
 - {"to": "editor", "line": "L5", "pause_before": 900}
-- {"to": "voice", "line": "L7", "emotion": "<emotion>", "pace": 0.9, "loudness": 1.0, "expressiveness": 0.1}
+- {"to": "voice", "line": "L7", "emotion": "<emotion>", "pace": 0.9, "loudness": 1.0, "expressiveness": 0.6}
+  (absolute values: pace 0.75-1.25, 1 is natural; loudness 0.5-1.8, 1 is normal; expressiveness 0.3 steady to 1.0 very lively)
 Every note also has "why": a few words. {{FINAL}}
 Music tracks: {{MUSIC}}. Stings: {{STINGS}}. Ambience loops: {{LOOPS}}. One-shot sounds: {{ONCE}}.
 Emotions: {{EMOTIONS}}.
@@ -132,9 +133,8 @@ def apply_notes(scenes: list[dict], timeline: dict, notes: list, cast: dict, bud
                 for k, lo, hi in (("pace", 0.75, 1.25), ("loudness", 0.5, 1.8)):
                     if isinstance(note.get(k), (int, float)):
                         new["perf"][k] = round(min(hi, max(lo, float(note[k]))), 2)
-                if isinstance(note.get("expressiveness"), (int, float)):
-                    new["perf"]["temperature"] = round(min(1.0, max(0.3, new["perf"].get("temperature", 0.7)
-                                                                    + float(note["expressiveness"]))), 2)
+                if isinstance(note.get("expressiveness"), (int, float)):  # absolute, like pace and loudness
+                    new["perf"]["temperature"] = round(min(1.0, max(0.3, float(note["expressiveness"]))), 2)
                 v = cast.get(e["speaker"], cast["narrator"])
                 cost = uncached_chars(new["text"], v, new["emotion"], new["perf"]) * TTS_COST[v["model"]]
                 if spent + cost <= budget:
