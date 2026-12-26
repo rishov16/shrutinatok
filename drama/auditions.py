@@ -49,14 +49,18 @@ Return ONLY JSON: {"<role id>": "<line>", ...}"""
 
 LISTEN_PROMPT = """You are the casting director of a Bengali radio-drama company, in the middle of \
 auditions. Above are takes: each is labelled with its ROLE, its TAKE id and the settings it was recorded \
-with, and reads that role's audition line. Listen to every take and score how well it fits ITS role (1-10):
+with, and reads that role's audition line. Listen to every take. First describe in a few words what you \
+actually hear (apparent age, pitch, timbre, delivery, any problem such as thin, nasal, squeaky, flat, \
+rushed or artificial). Then score how well it fits ITS role (1-10). Be a strict casting director: 9-10 \
+means a professional radio actor exactly right for this role, 7-8 good but not right yet, most takes 5-7:
 - fit: does it sound like this character (gender, age, personality, the way the brief says they should sound)?
 - natural: does it sound like a human actor (not thin, squeaky, robotic, choppy)?
 - bengali: does it sound native and fluent in Bengali?
 CALLBACK_RULES
 ROLES:
 ROLES_JSON
-Return ONLY JSON: {"scores": {"<take id>": {"fit": 0, "natural": 0, "bengali": 0}},
+Return ONLY JSON: {"heard": {"<take id>": "what you hear"},
+ "scores": {"<take id>": {"fit": 0, "natural": 0, "bengali": 0}},
  "notes": {"<role id>": "one sentence on the best take so far"},
  "callbacks": [{"role": "<role id>", "voice": "<voice id>", "pitch": 0.0, "pace": 1.0, "expressiveness": 0.0, "why": "..."}]}"""
 
@@ -67,15 +71,19 @@ hear something a setting would fix), ask for up to N new takes. A callback names
 - pitch: -0.30 to +0.30 (0 is the voice's natural pitch; lower sounds older and heavier, higher younger and lighter)
 - pace: 0.85 to 1.15 (1 is the voice's natural pace)
 - expressiveness: -0.20 to +0.20 (more is livelier and more varied; less is steadier)
-Change only what you can hear needs changing, and say why in a few words. Never ask for a take that is \
+Change only what you can hear needs changing, and say why in a few words. For a lead role, try at \
+least one callback in the first hearing even if a take is good: the best take with a setting that might \
+make it better, or another voice, so the choice is tested. Never ask for a take that is \
 already there. If every role has a take you would cast, ask for nothing.
+One voice cannot play two roles, and the narrator never shares a voice with a character: if two roles \
+want the same voice, find another voice (or a clearly different setting is not enough) for one of them.
 VOICES:
 VOICES_JSON"""
 FINAL_HEARING = "\nThis is the final hearing: score the takes and return an empty callbacks list."
 
 LEVERS = {"pitch": (-0.3, 0.3, 0.0), "pace": (0.85, 1.15, 1.0), "expressiveness": (-0.2, 0.2, 0.0)}
 CALLBACKS_PER_ROLE = 2
-ROUNDS = 2                 # callback rounds after the first hearing
+ROUNDS = 4                 # callback rounds after the first hearing, at most (it stops when Gemini is satisfied)
 GENERAL_VOICES = 4         # general voices of each gender Gemini may call, besides the native ones
 
 
@@ -172,8 +180,8 @@ def record(takes: list[dict], audition_lines: dict) -> dict:
 def listen(role_list: list[dict], takes: list[dict], clips: dict, audition_lines: dict, voice_list: list[dict],
            callbacks: int) -> dict:
     """One hearing: Gemini scores the takes and (unless callbacks is 0) asks for callbacks."""
-    brief = [{"role": r["id"], "name": r.get("name"), "gender": r.get("gender"), "age": r.get("age_group"),
-              "personality": r.get("personality", ""), "should sound": r.get("voice", ""),
+    brief = [{"role": r["id"], "name": r.get("name"), "importance": r.get("importance"), "gender": r.get("gender"),
+              "age": r.get("age_group"), "personality": r.get("personality", ""), "should sound": r.get("voice", ""),
               "line": audition_lines.get(r["id"])} for r in role_list]
     audio = [(f"ROLE: {t['role']} · TAKE: {t['take']} · voice {t['speaker']}, pitch {t['pitch']:+.2f}, "
               f"pace {t.get('pace', 1.0):.2f}, expressiveness {t.get('expressiveness', 0.0):+.2f}", Path(clips[t["take"]]))
@@ -299,9 +307,21 @@ def cast_session(out_dir: Path, rounds: int = ROUNDS, budget: float = 1.0, say=p
             if spent + cost <= budget:
                 affordable.append(t)
                 spent += cost
+        best_now = assign(role_list, m["takes"], scores)
         session.append({"round": rnd + 1, "heard": [t["take"] for t in hearing],
+                        "scores": {t["take"]: scores.get(t["take"]) for t in hearing},
+                        "heard_as": {t["take"]: (verdict.get("heard") or {}).get(t["take"]) for t in hearing},
+                        "notes": verdict.get("notes") or {},
+                        "best_so_far": {r: t["take"] for r, t in best_now.items()},
                         "callbacks": [{"take": t["take"], "why": t["why"]} for t in affordable],
-                        "skipped_for_budget": [t["take"] for t in asks if t not in affordable]})
+                        "skipped_for_budget": [t["take"] for t in asks if t not in affordable],
+                        "spent_on_callbacks": round(spent, 2)})
+        for t in hearing:
+            sc = scores.get(t["take"]) or {}
+            say(f"    {t['take']:52} fit {sc.get('fit')} natural {sc.get('natural')} bengali {sc.get('bengali')}"
+                f" · {(verdict.get('heard') or {}).get(t['take'], '')}")
+        for role, note in (verdict.get("notes") or {}).items():
+            say(f"    note · {role}: {note}")
         if not affordable:
             break
         for t in affordable:

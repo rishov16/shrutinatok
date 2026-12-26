@@ -27,7 +27,7 @@ Work one section at a time (a scene or an episode), and let the person hear each
 
 ## Casting
 
-Gemini is the casting director. `audition` records every candidate voice for every role reading that role's audition line, and Gemini listens to every take. Where no take is right yet, Gemini calls a Sarvam voice back with notes (a new pitch, pace or expressiveness, or another voice) and hears the new take next to the best so far, for up to two more rounds; then it casts. The command shows the cost of the first hearing and the most the callbacks may add. The harness checks the result: one voice per role, and the narrator never shares a voice with a character. Casting happens on its own the first time a story is voiced, and its cost is included in the cost `make` and `render` show.
+Gemini is the casting director. `audition` records every candidate voice for every role reading that role's audition line, and Gemini listens to every take. Where no take is right yet, Gemini calls a Sarvam voice back with notes (a new pitch, pace or expressiveness, or another voice) and hears the new take next to the best so far, for up to four more rounds, until it is satisfied; then it casts. The command shows the cost of the first hearing and the most the callbacks may add. The harness checks the result: one voice per role, and the narrator never shares a voice with a character. Casting happens on its own the first time a story is voiced, and its cost is included in the cost `make` and `render` show.
 
 Casting runs behind the scenes; the audience never sees the auditions. The takes stay in `<project>/auditions/` (one folder per role, and `manifest.json` with the roles, lines and every round of the casting session) for debugging.
 
