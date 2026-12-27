@@ -53,7 +53,11 @@ def _extract_json(text: str) -> dict:
     if fence:
         text = fence.group(1)
     start, end = text.find("{"), text.rfind("}")
-    return json.loads(text[start : end + 1])
+    try:
+        return json.loads(text[start : end + 1])
+    except json.JSONDecodeError:   # extra text after the object (a model added a second one, or notes)
+        obj, _ = json.JSONDecoder().raw_decode(text[start:])
+        return obj
 
 
 def ask_text(system: str, user: str, reasoning: str = "low",
