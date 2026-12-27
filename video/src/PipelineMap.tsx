@@ -1,62 +1,53 @@
-// The full map of Shruti Natok, for the README: every agent, its model, what it does, the prompt
-// and code techniques that make it work, its guardrails, its cost, the loops between agents, the
-// decisions the user makes and the files they share. Rendered as a still (PNG) in the Sarvam look.
-// Keep it in step with the code: the numbers here are the numbers in drama/.
+// The full map of Shruti Natok, for the README: every agent, its model, what it does, the prompt and
+// code techniques that make it work, its cost, the loops between agents, the decisions that are the
+// user's and the files the agents share. Rendered as a still in the Sarvam look. Keep it in step with
+// the code: the numbers here are the numbers in drama/.
 import React from 'react';
 import {AbsoluteFill} from 'remotion';
-import {C, DotGrid, Eyebrow, FONT, Pill, POWERED, Ripple, Sparkle, SunHalo} from './brand';
+import {C, DotGrid, FONT, POWERED, SunHalo} from './brand';
+import {Chevron, Chip, IconName, Kind, Mono, TILE, Tile} from './diagram';
 
 export const MAP_W = 1800;
-export const MAP_H = 4300;
+export const MAP_H = 3660;
 
-type Kind = 'sarvam' | 'gemini' | 'remotion' | 'code' | 'you';
-const KIND: Record<Kind, {bg: string; border: string; ink: string; sub: string; chip: string; label: string}> = {
-	sarvam: {bg: C.card, border: C.sun, ink: C.ink, sub: C.ink2, chip: '#fff4ec', label: 'Sarvam AI'},
-	gemini: {bg: C.indigo100, border: C.indigo700, ink: C.indigo950, sub: '#2b2b6b', chip: C.card, label: 'Gemini · listens'},
-	remotion: {bg: C.button, border: C.button, ink: '#ffffff', sub: '#d8dbf0', chip: '#2c2f48', label: 'Remotion'},
-	code: {bg: C.card, border: '#b3b3b3', ink: C.ink, sub: C.ink2, chip: C.surface2, label: 'Code'},
-	you: {bg: '#fff8e6', border: '#feb12b', ink: C.ink, sub: C.ink2, chip: C.card, label: 'You'},
-};
+type Agent = {kind: Kind; icon: IconName; name: string; model?: string; cost?: string; does: string; how?: string[]; loop?: string; flex?: number};
 
-type Agent = {kind: Kind; label?: string; name: string; model?: string; cost?: string; does: string; how?: string[]; loop?: string; flex?: number};
-
-const Card: React.FC<{a: Agent}> = ({a}) => {
-	const k = KIND[a.kind];
-	return (
-		<div style={{flex: a.flex ?? 1, minWidth: 0, background: k.bg, border: `2px solid ${k.border}`, borderRadius: 26,
-			padding: '22px 24px 20px', boxShadow: '0 10px 34px rgba(20,20,60,0.06)', display: 'flex', flexDirection: 'column', gap: 10}}>
-			<div style={{display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8, flexWrap: 'wrap'}}>
-				<span style={{fontFamily: FONT.mono, fontSize: 14, letterSpacing: '0.1em', textTransform: 'uppercase', whiteSpace: 'nowrap',
-					color: a.kind === 'remotion' ? '#aeb4e8' : a.kind === 'gemini' ? C.indigo800 : a.kind === 'sarvam' ? '#a5460f' : C.muted}}>
-					{a.label ?? k.label}
-				</span>
-				{a.cost ? <span style={{fontFamily: FONT.mono, fontSize: 14, color: k.ink, background: k.chip, borderRadius: 999,
-					padding: '4px 11px', border: `1px solid ${a.kind === 'remotion' ? '#3d4160' : C.line}`, whiteSpace: 'nowrap'}}>{a.cost}</span> : null}
+const Card: React.FC<{a: Agent}> = ({a}) => (
+	<div style={{flex: a.flex ?? 1, minWidth: 0, background: C.card, border: `1px solid ${C.line}`, borderRadius: 28,
+		padding: '24px 26px 22px', boxShadow: '0 14px 40px rgba(20,20,60,0.06)', display: 'flex', flexDirection: 'column', gap: 12}}>
+		<div style={{display: 'flex', alignItems: 'center', gap: 14}}>
+			<Tile kind={a.kind} icon={a.icon} size={52} />
+			<div style={{display: 'flex', flexDirection: 'column', gap: 4, minWidth: 0}}>
+				<Mono size={12.5} color={TILE[a.kind].ink} style={{whiteSpace: 'nowrap'}}>{TILE[a.kind].label}</Mono>
+				<div style={{fontFamily: FONT.display, fontSize: 27, letterSpacing: '-0.02em', color: C.ink, lineHeight: 1.1}}>{a.name}</div>
 			</div>
-			<div style={{fontFamily: FONT.display, fontSize: 30, fontWeight: 500, letterSpacing: '-0.02em', color: k.ink, lineHeight: 1.1}}>{a.name}</div>
-			{a.model ? <div style={{fontFamily: FONT.mono, fontSize: 15, color: k.sub}}>{a.model}</div> : null}
-			<div style={{fontFamily: FONT.body, fontSize: 18.5, lineHeight: 1.4, color: k.ink}}>{a.does}</div>
-			{a.how?.length ? (
-				<div style={{display: 'flex', flexDirection: 'column', gap: 6, marginTop: 2}}>
-					{a.how.map((h, i) => (
-						<div key={i} style={{display: 'flex', gap: 9, alignItems: 'flex-start', fontFamily: FONT.body, fontSize: 16, lineHeight: 1.38, color: k.sub}}>
-							<span style={{marginTop: 4, flex: 'none'}}><Sparkle size={11} color={a.kind === 'remotion' ? '#aeb4e8' : a.kind === 'sarvam' ? C.sun : C.indigo500} /></span>
-							<span>{h}</span>
-						</div>
-					))}
-				</div>
-			) : null}
-			{a.loop ? (
-				<div style={{marginTop: 'auto', paddingTop: 8, fontFamily: FONT.mono, fontSize: 14.5, color: a.kind === 'remotion' ? '#c9cdf3' : C.indigo800,
-					borderTop: `1px dashed ${a.kind === 'remotion' ? '#3d4160' : C.indigo200}`}}>↺ {a.loop}</div>
-			) : null}
 		</div>
-	);
-};
-
-const Arrow: React.FC = () => (
-	<div style={{flex: 'none', alignSelf: 'center', width: 34, display: 'flex', justifyContent: 'center'}}>
-		<svg width="30" height="20" viewBox="0 0 30 20"><path d="M0 10 H24 M17 3 L25 10 L17 17" fill="none" stroke={C.indigo500} strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" /></svg>
+		{a.model || a.cost ? (
+			<div style={{display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 10, flexWrap: 'wrap'}}>
+				<span style={{fontFamily: FONT.mono, fontSize: 14, color: C.muted}}>{a.model ?? ''}</span>
+				{a.cost ? <Chip size={13} tone={a.kind === 'gemini' ? 'indigo' : a.kind === 'sarvam' ? 'warm' : 'plain'}>{a.cost}</Chip> : null}
+			</div>
+		) : null}
+		<div style={{fontFamily: FONT.body, fontSize: 18, lineHeight: 1.45, color: C.ink}}>{a.does}</div>
+		{a.how?.length ? (
+			<div style={{display: 'flex', flexDirection: 'column', borderTop: `1px solid ${C.line}`, marginTop: 2}}>
+				{a.how.map((h, i) => (
+					<div key={i} style={{display: 'flex', gap: 12, alignItems: 'baseline', padding: '8px 0', borderBottom: i < a.how!.length - 1 ? `1px solid ${C.surface2}` : 'none'}}>
+						<span style={{fontFamily: FONT.mono, fontSize: 12, color: C.indigo300, flex: 'none', width: 18}}>{String(i + 1).padStart(2, '0')}</span>
+						<span style={{fontFamily: FONT.body, fontSize: 15.5, lineHeight: 1.42, color: C.ink2}}>{h}</span>
+					</div>
+				))}
+			</div>
+		) : null}
+		{a.loop ? (
+			<div style={{marginTop: 'auto', paddingTop: 6}}>
+				<span style={{display: 'inline-flex', alignItems: 'center', gap: 8, fontFamily: FONT.body, fontSize: 14.5, color: C.indigo800,
+					background: C.indigo50, border: `1px solid ${C.indigo200}`, borderRadius: 999, padding: '6px 14px'}}>
+					<svg width="14" height="14" viewBox="0 0 24 24"><path d="M19 12a7 7 0 1 1-2.1-5M19 4v4h-4" fill="none" stroke={C.indigo700} strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" /></svg>
+					{a.loop}
+				</span>
+			</div>
+		) : null}
 	</div>
 );
 
@@ -64,184 +55,173 @@ const Row: React.FC<{agents: Agent[]}> = ({agents}) => (
 	<div style={{display: 'flex', alignItems: 'stretch'}}>
 		{agents.map((a, i) => (
 			<React.Fragment key={a.name}>
-				{i ? <Arrow /> : null}
+				{i ? <div style={{flex: 'none', width: 34, display: 'flex', alignItems: 'center', justifyContent: 'center'}}><Chevron size={24} /></div> : null}
 				<Card a={a} />
 			</React.Fragment>
 		))}
 	</div>
 );
 
-const Band: React.FC<{n: string; title: string; when: string; children: React.ReactNode; you?: boolean}> = ({n, title, when, children, you}) => (
-	<div style={{background: you ? '#fffdf5' : C.indigo50, border: `1.5px solid ${you ? '#ffe8b7' : C.indigo200}`, borderRadius: 34, padding: '24px 26px 26px'}}>
-		<div style={{display: 'flex', alignItems: 'baseline', gap: 16, marginBottom: 18}}>
-			<span style={{fontFamily: FONT.mono, fontSize: 18, color: you ? '#a27224' : C.indigo800}}>{n}</span>
-			<span style={{fontFamily: FONT.display, fontSize: 34, letterSpacing: '-0.02em', color: C.ink}}>{title}</span>
-			<span style={{fontFamily: FONT.mono, fontSize: 15, letterSpacing: '0.08em', textTransform: 'uppercase', color: C.muted}}>{when}</span>
+const Stage: React.FC<{n: string; title: string; when: string; children: React.ReactNode; last?: boolean; you?: boolean}> = ({n, title, when, children, last, you}) => (
+	<div style={{display: 'flex', gap: 28}}>
+		{/* the rail: the stage number on a line that runs from the sun's orange to indigo */}
+		<div style={{width: 64, flex: 'none', display: 'flex', flexDirection: 'column', alignItems: 'center'}}>
+			<div style={{width: 52, height: 52, borderRadius: 26, background: you ? '#fff8e6' : C.card, border: `1px solid ${you ? '#ffcb79' : C.indigo200}`,
+				display: 'flex', alignItems: 'center', justifyContent: 'center', boxShadow: '0 6px 18px rgba(20,20,60,0.06)'}}>
+				<Mono size={15} color={you ? '#a27224' : C.indigo800} style={{letterSpacing: 0}}>{n}</Mono>
+			</div>
+			{last ? null : <div style={{flex: 1, width: 2, marginTop: 8, borderRadius: 2, background: `linear-gradient(${C.sunSoft}, ${C.indigo300})`, opacity: 0.6}} />}
 		</div>
-		<div style={{display: 'flex', flexDirection: 'column', gap: 18}}>{children}</div>
-	</div>
-);
-
-const Down: React.FC<{label: string}> = ({label}) => (
-	<div style={{display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 14, height: 62}}>
-		<svg width="22" height="44" viewBox="0 0 22 44"><path d="M11 0 V36 M4 29 L11 37 L18 29" fill="none" stroke={C.indigo500} strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" /></svg>
-		<span style={{fontFamily: FONT.body, fontSize: 18, color: C.ink2}}>{label}</span>
+		<div style={{flex: 1, minWidth: 0, paddingBottom: last ? 0 : 44}}>
+			<div style={{display: 'flex', alignItems: 'baseline', gap: 16, marginBottom: 18, marginTop: 6}}>
+				<span style={{fontFamily: FONT.display, fontSize: 38, letterSpacing: '-0.025em', color: C.ink}}>{title}</span>
+				<Mono size={13.5}>{when}</Mono>
+			</div>
+			{children}
+		</div>
 	</div>
 );
 
 // ---------- the content ----------
 const YOU_1: Agent[] = [
-	{kind: 'you', name: 'Upload a story', does: 'Text, Word, PDF (up to 100 pages) or photos of pages, and confirm the rights.'},
-	{kind: 'you', name: 'Choose the total length', does: '5, 10, 15, 30 or 60 minutes. It is shared across the episodes. The reading and planning cost is shown first.'},
+	{kind: 'you', icon: 'story', name: 'Upload a story', does: 'Text, Word, PDF (up to 100 pages) or photos of pages, and confirm the rights.'},
+	{kind: 'you', icon: 'choose', name: 'Choose the total length', does: '5 to 60 minutes, shared across the episodes. The reading and planning cost is shown first.'},
 ];
 
 const PLANNING: Agent[] = [
-	{kind: 'sarvam', name: 'Reader', model: 'Sarvam Vision (Document AI)', cost: '₹0.50 a page', does: 'Reads scanned Bengali pages; text and Word are read for free.',
-		how: ['PDFs read in batches of 20 pages', 'Up to 300,000 characters and 100 pages', 'Cost estimated from the page count before reading']},
-	{kind: 'code', name: 'Splitter', cost: 'free', does: 'Turns a long story into episodes.',
-		how: ['Splits at the story\'s own headings: পরিচ্ছেদ, অধ্যায়, পর্ব, numbers, "Chapter"', 'Otherwise at paragraph breaks, about 12,000 characters an episode', 'Length shared by text size, at least 5 minutes each']},
-	{kind: 'sarvam', name: 'Planner', model: 'Sarvam 105B · reasoning on · strict JSON schema', cost: '≈ ₹0.015 / 1K chars', flex: 1.5,
-		does: 'Reads each whole episode and writes its story bible: genre, tone, period, characters and how each should sound, and a scene outline sized to the length.',
-		how: ['The whole episode in one call, so the plan understands the story end to end', 'Strict JSON schema with closed vocabularies (genres, music, ambience, ages)', 'Scenes sized from the minutes; every scene has a purpose, beats, place and time',
-			'Characters, voices and the story so far carry over between episodes', 'Answers in a strict JSON schema; GLM 5.3 stands by if it cannot finish']},
+	{kind: 'sarvam', icon: 'read', name: 'Reader', model: 'Sarvam Vision · Document AI', cost: '₹0.50 a page',
+		does: 'Reads scanned Bengali pages; text and Word are read free.',
+		how: ['PDFs read in batches of 20 pages', 'Up to 300,000 characters and 100 pages', 'Cost shown from the page count before reading']},
+	{kind: 'code', icon: 'split', name: 'Splitter', cost: 'free', does: 'Turns a long story into episodes.',
+		how: ['At the story\'s own headings: পরিচ্ছেদ, অধ্যায়, পর্ব, numbers', 'Otherwise at paragraph breaks, about 12,000 characters each', 'Length shared by text size, at least 5 minutes each']},
+	{kind: 'sarvam', icon: 'plan', name: 'Planner', model: 'Sarvam 105B · reasoning on · strict JSON schema', cost: '≈ ₹0.015 / 1K chars', flex: 1.45,
+		does: 'Reads each whole episode and writes its story bible: tone, period, characters and how each should sound, and a scene outline sized to the length.',
+		how: ['The whole episode in one call, understood end to end', 'Closed vocabularies for genre, music, ambience and ages', 'Characters, voices and the story so far carry over between episodes', 'GLM 5.3 stands by if it cannot finish']},
 ];
 
 const YOU_2: Agent[] = [
-	{kind: 'you', name: 'See the layout', does: 'Every episode and scene with its length and its cost to make.'},
-	{kind: 'you', name: 'Pick a section', does: 'One scene or a whole episode. Only that section is made.'},
-	{kind: 'you', name: 'Approve the cost', does: 'One total, shown before anything runs: writing, casting (once), voicing and the retake cap.'},
+	{kind: 'you', icon: 'plan', name: 'See the layout', does: 'Every episode and scene, with its length and its cost to make.'},
+	{kind: 'you', icon: 'choose', name: 'Pick a section', does: 'One scene or a whole episode. Only that section is made.'},
+	{kind: 'you', icon: 'check', name: 'Approve the cost', does: 'One total, shown before anything runs: writing, casting (once), voicing and the retake cap.'},
 ];
 
-const WRITERS: Agent[] = [
-	{kind: 'sarvam', name: 'Writer-director', model: 'Sarvam 105B · reasoning on · temperature 0.6', cost: '≈ ₹0.30 a scene', flex: 2.2,
-		does: 'Writes each scene from the original and directs every phrase of it in the same pass: the words, their performance and the scene\'s sound cues.',
-		how: ['Reasons over the original passage first; the same events, order and key lines, in spoken (chalit) Bengali',
-			'A director\'s nine-step method: arc, subtext, phrasing, echoes, contrast, build and release, continuity, the narrator as storyteller, physical states',
-			'Cues almost word by word: up to 10 phrases a line, with echoes; fine scales (9 paces, 9 volumes, 8 expressiveness steps, intensity 1-5, 29 emotions)',
-			'Six worked example scenes, checked by code against the rules they teach', 'Screenplay format with per-phrase marks ("+" starts the next phrase of a line)',
-			'Thinking counts towards the 4,096-token output cap, so a cut-off answer is continued from where it stopped',
-			'Code cleans up: unknown speakers → narrator, sounds checked against the library, continuity smoothed except at marked turns']},
-	{kind: 'code', name: 'The score', cost: 'free', flex: 1,
-		does: 'The written, directed scene is saved as the score every later agent reads and edits.',
-		how: ['Lines, phrases, acting marks and sound cues in one file per scene', 'Phrases of one line are later joined like one breath']},
+const WRITING: Agent[] = [
+	{kind: 'sarvam', icon: 'write', name: 'Writer-director', model: 'Sarvam 105B · reasoning on · temperature 0.6', cost: '≈ ₹0.30 a scene', flex: 2.1,
+		does: 'Writes each scene from the original and directs every phrase in the same pass: the words, their performance and the scene\'s sound.',
+		how: ['Reasons over the original passage first: the same events, order and key lines, in spoken Bengali',
+			'A director\'s nine-step method: arc, subtext, phrasing, echoes, contrast, build and release, continuity, narrator, physical states',
+			'Cues almost word by word: up to 10 phrases a line, 29 emotions, 9 paces, 9 volumes, 8 expressiveness steps, intensity 1-5',
+			'Six worked example scenes, checked by code against the rules they teach',
+			'Its thinking shares the 4,096-token output cap, so a cut-off answer is continued from where it stopped']},
+	{kind: 'code', icon: 'file', name: 'The score', cost: 'free', does: 'Saved as one file per scene that every later agent reads and edits.',
+		how: ['Lines, phrases, acting marks and sound cues', 'Speakers and sounds checked against the cast and the library', 'Continuity smoothed, except at marked turns']},
 ];
 
 const CASTING: Agent[] = [
-	{kind: 'sarvam', name: 'Audition lines', model: 'Sarvam 105B · reasoning on', cost: '≈ ₹0.03', does: 'One short line per role, in character, taken from the original where it can be.',
-		how: ['The narrator gets an atmospheric sentence in the story\'s tone']},
-	{kind: 'code', name: 'Shortlist', cost: 'free', does: 'Four candidate voices for every role.',
-		how: ['Sarvam\'s native Bengali voices first, with pitch variants for age', 'Then the best general voices of the right gender, from an earlier listening catalogue']},
-	{kind: 'sarvam', name: 'Auditions', model: 'Sarvam Bulbul v4 / v3', cost: '≈ ₹0.70 a role', does: 'Every candidate reads its role\'s line. Takes are cached.'},
-	{kind: 'gemini', name: 'Casting director', model: 'Gemini', cost: 'callbacks ≤ half again', flex: 1.6,
-		does: 'Listens to every take, describes what it hears, scores fit, naturalness and Bengali, and calls Sarvam voices back with notes until it is satisfied.',
-		how: ['Describe-then-score; 9-10 only for a voice exactly right; most takes 5-7', 'Callbacks: the same or another voice with new pitch (±0.30), pace (0.85-1.15) or expressiveness (±0.20)',
-			'Up to 2 callbacks per role per round, up to 4 rounds; every lead role is tested at least once', 'Hears each new take next to the best so far; every round is logged'],
-		loop: 'callbacks, ≤ 4 rounds, within the budget'},
-	{kind: 'code', name: 'Cast', cost: 'free', does: 'The best overall cast, saved for every episode.',
-		how: ['Weighted: lead 1.3, narrator 1.1, supporting 1.0, minor 0.8', 'One voice per role; the narrator never shares a voice', 'The winning pitch, pace and expressiveness go into every line']},
+	{kind: 'sarvam', icon: 'write', name: 'Audition lines', model: 'Sarvam 105B · reasoning on', cost: '≈ ₹0.03', does: 'One short line per role, in character, from the original where possible.'},
+	{kind: 'sarvam', icon: 'mic', name: 'Auditions', model: 'Sarvam Bulbul v4 / v3', cost: '≈ ₹0.70 a role',
+		does: 'Four candidates read each role\'s line.', how: ['Native Bengali voices first, with pitch variants for age', 'Then the best general voices of the right gender']},
+	{kind: 'gemini', icon: 'ear', name: 'Casting director', model: 'Gemini · listens', cost: 'callbacks ≤ half again', flex: 1.55,
+		does: 'Listens to every take, describes what it hears, scores it strictly, and calls Sarvam voices back with notes until it is satisfied.',
+		how: ['9-10 only for a voice exactly right; most takes 5-7', 'Callbacks: new pitch (±0.30), pace (0.85-1.15) or expressiveness (±0.20), or another voice', 'Up to 2 callbacks per role a round, up to 4 rounds'],
+		loop: 'callbacks until satisfied'},
+	{kind: 'code', icon: 'check', name: 'Cast', cost: 'free', does: 'The best overall cast, kept for every episode.',
+		how: ['One voice per role; the narrator never shares', 'Winning settings go into every line']},
 ];
 
 const STUDIO: Agent[] = [
-	{kind: 'gemini', name: 'Sound director', model: 'Gemini', cost: 'no Sarvam credits', flex: 1.25,
+	{kind: 'gemini', icon: 'music', name: 'Sound director', model: 'Gemini · listens', cost: 'no Sarvam credits', flex: 1.15,
 		does: 'Listens to the library and designs each scene\'s sound, anchored to its lines.',
-		how: ['Hears 11 music tracks, 5 stings and 12 ambience loops', 'Reads the scene line by line with its acting marks and what the casting director heard',
-			'Music under speech stays bed or low; a cue every two or three lines at most; stings only on a real shock', 'Checked against the library; a bad plan keeps the writer\'s cues']},
-	{kind: 'sarvam', name: 'Voice', model: 'Sarvam Bulbul v4 Flash (native) / v3', cost: '₹2 / 1K chars (v3 ₹3)',
-		does: 'Records every line and phrase in its cast voice.',
-		how: ['Marks become pace, loudness and temperature; pitch comes only from casting', 'Cached by text and settings: a change pays only for the lines that changed']},
-	{kind: 'remotion', name: 'Editor and mixer', model: 'Python edit list → Remotion → ffmpeg', cost: 'free', flex: 1.2,
+		how: ['Hears 11 music tracks, 5 stings and 12 ambiences', 'Music under speech stays bed or low', 'Checked against the library before use']},
+	{kind: 'sarvam', icon: 'wave', name: 'Voice', model: 'Sarvam Bulbul v4 Flash / v3', cost: '₹2 / 1K chars',
+		does: 'Records every phrase in its cast voice.', how: ['Marks become pace, loudness and expressiveness', 'Cached: a change pays only for what changed']},
+	{kind: 'remotion', icon: 'edit', name: 'Editor and mixer', model: 'Edit list → Remotion → ffmpeg', cost: 'free', flex: 1.15,
 		does: 'Builds the timeline and mixes it as code.',
-		how: ['Each voice placed in the scene\'s space: room echo, offstage lines muffled and distant', 'Breaths and sighs, gaps that follow the emotion, a faint room tone',
-			'Music ducks under speech, swells between lines; ambience loops', 'Mastered to −16 LUFS with a chapter marker per scene']},
-	{kind: 'gemini', name: 'Final check', model: 'Gemini', cost: 'retakes ≤ ₹0.50', flex: 1.2,
-		does: 'Listens to the finished section as the audience will, with the timeline (L1…, C1…), and sends each note to who can fix it.',
-		how: ['Sound director: a cue\'s level, a different sound, a cue removed or added', 'Editor: the pause before a line', 'Voice: a retake with new acting, within ₹0.50', 'At most 8 notes a round'],
-		loop: 'notes applied, Remotion edits again, ≤ 2 rounds'},
+		how: ['Each voice placed in the scene\'s space; phrases joined like one breath', 'Music ducks under speech and swells between lines', 'Mastered to −16 LUFS, a chapter per scene']},
+	{kind: 'gemini', icon: 'check', name: 'Final check', model: 'Gemini · listens', cost: 'retakes ≤ ₹0.50', flex: 1.15,
+		does: 'Listens like the audience, with the timeline beside it, and sends each note to who can fix it.',
+		how: ['Sound director: a cue\'s level, swap, removal or addition', 'Editor: the pause before a line', 'Voice: a retake with new acting'],
+		loop: 'notes applied, edited again, ≤ 2 rounds'},
 ];
 
 const STATE: [string, string][] = [
 	['plan.json', 'episodes, lengths, who cast'],
 	['epNN/bible.json', 'story bible and scene outline'],
-	['epNN/scene_K.json', 'the score: lines, acting marks, sound cues; every agent edits it'],
-	['cast.json · auditions.json', 'the cast and every casting round'],
-	['cache/tts', 'every voiced line, by text and settings'],
-	['drama_scenes_*.mp3', 'the section, with its timeline and final-check notes'],
+	['epNN/scene_K.json', 'the score: every agent edits it'],
+	['cast.json', 'the cast and every casting round'],
+	['cache/tts', 'every voiced phrase'],
+	['drama_scenes_*.mp3', 'the section, timeline, notes'],
 ];
 
 const GUARDS = [
 	'Every paid step shows its cost first; the command line needs --yes',
-	'A credit ledger records every Sarvam call; the app shows what is left',
-	'Budgets cap the casting callbacks and the final check\'s retakes',
-	'Code checks every model answer: vocabularies, the original words, one voice per role',
-	'Gemini falls back across models and retries; a cut-off script is continued',
+	'A ledger records every Sarvam call; the app shows what is left',
+	'Budgets cap casting callbacks and final-check retakes',
+	'Code checks every model answer against the cast and the library',
 ];
 
 export const PipelineMap: React.FC = () => (
 	<AbsoluteFill style={{background: C.surface, overflow: 'hidden'}}>
-		<DotGrid opacity={0.55} />
-		<SunHalo x="50%" y={-230} size={1150} opacity={0.95} />
-		<div style={{position: 'absolute', inset: 0, padding: '70px 64px 60px', display: 'flex', flexDirection: 'column'}}>
-			<div style={{display: 'flex', flexDirection: 'column', alignItems: 'center', textAlign: 'center', marginTop: 40, marginBottom: 34}}>
-				<Ripple width={230} color={C.indigo300} />
-				<div style={{marginTop: 18}}><Eyebrow size={18}>Shruti Natok · the whole system</Eyebrow></div>
-				<div style={{fontFamily: FONT.display, fontSize: 68, letterSpacing: '-0.03em', color: C.ink, marginTop: 12, lineHeight: 1.05}}>
+		<DotGrid opacity={0.4} />
+		<SunHalo x="50%" y={-240} size={1100} opacity={0.9} />
+		<div style={{position: 'absolute', inset: 0, padding: '96px 72px 56px', display: 'flex', flexDirection: 'column'}}>
+			<div style={{textAlign: 'center', marginTop: 40, marginBottom: 64}}>
+				<Mono size={17} color={C.indigo900}>Shruti Natok · the agents</Mono>
+				<div style={{fontFamily: FONT.display, fontSize: 70, letterSpacing: '-0.035em', color: C.ink, marginTop: 16, lineHeight: 1.04}}>
 					A radio-drama company of AI agents
 				</div>
-				<div style={{fontFamily: FONT.body, fontSize: 22, color: C.ink2, marginTop: 14, maxWidth: 1250, lineHeight: 1.45}}>
-					Who does what, with which model, the prompt and code techniques that make each agent work, the loops between them, what it costs, and the four decisions that are yours.
+				<div style={{fontFamily: FONT.body, fontSize: 22, color: C.ink2, margin: '18px auto 0', maxWidth: 1150, lineHeight: 1.5}}>
+					Who does what, with which model, the techniques that make each agent work, the loops between them, what it costs, and the decisions that are yours.
 				</div>
-				<div style={{display: 'flex', gap: 12, marginTop: 24, flexWrap: 'wrap', justifyContent: 'center'}}>
+				<div style={{display: 'flex', gap: 30, justifyContent: 'center', marginTop: 30}}>
 					{(['sarvam', 'gemini', 'remotion', 'code', 'you'] as Kind[]).map((k) => (
-						<Pill key={k} size={18} style={{background: KIND[k].bg, color: KIND[k].ink, border: `2px solid ${KIND[k].border}`}}>{KIND[k].label}</Pill>
+						<div key={k} style={{display: 'flex', alignItems: 'center', gap: 10}}>
+							<div style={{width: 20, height: 20, borderRadius: 6, background: TILE[k].bg}} />
+							<span style={{fontFamily: FONT.body, fontSize: 17, color: C.ink2}}>{k === 'gemini' ? 'Gemini, listening' : TILE[k].label}</span>
+						</div>
 					))}
-					<Pill size={18}>↺ a loop between agents</Pill>
 				</div>
 			</div>
 
-			<Band n="01" title="You" when="once per story" you><Row agents={YOU_1} /></Band>
-			<Down label="the story and its length" />
-			<Band n="02" title="Planning" when="once per story"><Row agents={PLANNING} /></Band>
-			<Down label="the layout: episodes, scenes, times and costs" />
-			<Band n="03" title="You" when="each section" you><Row agents={YOU_2} /></Band>
-			<Down label="Make this section: the producer (code) runs every agent below, behind the scenes" />
-			<Band n="04" title="Writing and directing" when="each scene not yet written"><Row agents={WRITERS} /></Band>
-			<Down label="the score: lines, phrases, acting marks and sound cues" />
-			<Band n="05" title="Casting" when="the first section of a story only"><Row agents={CASTING} /></Band>
-			<Down label="the cast, and what the casting director heard in each voice" />
-			<Band n="06" title="Studio" when="each section"><Row agents={STUDIO} /></Band>
-			<Down label="ready" />
+			<Stage n="01" title="You" when="once per story" you><Row agents={YOU_1} /></Stage>
+			<Stage n="02" title="Planning" when="once per story"><Row agents={PLANNING} /></Stage>
+			<Stage n="03" title="You" when="each section" you><Row agents={YOU_2} /></Stage>
+			<Stage n="04" title="Writing and directing" when="each scene not yet written"><Row agents={WRITING} /></Stage>
+			<Stage n="05" title="Casting" when="the first section of a story"><Row agents={CASTING} /></Stage>
+			<Stage n="06" title="Studio" when="each section" last><Row agents={STUDIO} /></Stage>
 
-			<div style={{display: 'flex', gap: 22, alignItems: 'stretch'}}>
-				<div style={{flex: 1.1, background: C.sun, borderRadius: 30, padding: '28px 32px', color: '#fff', display: 'flex', flexDirection: 'column', gap: 10}}>
-					<Eyebrow color="#fff3e8" size={16}>The result</Eyebrow>
-					<div style={{fontFamily: FONT.display, fontSize: 40, letterSpacing: '-0.02em'}}>Audio drama, and a video</div>
-					<div style={{fontFamily: FONT.body, fontSize: 19, lineHeight: 1.45}}>An MP3 with a chapter marker per scene, played in the web app. The video (Remotion) adds the scene, captions in each speaker's colour, a title card and credits, free once voiced. The same pipeline runs from the command line for any coding agent.</div>
+			<div style={{display: 'flex', gap: 22, alignItems: 'stretch', marginTop: 56}}>
+				<div style={{flex: 1.05, background: 'linear-gradient(140deg, #ffb053 0%, #f9730c 60%, #e6651b 100%)', borderRadius: 30, padding: '30px 34px',
+					color: '#fff', display: 'flex', flexDirection: 'column', gap: 12, boxShadow: '0 20px 50px rgba(233,108,47,0.25)'}}>
+					<Mono size={14} color="#fff3e8">The result</Mono>
+					<div style={{fontFamily: FONT.display, fontSize: 40, letterSpacing: '-0.025em', lineHeight: 1.05}}>An audio drama, and a video</div>
+					<div style={{fontFamily: FONT.body, fontSize: 18.5, lineHeight: 1.5, opacity: 0.95}}>An MP3 with a chapter per scene, played in the web app. The video adds the scene, captions and credits, free once voiced. The same pipeline runs from the command line for any coding agent.</div>
 				</div>
-				<div style={{flex: 1.2, background: C.card, border: `1.5px solid ${C.line}`, borderRadius: 30, padding: '26px 30px'}}>
-					<Eyebrow size={16}>Shared state</Eyebrow>
-					<div style={{display: 'flex', flexDirection: 'column', gap: 9, marginTop: 14}}>
-						{STATE.map(([f, d]) => (
-							<div key={f} style={{display: 'flex', gap: 14, fontSize: 17, lineHeight: 1.35}}>
-								<span style={{fontFamily: FONT.mono, color: C.indigo800, flex: 'none', width: 250}}>{f}</span>
-								<span style={{fontFamily: FONT.body, color: C.ink2}}>{d}</span>
+				<div style={{flex: 1.15, background: C.card, border: `1px solid ${C.line}`, borderRadius: 30, padding: '28px 32px'}}>
+					<Mono size={14} color={C.indigo900}>Shared state</Mono>
+					<div style={{display: 'flex', flexDirection: 'column', marginTop: 12}}>
+						{STATE.map(([f, d], i) => (
+							<div key={f} style={{display: 'flex', gap: 14, padding: '8px 0', borderBottom: i < STATE.length - 1 ? `1px solid ${C.surface2}` : 'none'}}>
+								<span style={{fontFamily: FONT.mono, fontSize: 14.5, color: C.indigo800, flex: 'none', width: 205}}>{f}</span>
+								<span style={{fontFamily: FONT.body, fontSize: 16, color: C.ink2}}>{d}</span>
 							</div>
 						))}
 					</div>
 				</div>
-				<div style={{flex: 1.1, background: C.card, border: `1.5px solid ${C.line}`, borderRadius: 30, padding: '26px 30px'}}>
-					<Eyebrow size={16}>Guardrails</Eyebrow>
-					<div style={{display: 'flex', flexDirection: 'column', gap: 9, marginTop: 14}}>
-						{GUARDS.map((g) => (
-							<div key={g} style={{display: 'flex', gap: 10, fontFamily: FONT.body, fontSize: 17, lineHeight: 1.38, color: C.ink2}}>
-								<span style={{marginTop: 4, flex: 'none'}}><Sparkle size={11} color={C.indigo500} /></span><span>{g}</span>
+				<div style={{flex: 1, background: C.card, border: `1px solid ${C.line}`, borderRadius: 30, padding: '28px 32px'}}>
+					<Mono size={14} color={C.indigo900}>Guardrails</Mono>
+					<div style={{display: 'flex', flexDirection: 'column', marginTop: 12}}>
+						{GUARDS.map((g, i) => (
+							<div key={g} style={{display: 'flex', gap: 12, padding: '8px 0', borderBottom: i < GUARDS.length - 1 ? `1px solid ${C.surface2}` : 'none'}}>
+								<span style={{fontFamily: FONT.mono, fontSize: 12, color: C.indigo300, flex: 'none', width: 18, marginTop: 3}}>{String(i + 1).padStart(2, '0')}</span>
+								<span style={{fontFamily: FONT.body, fontSize: 16, lineHeight: 1.42, color: C.ink2}}>{g}</span>
 							</div>
 						))}
 					</div>
 				</div>
 			</div>
-			<div style={{marginTop: 'auto', display: 'flex', justifyContent: 'space-between', alignItems: 'center', paddingTop: 30,
-				fontFamily: FONT.body, fontSize: 16, color: C.muted}}>
-				<span>Gemini calls are not paid from Sarvam credits. Costs are estimates shown before anything runs.</span>
+			<div style={{marginTop: 'auto', display: 'flex', justifyContent: 'space-between', paddingTop: 30, fontFamily: FONT.body, fontSize: 15.5, color: C.muted}}>
+				<span>Costs are estimates, shown before anything runs. Gemini calls are not paid from Sarvam credits.</span>
 				<span>Shruti Natok · {POWERED}</span>
 			</div>
 		</div>

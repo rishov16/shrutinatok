@@ -27,55 +27,9 @@ Built on Sarvam AI for the Sarvam Year-End Hackathon, December 2026.
 
 ## How it works
 
-```mermaid
-%%{init: {"theme": "base", "themeVariables": {"fontSize": "15px", "primaryColor": "#ffffff", "primaryTextColor": "#1f1f1f", "primaryBorderColor": "#e6e6e6", "lineColor": "#81a0e9", "clusterBkg": "#fafcff", "clusterBorder": "#d2dff9", "edgeLabelBackground": "#fcfcfc", "titleColor": "#212191"}, "flowchart": {"curve": "basis", "nodeSpacing": 24, "rankSpacing": 34, "padding": 12}}}%%
-flowchart LR
-    U(["<b>Your story</b><br/>text · PDF · photos"]) --> S1
-    subgraph S1["01 · UNDERSTAND"]
-        direction TB
-        R["<b>Read</b><br/>Sarvam Vision"] --> C["<b>Split</b><br/>into episodes"] --> P["<b>Plan scenes</b><br/>Sarvam 105B · reasoning on"]
-    end
-    S1 --> L(["<b>You choose</b><br/>a section"])
-    L --> S2
-    subgraph S2["02 · WRITE"]
-        direction TB
-        W["<b>Write and direct</b><br/>from the original,<br/>every phrase marked<br/>Sarvam 105B · reasoning on"]
-    end
-    S2 --> S3
-    subgraph S3["03 · CAST AND SOUND"]
-        direction TB
-        CD{{"<b>Casting director</b><br/>once per story<br/>Gemini + Bulbul"}} --> SD{{"<b>Sound director</b><br/>music · ambience · effects<br/>Gemini"}}
-    end
-    S3 --> S4
-    subgraph S4["04 · PRODUCE"]
-        direction TB
-        V["<b>Voice</b><br/>Sarvam Bulbul"] --> M["<b>Edit and mix</b><br/>Remotion"]
-    end
-    S4 --> F{{"<b>05 · Final check</b><br/>listens to the mix;<br/>notes go back to sound,<br/>edit or voice, then<br/>Remotion edits again<br/>Gemini"}}
-    F --> O(["<b>Audio drama</b><br/>and video"])
-    classDef sarvam fill:#ffffff,stroke:#f9730c,stroke-width:2px,color:#1f1f1f
-    classDef gemini fill:#e8effc,stroke:#4250d5,stroke-width:2px,color:#11115b
-    classDef remotion fill:#1e2033,stroke:#1e2033,color:#ffffff
-    classDef plain fill:#ffffff,stroke:#cccccc,stroke-width:1px,color:#1f1f1f
-    classDef you fill:#fff8e6,stroke:#feb12b,stroke-width:1.5px,color:#1f1f1f
-    classDef story fill:#212191,stroke:#212191,color:#ffffff
-    classDef result fill:#f9730c,stroke:#e6651b,color:#ffffff
-    classDef store fill:#f5f5f5,stroke:#b3b3b3,stroke-width:1px,color:#3d3d3d
-    linkStyle default stroke:#81a0e9,stroke-width:2px
-    class R,P,W,V sarvam
-    class CD,SD,F gemini
-    class M remotion
-    class C plain
-    class L you
-    class U story
-    class O result
-    style S1 fill:#fafcff,stroke:#d2dff9,color:#212191
-    style S2 fill:#fafcff,stroke:#d2dff9,color:#212191
-    style S3 fill:#fafcff,stroke:#d2dff9,color:#212191
-    style S4 fill:#fafcff,stroke:#d2dff9,color:#212191
-```
-
-<p align="center"><sub>Orange outline: Sarvam AI · Indigo hexagons: Gemini, listening · Dark: Remotion · Yellow: you</sub></p>
+<p align="center">
+  <a href="docs/overview.png"><img src="docs/overview.png" width="880" alt="How it works, left to right: your story; 01 Plan (Sarvam Vision reads it, Sarvam 105B with reasoning plans the scenes); you choose a section; 02 Write and direct (Sarvam 105B, every phrase cued); 03 Cast and sound (Bulbul auditions, Gemini listens and calls voices back, then designs the sound); 04 Voice and edit (Sarvam Bulbul, Remotion); 05 Final check (Gemini listens, notes go back to sound, edit or voice); the audio drama and a video"></a>
+</p>
 
 | Step | What happens |
 |---|---|
@@ -222,6 +176,7 @@ tools/shruti.py        the harness's command-line tool: plan, make, video (and a
 tools/                 other tools (assemble, credits, bake-off, voice catalogue, sounds)
 AGENTS.md              how a coding agent drives the harness
 video/                 Remotion project: the editor (Edit), video, animation, thumbnail, the agents map; brand.tsx holds the look
+docs/overview.png      the How-it-works picture (rendered from video/src/PipelineOverview.tsx)
 docs/agents_map.png    the full agents map (rendered from video/src/PipelineMap.tsx)
 examples/postmaster/   the worked example: video, audio, acting-marked script, and the plan used by the web app
 assets/                sound effects (Freesound CC0), voice catalogue
