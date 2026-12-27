@@ -17,8 +17,8 @@ const STAGES: Stage[] = [
 		tiles: [['gemini', 'mic'], ['gemini', 'music']], chips: ['Bulbul auditions', 'Gemini listens'], loop: 'callbacks until it is satisfied'},
 	{n: '04', title: 'Voice and edit', text: 'Every phrase voiced, placed in the scene\'s space, mixed and mastered as code',
 		tiles: [['sarvam', 'wave'], ['remotion', 'edit']], chips: ['Sarvam Bulbul', 'Remotion']},
-	{n: '05', title: 'Final check', text: 'Compares the mix with an expressive English reference; notes go to sound, edit, voice or the narrator',
-		tiles: [['gemini', 'check']], chips: ['Gemini listens'], loop: 'notes applied, edited again'},
+	{n: '05', title: 'Final check', text: 'Compares the mix with an English reference; notes go to sound, edit, voice or Bimal',
+		tiles: [['sarvam', 'globe'], ['gemini', 'check']], chips: ['Girish reference', 'Gemini listens'], loop: 'notes applied, edited again'},
 ];
 
 const Node: React.FC<{kind: Kind; icon: IconName; title: string; sub: string}> = ({kind, icon, title, sub}) => (

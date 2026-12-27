@@ -13,7 +13,6 @@ from pathlib import Path
 
 from . import directions as D
 from . import auditions, producer, reference, sound, writer_director
-from . import credits as credits_mod
 from .bible import make_bible
 from .chapters import split_chapters
 from .mix import render
@@ -154,7 +153,7 @@ def _reference_cost(folder: Path, ep: int, scene_ns: list[int], rows: list[dict]
     unwritten = [r for r in rows if not r["written"]]
     if unwritten:
         target = _scene_chars_for(folder, ep)
-        est += len(unwritten) * target * (credits_mod.TRANSLATE_PER_CHAR + 1.1 * TTS_COST["bulbul:v4-flash"])
+        est += len(unwritten) * target * 1.1 * TTS_COST["bulbul:v4-flash"]
     return round(est, 2)
 
 

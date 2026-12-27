@@ -1,8 +1,9 @@
 """The expressive reference: the same section told in English by an expressive Sarvam storyteller.
 
 Bengali voices may carry less feeling than English ones, so the final check needs something to compare
-against. Each line of the section is translated into natural English by Sarvam Translate and voiced by
-Girish (Bulbul v4, English), with the line's emotion and a lively delivery. The reference is numbered
+against. The whole section is translated into natural, expressive spoken English by Gemini in one call,
+with the scene's context (Sarvam Translate, line by line, stands by), and each line is voiced by Girish
+(Bulbul v4, English), with the line's emotion and a lively delivery. The reference is numbered
 like the timeline (L1, L2…), so the final check can hear what feeling each line should carry and tell
 the Bengali voice exactly how to get closer, or hand the line to the narrator.
 
@@ -49,14 +50,39 @@ def _translate(text: str) -> str:
     return (r.translated_text or "").strip()
 
 
+TRANSLATE_PROMPT = """You are translating a Bengali radio-drama scene so that an English storyteller can \
+perform it as a reference for the actors. Translate each numbered line into natural, expressive spoken English \
+that keeps exactly what is said and the feeling behind it (who speaks to whom, the warmth, the fear, the teasing). \
+Keep names as they are (Ratan, Dadababu). Do not add or explain anything. Speaker and emotion are given for context.
+LINES:
+{{LINES}}
+Return ONLY JSON: {"1": "<English>", "2": "<English>", ...}"""
+
+
+def _translate_all(todo: list[dict]) -> dict[int, str]:
+    """Gemini translates every line in one call; Sarvam Translate stands in, line by line."""
+    from . import gemini
+    numbered = "\n".join(f"{i}. [{ln['speaker']}, {ln['emotion']}] {ln['text']}" for i, ln in enumerate(todo, 1))
+    if gemini.available():
+        try:
+            got = gemini.ask(TRANSLATE_PROMPT.replace("{{LINES}}", numbered), temperature=0.3)
+            out = {i: str(got.get(str(i), "")).strip() for i in range(1, len(todo) + 1)}
+            if all(out.values()):
+                return out
+        except Exception as e:
+            print(f"Gemini translation failed ({e}); Sarvam Translate stands in")
+    return {i: _translate(ln["text"]) for i, ln in enumerate(todo, 1)}
+
+
 def estimate(scenes: list[dict]) -> float:
-    """₹ for what is not cached yet: translating each line, and voicing the English (about 1.1× as long)."""
+    """₹ for what is not cached yet: voicing the English (about 1.1× as long as the Bengali). Gemini's
+    translation is not paid from Sarvam credits."""
     cost = 0.0
     for ln in lines(scenes):
         first = scenes[ln["events"][0][0]]["events"][ln["events"][0][1]]
         en = first.get("en")
         if not en:
-            cost += len(ln["text"]) * credits.TRANSLATE_PER_CHAR + 1.1 * len(ln["text"]) * TTS_COST[VOICE["model"]]
+            cost += 1.1 * len(ln["text"]) * TTS_COST[VOICE["model"]]
         else:
             cost += uncached_chars(en, VOICE, ln["emotion"], PERF) * TTS_COST[VOICE["model"]]
     return round(cost, 2)
@@ -66,12 +92,16 @@ def build(scenes: list[dict], out: Path) -> tuple[Path, list[dict]]:
     """Translate (cached in the scene), voice and assemble the reference. Returns (wav, rows); the scenes
     are updated in place with each line's English ("en" on its first phrase)."""
     rows, parts, t = [], [], 0.0
-    for ln in lines(scenes):
+    all_lines = lines(scenes)
+    todo = [ln for ln in all_lines if not scenes[ln["events"][0][0]]["events"][ln["events"][0][1]].get("en")]
+    if todo:
+        for i, en in _translate_all(todo).items():
+            si, ei = todo[i - 1]["events"][0]
+            scenes[si]["events"][ei]["en"] = en
+    for ln in all_lines:
         si, ei = ln["events"][0]
         first = scenes[si]["events"][ei]
-        if not first.get("en"):
-            first["en"] = _translate(ln["text"])
-        en = first["en"]
+        en = first.get("en", "")
         if not en:
             continue
         clip = np.concatenate([dsp.load(p) for p in render_line(en, VOICE, ln["emotion"], PERF)])

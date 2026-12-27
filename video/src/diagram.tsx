@@ -15,7 +15,7 @@ export const TILE: Record<Kind, {bg: string; label: string; ink: string}> = {
 };
 
 const P = {fill: 'none', stroke: '#fff', strokeWidth: 1.7, strokeLinecap: 'round' as const, strokeLinejoin: 'round' as const};
-export type IconName = 'story' | 'read' | 'split' | 'plan' | 'choose' | 'write' | 'mic' | 'ear' | 'music' | 'wave' | 'edit' | 'check' | 'play' | 'file' | 'shield';
+export type IconName = 'story' | 'read' | 'split' | 'plan' | 'choose' | 'write' | 'mic' | 'ear' | 'music' | 'wave' | 'edit' | 'check' | 'play' | 'file' | 'shield' | 'globe';
 
 export const Icon: React.FC<{name: IconName; size?: number; color?: string}> = ({name, size = 26, color = '#fff'}) => {
 	const p = {...P, stroke: color};
@@ -35,6 +35,7 @@ export const Icon: React.FC<{name: IconName; size?: number; color?: string}> = (
 		play: <><circle cx="12" cy="12" r="8.5" {...p} /><path d="M10.5 8.8v6.4l5-3.2z" {...p} /></>,
 		file: <><path d="M7 3.5h7l4 4v13H7z" {...p} /><path d="M14 3.5v4h4" {...p} /></>,
 		shield: <><path d="M12 3.5 19 6v5.5c0 4.5-3 7.5-7 9-4-1.5-7-4.5-7-9V6z" {...p} /><path d="m9 12 2 2 4-4" {...p} /></>,
+		globe: <><circle cx="12" cy="12" r="8.5" {...p} /><path d="M3.5 12h17M12 3.5c2.5 2.5 3.5 5.5 3.5 8.5s-1 6-3.5 8.5c-2.5-2.5-3.5-5.5-3.5-8.5s1-6 3.5-8.5" {...p} /></>,
 	};
 	return <svg width={size} height={size} viewBox="0 0 24 24">{g[name]}</svg>;
 };

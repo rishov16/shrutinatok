@@ -8,7 +8,7 @@ import {C, DotGrid, FONT, POWERED, SunHalo} from './brand';
 import {Chevron, Chip, IconName, Kind, Mono, TILE, Tile} from './diagram';
 
 export const MAP_W = 1800;
-export const MAP_H = 3660;
+export const MAP_H = 3990;
 
 type Agent = {kind: Kind; icon: IconName; name: string; model?: string; cost?: string; does: string; how?: string[]; loop?: string; flex?: number};
 
@@ -129,18 +129,21 @@ const CASTING: Agent[] = [
 		how: ['The narrator is always Sarvam\'s Bimal; no character may use that voice', 'One voice per role; winning settings go into every line']},
 ];
 
-const STUDIO: Agent[] = [
-	{kind: 'gemini', icon: 'music', name: 'Sound director', model: 'Gemini · listens', cost: 'no Sarvam credits', flex: 1.15,
+const STUDIO: Agent[] = [  // first row: sound, voice, edit; second row: the reference and the final check
+	{kind: 'gemini', icon: 'music', name: 'Sound director', model: 'Gemini · listens', cost: 'no Sarvam credits',
 		does: 'Listens to the library and designs each scene\'s sound, anchored to its lines.',
 		how: ['Hears 11 music tracks, 5 stings and 12 ambiences', 'Music under speech stays bed or low', 'Checked against the library before use']},
 	{kind: 'sarvam', icon: 'wave', name: 'Voice', model: 'Sarvam Bulbul v4 Flash / v3', cost: '₹2 / 1K chars',
 		does: 'Records every phrase in its cast voice.', how: ['Marks become pace, loudness and expressiveness', 'Cached: a change pays only for what changed']},
-	{kind: 'remotion', icon: 'edit', name: 'Editor and mixer', model: 'Edit list → Remotion → ffmpeg', cost: 'free', flex: 1.15,
+	{kind: 'remotion', icon: 'edit', name: 'Editor and mixer', model: 'Edit list → Remotion → ffmpeg', cost: 'free',
 		does: 'Builds the timeline and mixes it as code.',
 		how: ['Each voice placed in the scene\'s space; phrases joined like one breath', 'Music ducks under speech and swells between lines', 'Mastered to −16 LUFS, a chapter per scene']},
+	{kind: 'sarvam', icon: 'globe', name: 'English reference', model: 'Gemini translates · Bulbul v4 Girish tells', cost: '≈ ₹2.50 a section, once',
+		does: 'The same lines in English, told by an expressive storyteller, so the final check hears what feeling each line should carry.',
+		how: ['The whole section translated by Gemini, with its context', 'Sarvam Translate stands by', 'Told by Girish, numbered like the timeline; cached']},
 	{kind: 'gemini', icon: 'check', name: 'Final check', model: 'Gemini · listens', cost: 'retakes, narration ≤ ₹0.50', flex: 1.15,
-		does: 'Hears an expressive English reference (Sarvam Translate, told by Girish), then the Bengali mix, and sends each note to who can fix it.',
-		how: ['Sound director: a cue\'s level, swap, removal or addition', 'Editor: the pause before a line', 'Voice: a retake with new acting', 'Narrator: a line the character\'s voice cannot carry is told by Bimal'],
+		does: 'Hears the English reference, then the Bengali mix, compares each line, and sends each note to who can fix it.',
+		how: ['Sound: a cue\'s level, swap, removal or addition', 'Editor: the pause before a line', 'Voice: settings to match the reference\'s feeling', 'Narrator: a line the voice cannot carry is told by Bimal'],
 		loop: 'notes applied, edited again, ≤ 2 rounds'},
 ];
 
@@ -188,7 +191,12 @@ export const PipelineMap: React.FC = () => (
 			<Stage n="03" title="You" when="each section" you><Row agents={YOU_2} /></Stage>
 			<Stage n="04" title="Writing and directing" when="each scene not yet written"><Row agents={WRITING} /></Stage>
 			<Stage n="05" title="Casting" when="the first section of a story"><Row agents={CASTING} /></Stage>
-			<Stage n="06" title="Studio" when="each section" last><Row agents={STUDIO} /></Stage>
+			<Stage n="06" title="Studio" when="each section" last>
+				<div style={{display: 'flex', flexDirection: 'column', gap: 22}}>
+					<Row agents={STUDIO.slice(0, 3)} />
+					<Row agents={STUDIO.slice(3)} />
+				</div>
+			</Stage>
 
 			<div style={{display: 'flex', gap: 22, alignItems: 'stretch', marginTop: 56}}>
 				<div style={{flex: 1.05, background: 'linear-gradient(140deg, #ffb053 0%, #f9730c 60%, #e6651b 100%)', borderRadius: 30, padding: '30px 34px',
