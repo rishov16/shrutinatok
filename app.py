@@ -5,7 +5,7 @@
 1. Upload a story and choose the total length. "Plan the drama" reads and understands it and lays
    it out as episodes and scenes, with the time and cost of each.
 2. Choose a section (one scene or a whole episode) and press "Make this section". Everything else
-   happens behind the scenes: the script is written from the original, checked and directed; the
+   happens behind the scenes: the script is written from the original and directed, phrase by phrase, in one pass (Sarvam 105B); the
    first time, the voices are cast at auditions (Gemini); then it is voiced and edited in Remotion.
    The cost is shown on the page first.
 """

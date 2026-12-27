@@ -319,19 +319,24 @@ def apply(scene: dict, marks: dict) -> dict:
             r = rows[0]
             new = str(r.get("text", "")).strip()
             out.append(_marked(e, r, new if new and performed_ok(e["text"], new) else e["text"], first=True))
-    # continuity: a character's delivery moves by small steps unless the director marked a turn
+    scene["events"] = smooth(out)
+    scene["arc"] = marks.get("arc", [])
+    return scene
+
+
+def smooth(events: list[dict]) -> list[dict]:
+    """Continuity: a character's delivery moves by small steps from line to line unless the director
+    marked a turn; phrases may turn within their own line."""
     last: dict[str, dict] = {}
-    for e in out:
+    for e in events:
         if e["type"] != "line" or "perf" not in e:
             continue
         prev = last.get(e["speaker"])
-        if prev and not e.get("turn") and not e.get("phrase"):  # a phrase may turn within its own line
+        if prev and not e.get("turn") and not e.get("phrase"):
             for key, step in STEP.items():
                 e["perf"][key] = round(min(prev[key] + step, max(prev[key] - step, e["perf"][key])), 2)
         last[e["speaker"]] = e["perf"]
-    scene["events"] = out
-    scene["arc"] = marks.get("arc", [])
-    return scene
+    return events
 
 
 def _marked(e: dict, m: dict, text: str, first: bool) -> dict:

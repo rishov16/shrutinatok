@@ -113,21 +113,17 @@ const YOU_2: Agent[] = [
 ];
 
 const WRITERS: Agent[] = [
-	{kind: 'sarvam', name: 'Writer', model: 'GLM 5.3 · temperature 0.6 · reasoning off', cost: '≈ ₹0.45 a scene*', flex: 1.25,
-		does: 'Dramatizes the scene from the original text, in spoken (chalit) Bengali, with rough sound cues.',
-		how: ['Prompt: head writer of a celebrated radio show; the original passage is in front of it', 'Quotes the source on "#" lines first, then writes: the same events, order and details',
-			'At least 70% dialogue; the original\'s dialogue kept; a worked example from Kabuliwala', 'Writes for the voice: short sentences, "…" for breath, "?" so the voice rises; period words only',
-			'Screenplay text, not JSON (JSON looped on whitespace); reasoning off so the 4,096-token budget goes to the scene', 'Code cleans up: unknown speakers → narrator, near-miss sound names mapped, repeats dropped'],
-		loop: 'one rewrite with the checker\'s notes'},
-	{kind: 'gemini', label: 'Gemini · reads', name: 'Checker', model: 'Gemini', cost: 'no Sarvam credits',
-		does: 'Compares the scene with the original story.',
-		how: ['Flags invented details, wrong order, unnatural or modern Bengali', 'Scores fidelity and Bengali out of 10', 'A weak scene goes back once with notes; the rewrite is kept only if it is at least half as long', 'GLM 5.3 reviews instead if Gemini is unavailable']},
-	{kind: 'sarvam', name: 'Director', model: 'GLM 5.3 · acting pass', cost: '*included', flex: 1.45,
-		does: 'Marks how every line is performed: the arc, then emotion, intensity, pace, volume, expressiveness, the pause before it and an acting note.',
-		how: ['A director\'s 9-step method: arc, subtext, phrasing, contrast, build, continuity, the narrator as storyteller, physical states, words that carry feeling',
-			'Six worked example scenes written for the prompt, checked by code against its own rules', 'Fine scales: 9 paces, 9 volumes, 8 expressiveness steps, intensity 1-5, 29 emotions',
-			'Cues almost word by word, up to 10 phrases a line, with echoes; joined without the clips\' silences', 'Up to 2 performance words per line from a list of 27 (আহা, ওমা, হুম, রে, গো…)',
-			'Compact pipe format, 5 lines a call, always reading the whole scene', 'Code guard: every original word kept in order; continuity smoothing except at marked turns']},
+	{kind: 'sarvam', name: 'Writer-director', model: 'Sarvam 105B · reasoning on · temperature 0.6', cost: '≈ ₹0.30 a scene', flex: 2.2,
+		does: 'Writes each scene from the original and directs every phrase of it in the same pass: the words, their performance and the scene\'s sound cues.',
+		how: ['Reasons over the original passage first; the same events, order and key lines, in spoken (chalit) Bengali',
+			'A director\'s nine-step method: arc, subtext, phrasing, echoes, contrast, build and release, continuity, the narrator as storyteller, physical states',
+			'Cues almost word by word: up to 10 phrases a line, with echoes; fine scales (9 paces, 9 volumes, 8 expressiveness steps, intensity 1-5, 29 emotions)',
+			'Six worked example scenes, checked by code against the rules they teach', 'Screenplay format with per-phrase marks ("+" starts the next phrase of a line)',
+			'Thinking counts towards the 4,096-token output cap, so a cut-off answer is continued from where it stopped',
+			'Code cleans up: unknown speakers → narrator, sounds checked against the library, continuity smoothed except at marked turns']},
+	{kind: 'code', name: 'The score', cost: 'free', flex: 1,
+		does: 'The written, directed scene is saved as the score every later agent reads and edits.',
+		how: ['Lines, phrases, acting marks and sound cues in one file per scene', 'Phrases of one line are later joined like one breath']},
 ];
 
 const CASTING: Agent[] = [
@@ -177,7 +173,7 @@ const GUARDS = [
 	'A credit ledger records every Sarvam call; the app shows what is left',
 	'Budgets cap the casting callbacks and the final check\'s retakes',
 	'Code checks every model answer: vocabularies, the original words, one voice per role',
-	'Gemini falls back across models and retries; GLM has a fallback writer',
+	'Gemini falls back across models and retries; a cut-off script is continued',
 ];
 
 export const PipelineMap: React.FC = () => (
@@ -208,8 +204,8 @@ export const PipelineMap: React.FC = () => (
 			<Down label="the layout: episodes, scenes, times and costs" />
 			<Band n="03" title="You" when="each section" you><Row agents={YOU_2} /></Band>
 			<Down label="Make this section: the producer (code) runs every agent below, behind the scenes" />
-			<Band n="04" title="Writers' room" when="each scene not yet written"><Row agents={WRITERS} /></Band>
-			<Down label="the score: lines with acting marks and rough sound cues" />
+			<Band n="04" title="Writing and directing" when="each scene not yet written"><Row agents={WRITERS} /></Band>
+			<Down label="the score: lines, phrases, acting marks and sound cues" />
 			<Band n="05" title="Casting" when="the first section of a story only"><Row agents={CASTING} /></Band>
 			<Down label="the cast, and what the casting director heard in each voice" />
 			<Band n="06" title="Studio" when="each section"><Row agents={STUDIO} /></Band>
@@ -245,7 +241,7 @@ export const PipelineMap: React.FC = () => (
 			</div>
 			<div style={{marginTop: 'auto', display: 'flex', justifyContent: 'space-between', alignItems: 'center', paddingTop: 30,
 				fontFamily: FONT.body, fontSize: 16, color: C.muted}}>
-				<span>* The writer, checker and director together cost about ₹0.45 a scene. Gemini calls are not paid from Sarvam credits.</span>
+				<span>Gemini calls are not paid from Sarvam credits. Costs are estimates shown before anything runs.</span>
 				<span>Shruti Natok · {POWERED}</span>
 			</div>
 		</div>

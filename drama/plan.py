@@ -12,14 +12,14 @@ import json
 from pathlib import Path
 
 from . import directions as D
-from . import auditions, director, performance, producer, sound
+from . import auditions, producer, sound, writer_director
 from .bible import make_bible
 from .chapters import split_chapters
 from .mix import render
-from .script import to_text, write_scene
+from .script import to_text
 from .voice import TTS_COST, series_cast, uncached_chars
 
-WRITE_COST_PER_SCENE = 0.45      # draft, check, one rewrite, acting (GLM 5.3; estimated rate)
+WRITE_COST_PER_SCENE = 0.30      # one writer-director pass with reasoning (Sarvam 105B), continuation included
 PLAN_COST_PER_1K_CHARS = 0.012   # story bible, input and output (GLM 5.3; estimated rate)
 MIN_EPISODE_MINUTES = 5
 
@@ -98,7 +98,8 @@ def sections(folder: Path) -> list[dict]:
 
 
 def write_section(folder: Path, ep: int, scene_ns: list[int], on_progress=None) -> list[dict]:
-    """Write, check (Gemini, one rewrite) and act each chosen scene, in order."""
+    """The writer-director (Sarvam 105B, reasoning on) writes and directs each chosen scene, in order,
+    in one pass: the script from the original, every phrase marked, and the sound cues."""
     bible = _bible(folder, ep)
     story = (folder / f"ep{ep:02d}" / "story.txt").read_text()
     done = []
@@ -109,20 +110,9 @@ def write_section(folder: Path, ep: int, scene_ns: list[int], on_progress=None) 
         prev = json.loads(prev_file.read_text()) if prev_file.exists() else None
         ending = "\n".join(x["text"] for x in prev["events"] if x["type"] == "line")[-400:] if prev else ""
         mood = (prev.get("arc") or [{}])[-1].get("mood", "") if prev else ""
-        draft = write_scene(bible, n, ending, story=story)
-        review = director.review_scene(bible, n, draft["events"], story)
-        notes = "\n".join(review.get("problems", [])) + "\n" + review.get("notes", "")
-        if review["verdict"] == "revise" or notes.strip():
-            redo = write_scene(bible, n, ending, story=story, notes=notes)
-            if redo["spoken_chars"] >= 0.5 * draft["spoken_chars"]:
-                draft = redo
-        try:
-            performance.apply(draft, performance.direct(bible, draft, mood))
-        except Exception:
-            pass  # a scene without acting marks still voices with its emotion tags
-        draft["review"] = {k: review.get(k) for k in ("fidelity", "bengali", "verdict")}
-        _scene_file(folder, ep, n).write_text(json.dumps(draft, ensure_ascii=False, indent=1))
-        done.append(draft)
+        scene = writer_director.write(bible, n, story, ending, mood)
+        _scene_file(folder, ep, n).write_text(json.dumps(scene, ensure_ascii=False, indent=1))
+        done.append(scene)
     return done
 
 
@@ -156,7 +146,7 @@ def make_cost(folder: Path, ep: int, scene_ns: list[int]) -> dict:
 
 def make_section(folder: Path, ep: int, scene_ns: list[int], on_progress=None) -> Path:
     """The producer runs the company for a chosen section, behind the scenes:
-    1. the writer, the checker and the director write any scene not yet written;
+    1. the writer-director (Sarvam 105B, reasoning on) writes and directs any scene not yet written;
     2. the casting director casts the voices (the first time anything in the story is voiced);
     3. the sound director designs each scene's music and sound by listening to the library;
     4. the voices are recorded and Remotion edits and mixes the section;
@@ -166,7 +156,7 @@ def make_section(folder: Path, ep: int, scene_ns: list[int], on_progress=None) -
     say = on_progress or (lambda f, m: None)
     todo = [n for n in scene_ns if not _scene_file(folder, ep, n).exists()]
     if todo:
-        write_section(folder, ep, todo, on_progress=lambda i, n, s: say(0.35 * i / n, f"Writing scene {s}…"))
+        write_section(folder, ep, todo, on_progress=lambda i, n, s: say(0.35 * i / n, f"Writing and directing scene {s}…"))
     if not cast_ready(folder):
         say(0.36, "Casting the voices…")
         hold_auditions(folder, say=lambda m: say(0.4, "Casting the voices…"))

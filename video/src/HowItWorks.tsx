@@ -172,7 +172,7 @@ const LINES = [
 	{who: 'postmaster', marks: 'tender · measured', note: 'idle, affectionate question', text: 'তুই কী করছিস?'},
 ];
 const Script: React.FC<{t: number}> = ({t}) => (
-	<Panel o={span(t, STAGES[2].from, STAGES[2].to)} eyebrow="Written from the original · checked by Gemini · directed"
+	<Panel o={span(t, STAGES[2].from, STAGES[2].to)} eyebrow="Written and directed in one pass · Sarvam 105B, reasoning on"
 		title="A script in spoken Bengali, with acting marks">
 		<Card style={{padding: '18px 40px'}}>
 			{LINES.map((l, i) => {
