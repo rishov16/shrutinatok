@@ -89,7 +89,8 @@ def cast_notes(folder: Path) -> str:
         return "not recorded"
     r = json.loads(rep.read_text())
     notes = r.get("notes") or {}
-    return "; ".join(f"{role}: {take.split(':', 1)[1]} ({notes.get(role, '')})" for role, take in r.get("chosen", {}).items())
+    return "narrator: bimal_bn_suspense (deep, a storyteller); " + \
+        "; ".join(f"{role}: {take.split(':', 1)[1]} ({notes.get(role, '')})" for role, take in r.get("chosen", {}).items())
 
 
 def check(cues: list, n_lines: int) -> list[dict]:

@@ -1,7 +1,10 @@
 """Auditions: every story gets its cast the way a radio-drama company would cast it. Gemini is the
 casting director, and it works the way a real one does: it listens, then calls voices back with notes.
 
-1. lines()         Sarvam 105B (reasoning on) writes one short audition line per role (narrator included), in character
+The narrator is always Sarvam's Bimal (bimal_bn_suspense), decided by the user: the narrator is not auditioned,
+and no character may be cast with Bimal's voice.
+
+1. lines()         Sarvam 105B (reasoning on) writes one short audition line per character, in character
 2. shortlist()     candidates per role: Sarvam's native Bengali voices first (with pitch variants for
                    age), then the best-rated general voices of the right gender
 3. record()        every candidate reads its role's line (cached; re-runs are free)
@@ -23,13 +26,15 @@ from .voice import BN_V4, TTS_COST, render_line, uncached_chars
 
 AUDITION_PERF = {"pace": 0.95, "loudness": 1.0, "temperature": 0.75}
 TAKES_PER_ROLE = 4
+# The narrator of every drama (the user's decision, 2026-12-27). Reserved: no character may use this voice.
+NARRATOR = {"model": "bulbul:v4-flash", "speaker": "bimal_bn_suspense", "pace": 1.0, "pitch": 0.0}
 
 # Native Bengali voices and the variants worth hearing for each kind of role.
 NATIVE = {
-    ("male", "young"): [("arnab_bn_conversation", -0.12), ("arnab_bn_conversation", 0.0), ("bimal_bn_suspense", 0.05)],
-    ("male", "adult"): [("arnab_bn_conversation", -0.12), ("bimal_bn_suspense", 0.0)],
-    ("male", "middle_aged"): [("bimal_bn_suspense", 0.0), ("arnab_bn_conversation", -0.15)],
-    ("male", "elderly"): [("bimal_bn_suspense", -0.05), ("arnab_bn_conversation", -0.18)],
+    ("male", "young"): [("arnab_bn_conversation", -0.12), ("arnab_bn_conversation", 0.0)],
+    ("male", "adult"): [("arnab_bn_conversation", -0.12), ("arnab_bn_conversation", -0.06)],
+    ("male", "middle_aged"): [("arnab_bn_conversation", -0.15)],
+    ("male", "elderly"): [("arnab_bn_conversation", -0.18)],
     ("male", "child"): [("arnab_bn_conversation", 0.08), ("arnab_bn_conversation", 0.0)],
     ("female", "child"): [("roopa_bn_conversational", 0.15), ("roopa_bn_conversational", 0.08)],
     ("female", "young"): [("roopa_bn_conversational", 0.05), ("roopa_bn_conversational", 0.0)],
@@ -43,8 +48,7 @@ AGE_WORDS = {"child": ("child", "teen"), "young": ("young adult", "teen"), "adul
 LINES_PROMPT = """You are casting a Bengali radio drama. For every role below, write ONE audition line \
 (at most 90 characters) that this character would really say in the story: natural spoken (chalit) \
 Bengali, true to their age, personality and the story's period, showing their typical feeling. Use a \
-line from the original story where the character speaks, if there is a good one. For the narrator, \
-write one atmospheric narration sentence in the story's tone (third person).
+line from the original story where the character speaks, if there is a good one.
 Return ONLY JSON: {"<role id>": "<line>", ...}"""
 
 LISTEN_PROMPT = """You are the casting director of a Bengali radio-drama company, in the middle of \
@@ -75,7 +79,7 @@ Change only what you can hear needs changing, and say why in a few words. For a 
 least one callback in the first hearing even if a take is good: the best take with a setting that might \
 make it better, or another voice, so the choice is tested. Never ask for a take that is \
 already there. If every role has a take you would cast, ask for nothing.
-One voice cannot play two roles, and the narrator never shares a voice with a character: if two roles \
+One voice cannot play two roles (bimal_bn_suspense is the narrator's and is not available): if two roles \
 want the same voice, find another voice (or a clearly different setting is not enough) for one of them.
 VOICES:
 VOICES_JSON"""
@@ -88,9 +92,9 @@ GENERAL_VOICES = 4         # general voices of each gender Gemini may call, besi
 
 
 def roles(bibles: list[dict]) -> list[dict]:
-    """The narrator plus every character across the story's episodes (first appearance wins)."""
-    out, seen = [{"id": "narrator", "name": "কথক", "gender": "male", "age_group": "adult", "importance": "lead",
-                  "voice": "clear, warm, steady storyteller; outside the story"}], {"narrator"}
+    """Every character across the story's episodes (first appearance wins). The narrator is not
+    auditioned: it is always NARRATOR."""
+    out, seen = [], {"narrator"}
     for b in bibles:
         for c in b["characters"]:
             if c["id"] not in seen:
@@ -117,7 +121,7 @@ def _general(role: dict, catalog: dict, n: int) -> list[tuple[str, float]]:
     pool = []
     for spk, v in catalog.items():
         h = v.get("listened") or {}
-        if spk in BN_V4 or (h.get("gender") or v.get("gender")) != role.get("gender"):
+        if spk in BN_V4 or spk == NARRATOR["speaker"] or (h.get("gender") or v.get("gender")) != role.get("gender"):
             continue
         age_ok = any(w in str(h.get("age", "")).lower() for w in want)
         pool.append(((h.get("bengali") or 0) + (h.get("natural") or 0) + (1 if age_ok else 0), spk))
@@ -138,7 +142,7 @@ def voices(catalog: dict) -> list[dict]:
         h = catalog.get(spk, {}).get("listened") or {}
         return h.get("timbre") or catalog.get(spk, {}).get("sarvam_notes", "")[:120]
     out = [{"voice": s, "gender": "male" if s != "roopa_bn_conversational" else "female",
-            "kind": "native Bengali persona", "sounds": sounds(s)} for s in BN_V4]
+            "kind": "native Bengali persona", "sounds": sounds(s)} for s in BN_V4 if s != NARRATOR["speaker"]]
     for g in ("male", "female"):
         out += [{"voice": s, "gender": g, "kind": "general voice", "sounds": sounds(s)}
                 for s, _ in _general({"gender": g, "age_group": "adult"}, catalog, GENERAL_VOICES)]
@@ -146,13 +150,8 @@ def voices(catalog: dict) -> list[dict]:
 
 
 def shortlist(role: dict, catalog: dict) -> list[dict]:
-    if role["id"] == "narrator":
-        native = [("bimal_bn_suspense", 0.0), ("arnab_bn_conversation", -0.12)]
-        general = _general({"gender": "male", "age_group": "adult"}, catalog, 1) + \
-            _general({"gender": "female", "age_group": "adult"}, catalog, 1)
-    else:
-        native = NATIVE.get((role.get("gender"), role.get("age_group", "adult")), [])
-        general = _general(role, catalog, TAKES_PER_ROLE)
+    native = NATIVE.get((role.get("gender"), role.get("age_group", "adult")), [])
+    general = _general(role, catalog, TAKES_PER_ROLE)
     return [_take(role["id"], spk, pitch, round=1) for spk, pitch in (native + general)[:TAKES_PER_ROLE]]
 
 
@@ -358,12 +357,12 @@ def apply_verdict(out_dir: Path, verdict: dict, by: str) -> tuple[dict, dict]:
     if any(takes[v]["role"] != role for role, v in chosen.items()):
         raise ValueError("a take was chosen for a role it did not audition for")
     speakers = [takes[v]["speaker"] for v in chosen.values()]
+    if NARRATOR["speaker"] in speakers:
+        raise ValueError(f"{NARRATOR['speaker']} is the narrator's voice; no character may use it")
     if len(set(speakers)) < len(speakers):
         dup = sorted({s for s in speakers if speakers.count(s) > 1})
-        if takes[chosen["narrator"]]["speaker"] in dup:
-            raise ValueError(f"the narrator shares a voice with a character: {dup}")
         raise ValueError(f"one voice was chosen for several roles: {dup}")
-    cast = {role: _voice(takes[v]) for role, v in chosen.items()}
+    cast = {"narrator": dict(NARRATOR)} | {role: _voice(takes[v]) for role, v in chosen.items()}
     report = {"lines": m["lines"], "takes": m["takes"], "scores": verdict.get("scores", {}),
               "notes": verdict.get("notes", {}), "chosen": chosen, "session": verdict.get("session", []),
               "callback_cost": verdict.get("callback_cost", 0.0), "by": by}

@@ -118,7 +118,7 @@ const WRITING: Agent[] = [
 ];
 
 const CASTING: Agent[] = [
-	{kind: 'sarvam', icon: 'write', name: 'Audition lines', model: 'Sarvam 105B · reasoning on', cost: '≈ ₹0.03', does: 'One short line per role, in character, from the original where possible.'},
+	{kind: 'sarvam', icon: 'write', name: 'Audition lines', model: 'Sarvam 105B · reasoning on', cost: '≈ ₹0.03', does: 'One short line per character, in character, from the original where possible. The narrator is always Bimal.'},
 	{kind: 'sarvam', icon: 'mic', name: 'Auditions', model: 'Sarvam Bulbul v4 / v3', cost: '≈ ₹0.70 a role',
 		does: 'Four candidates read each role\'s line.', how: ['Native Bengali voices first, with pitch variants for age', 'Then the best general voices of the right gender']},
 	{kind: 'gemini', icon: 'ear', name: 'Casting director', model: 'Gemini · listens', cost: 'callbacks ≤ half again', flex: 1.55,
@@ -126,7 +126,7 @@ const CASTING: Agent[] = [
 		how: ['9-10 only for a voice exactly right; most takes 5-7', 'Callbacks: new pitch (±0.30), pace (0.85-1.15) or expressiveness (±0.20), or another voice', 'Up to 2 callbacks per role a round, up to 4 rounds'],
 		loop: 'callbacks until satisfied'},
 	{kind: 'code', icon: 'check', name: 'Cast', cost: 'free', does: 'The best overall cast, kept for every episode.',
-		how: ['One voice per role; the narrator never shares', 'Winning settings go into every line']},
+		how: ['The narrator is always Sarvam\'s Bimal; no character may use that voice', 'One voice per role; winning settings go into every line']},
 ];
 
 const STUDIO: Agent[] = [
