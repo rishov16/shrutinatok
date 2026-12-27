@@ -28,7 +28,7 @@ Built on Sarvam AI for the Sarvam Year-End Hackathon, December 2026.
 ## How it works
 
 <p align="center">
-  <a href="docs/overview.png"><img src="docs/overview.png" width="880" alt="How it works, left to right: your story; 01 Plan (Sarvam Vision reads it, Sarvam 105B with reasoning plans the scenes); you choose a section; 02 Write and direct (Sarvam 105B, every phrase cued); 03 Cast and sound (Bulbul auditions, Gemini listens and calls voices back, then designs the sound); 04 Voice and edit (Sarvam Bulbul, Remotion); 05 Final check (Gemini listens, notes go back to sound, edit or voice); the audio drama and a video"></a>
+  <a href="docs/overview.png"><img src="docs/overview.png" width="880" alt="How it works, left to right: your story; 01 Plan (Sarvam Vision reads it, Gemini plans the scenes); you choose a section; 02 Write and direct (Gemini, every phrase cued); 03 Cast and sound (Bulbul auditions with Bimal as narrator, Gemini listens and calls voices back, then designs the sound); 04 Voice and edit (Sarvam Bulbul, Remotion); 05 Final check (Gemini compares the mix with an English reference told by Sarvam's Girish; notes go to sound, edit, voice or Bimal); the audio drama and a video"></a>
 </p>
 
 | Step | What happens |
