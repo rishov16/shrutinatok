@@ -92,9 +92,9 @@ and location; "beats" are 3-6 short points the scene must dramatize, in order.
 in English so the production team can read them; names and titles in Bengali."""
 
 
-# The planner: Sarvam 105B with reasoning on, answering in a strict JSON schema. If it fails twice
-# (for example, its thinking uses up the output cap), GLM 5.3 plans instead.
-BIBLE_MODEL = "sarvam-105b"
+# The planner: Gemini (the user's choice, 2026-12-27), answering in JSON that follows the schema.
+# If Gemini is unavailable, Sarvam 105B (strict JSON schema) plans, then GLM 5.3.
+BIBLE_MODEL = "gemini"
 FALLBACK_PLANNER = "glm5.3"
 REQUIRED = ("title", "genre", "characters", "scenes")
 
@@ -113,8 +113,18 @@ def make_bible(story: str, minutes: int = 10, model: str = BIBLE_MODEL, known: l
         series += f"What happened in earlier chapters:\n{previously}\n\n"
     task = series + f"Target length: about {minutes} minutes, in exactly {n_scenes} scenes.\n\nSTORY:\n<<<\n{story}\n>>>"
     bible = None
-    if model == "sarvam-105b":
-        try:  # reasoning on; ask_json retries once without reasoning if the answer is cut off
+    if model == "gemini":
+        from . import gemini
+        if gemini.available():
+            try:
+                cand = gemini.ask(f"{SYSTEM}\n\n{task}\n\nReturn ONLY one JSON object that follows this JSON Schema:\n"
+                                  f"{json.dumps(SCHEMA, ensure_ascii=False)}", temperature=0.4)
+                if all(cand.get(k) for k in REQUIRED):
+                    bible = cand
+            except Exception as e:
+                print(f"planner (Gemini) failed: {e}; Sarvam 105B plans instead")
+    if bible is None:
+        try:  # Sarvam 105B, reasoning on; ask_json retries once without reasoning if the answer is cut off
             cand = ask_json(SYSTEM, task, SCHEMA, "story_bible", reasoning="low", temperature=0.4)
             if all(cand.get(k) for k in REQUIRED):
                 bible = cand

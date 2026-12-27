@@ -19,8 +19,8 @@ from .mix import render
 from .script import to_text
 from .voice import TTS_COST, series_cast, uncached_chars
 
-WRITE_COST_PER_SCENE = 0.30      # one writer-director pass with reasoning (Sarvam 105B), continuation included
-PLAN_COST_PER_1K_CHARS = 0.015   # story bible, input and output (Sarvam 105B with reasoning; estimated)
+WRITE_COST_PER_SCENE = 0.0       # Gemini writes and directs: no Sarvam credits (the Sarvam 105B standby costs about ₹0.30)
+PLAN_COST_PER_1K_CHARS = 0.0     # Gemini plans: no Sarvam credits (the Sarvam 105B standby costs about ₹0.015 per 1K)
 MIN_EPISODE_MINUTES = 5
 
 
@@ -146,7 +146,7 @@ def make_cost(folder: Path, ep: int, scene_ns: list[int]) -> dict:
 
 def make_section(folder: Path, ep: int, scene_ns: list[int], on_progress=None) -> Path:
     """The producer runs the company for a chosen section, behind the scenes:
-    1. the writer-director (Sarvam 105B, reasoning on) writes and directs any scene not yet written;
+    1. the writer-director (Gemini) writes and directs any scene not yet written;
     2. the casting director casts the voices (the first time anything in the story is voiced);
     3. the sound director designs each scene's music and sound by listening to the library;
     4. the voices are recorded and Remotion edits and mixes the section;

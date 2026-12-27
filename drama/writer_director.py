@@ -1,5 +1,7 @@
-"""The writer-director: Sarvam 105B, with reasoning on, writes each scene from the original story and
-directs every phrase of it in one pass.
+"""The writer-director: Gemini writes each scene from the original story and directs every phrase of it
+in one pass (the user's choice, 2026-12-27). Gemini thinks before it answers and has room for a fully
+directed scene, so it is one call. If Gemini is unavailable, Sarvam 105B stands in with the two-call
+method below.
 
 Two calls, one agent. First it thinks (reasoning on) and writes a short scene plan: the passage it
 covers with its key lines, the beats, the arc, what each character wants and hides, the peak and the
@@ -16,7 +18,8 @@ from . import performance as perf
 from .llm import chat
 from .script import SOURCE_RULES, _scene_chars, clean_events, parse, spoken_chars
 
-MODEL = "sarvam-105b"
+MODEL = "sarvam-105b"      # the standby
+PRIMARY = "gemini"
 THINKING = "light"         # reasoning on (reasoning_effort "low"): room left in the cap for the scene itself
 TEMPERATURE = 0.6
 CONTINUATIONS = 2          # extra calls if the script is cut off by the output cap
@@ -110,6 +113,8 @@ SPEAKER (emotion · i3 · pace · volume · expressiveness · pause 600 · "acti
 [MUSIC sting <sting>]   [MUSIC fade_out <ms>]   [MUSIC stop]
 [SFX loop <ambience> <level>]   [SFX once <sound> <level>]   [SFX stop <ambience> <fade_ms>]   [PAUSE <ms>]
 SPEAKER is NARRATOR or a character id in capitals. Add "turn" to the marks at a real turn.
+"+" only ever continues the SAME speaker's line. When someone else speaks, start a new line with their \
+SPEAKER name, even for a one-word reply.
 
 EXAMPLES OF DIRECTED LINES (learn the method and the density of marks, not the words)
 
@@ -144,7 +149,20 @@ def write(bible: dict, scene_n: int, story: str, previous_ending: str = "", prev
            "This is the opening scene: begin with the intro_theme music, then establish the world.\n")
         + (f"The previous scene's mood at the end: {previous_mood}\n" if previous_mood else "")
     )
-    # 1. think (reasoning on) and plan; if the thinking uses up the cap, plan again without it
+    if PRIMARY == "gemini":
+        from . import gemini
+        if gemini.available():
+            try:
+                text = gemini.text(SYSTEM + "\n\n" + user + "\n\nWrite and direct the scene now.", temperature=TEMPERATURE)
+                events = perf.smooth(clean_events(parse(text), bible))
+                chars = spoken_chars(events)
+                if chars >= MIN_SHARE * target:
+                    return {"scene": scene_n, "events": events, "spoken_chars": chars,
+                            "by": f"Gemini ({gemini.model()})", "cut_off": False}
+                print(f"Gemini returned a short script for scene {scene_n} ({chars} characters); Sarvam 105B stands in")
+            except Exception as e:
+                print(f"Gemini could not write scene {scene_n} ({e}); Sarvam 105B stands in")
+    # Standby, Sarvam 105B: 1. think (reasoning on) and plan; if the thinking uses up the cap, plan again without it
     plan, finish = chat(MODEL, PLAN_SYSTEM, user, thinking=THINKING, temperature=0.4,
                         note=f"writer-director scene {scene_n}: plan", timeout=300)
     thought = True

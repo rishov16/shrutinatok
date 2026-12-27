@@ -80,7 +80,7 @@ const ROLES = [
 ];
 const SCENES = ['প্রবাসীর সন্ধ্যা', 'রতনের গল্প', 'অসুখ', 'বিদায়', 'নৌকা'];
 const Plan: React.FC<{t: number}> = ({t}) => (
-	<Panel o={span(t, STAGES[1].from, STAGES[1].to)} eyebrow="Sarvam 105B reads the whole story" title="Episodes, scenes and characters, sized to your length">
+	<Panel o={span(t, STAGES[1].from, STAGES[1].to)} eyebrow="Gemini reads the whole story" title="Episodes, scenes and characters, sized to your length">
 		<div style={{display: 'flex', gap: 26}}>
 			{ROLES.map((c, i) => {
 				const a = appear(t, STAGES[1].from + 0.3 + i * 0.35);
@@ -172,7 +172,7 @@ const LINES = [
 	{who: 'postmaster', marks: 'tender · measured', note: 'idle, affectionate question', text: 'তুই কী করছিস?'},
 ];
 const Script: React.FC<{t: number}> = ({t}) => (
-	<Panel o={span(t, STAGES[2].from, STAGES[2].to)} eyebrow="Written and directed in one pass · Sarvam 105B, reasoning on"
+	<Panel o={span(t, STAGES[2].from, STAGES[2].to)} eyebrow="Written and directed in one pass by Gemini"
 		title="A script in spoken Bengali, with acting marks">
 		<Card style={{padding: '18px 40px'}}>
 			{LINES.map((l, i) => {

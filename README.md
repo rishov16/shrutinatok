@@ -37,7 +37,7 @@ Built on Sarvam AI for the Sarvam Year-End Hackathon, December 2026.
 | **Episodes** | Long stories are split by their own headings (পরিচ্ছেদ, অধ্যায়, পর্ব, numbered sections, "Chapter") or at paragraph breaks. Each part becomes an episode, and characters, voices and the story so far carry over from one episode to the next. |
 | **Plan** | The story is understood and laid out before anything is written. You choose the total length; it is shared across the episodes, and each episode gets a story bible (tone, period, the characters and how each should sound) and a scene-by-scene outline sized to its share. The layout shows every scene with its length and the cost to write and to voice it. |
 | **Choose** | You pick a section, a single scene or a whole episode, and press one button. Everything after that happens behind the scenes, and only that section is made, so you spend only on what you choose. |
-| **Write and direct** | One agent, Sarvam 105B with reasoning on, writes each scene and directs it in the same pass. It reasons over the original passage first, then writes the scene in natural spoken (chalit) Bengali, keeping the original's events, order and key lines, and marks every phrase as it goes: an emotion (29 of them), an intensity (1-5), a pace (9 steps), a volume (9 steps), an expressiveness (8 steps), the pause before it and an acting note. Like a theatre director at rehearsal it cues almost word by word, splitting lines into up to ten phrases at breath groups, key words and every turn of feeling, with the occasional echo (a short phrase said again so it sinks in), and it places the scene's music and sound cues. Its prompt carries a director's nine-step method (arc, subtext, phrasing, echoes, contrast, build and release, continuity, the narrator as storyteller, physical states) and six worked example scenes; the code checks the examples against the rules they teach. The model's thinking counts towards its 4,096-token output limit, so an answer that is cut off is continued from where it stopped. The phrases are joined without the clips' silences, so a split line still sounds like one breath. |
+| **Write and direct** | One agent, Gemini, writes each scene and directs it in the same pass. It thinks over the original passage first, then writes the scene in natural spoken (chalit) Bengali, keeping the original's events, order and key lines, and marks every phrase as it goes: an emotion (29 of them), an intensity (1-5), a pace (9 steps), a volume (9 steps), an expressiveness (8 steps), the pause before it and an acting note. Like a theatre director at rehearsal it cues almost word by word, splitting lines into up to ten phrases at breath groups, key words and every turn of feeling, with the occasional echo (a short phrase said again so it sinks in), and it places the scene's music and sound cues. Its prompt carries a director's nine-step method (arc, subtext, phrasing, echoes, contrast, build and release, continuity, the narrator as storyteller, physical states) and six worked example scenes; the code checks the examples against the rules they teach. If Gemini is unavailable, Sarvam 105B stands in: it plans with reasoning on, then writes with the whole output budget. The phrases are joined without the clips' silences, so a split line still sounds like one breath. |
 | **Cast** | Behind the scenes, the first time a story is voiced, it is cast like a real production at auditions. The narrator is always Sarvam's Bimal, a deep storyteller's voice, so only the characters audition. Sarvam 105B, with reasoning on, writes one audition line per character, in character. A shortlist of voices reads it for each role: Sarvam's native Bengali voices first (with pitch variants for age), then the best-rated general voices of the right gender. Gemini, the casting director, listens to every take and scores its fit, naturalness and Bengali. Where no take is right yet, it calls a Sarvam voice back with notes (a new pitch, pace or expressiveness, or another voice), hears the new take next to the best so far, and repeats for up to four more rounds, until it is satisfied, before it casts every role. It describes what it hears in each take (age, pitch, timbre, any problem) before it scores, keeps 9 and 10 for a voice that is exactly right, and always tests its first choice for a lead role with at least one callback. Callbacks have their own spending cap, included in the cost shown before you make the section. The harness checks the choice: one voice per role, and Bimal's voice is reserved for the narrator. |
 | **Sound** | The sound director (Gemini) listens to the whole library (eleven music tracks, five stings, twelve ambience loops) and reads the scene line by line with its acting marks and what the casting director heard in each voice. It refines the writer-director's cues into the scene's sound design: the music for each part and how loud, where it swells, crossfades or stops, the ambience, every one-shot sound and the rare sting, each anchored to a line. The plan is checked against the library before it is used. |
 | **Voice** | Each role is voiced by the voice it won at the auditions, the same in every episode. Each line is voiced once and cached, so a change only pays for the lines that changed. |
@@ -56,8 +56,8 @@ Shruti Natok works like a radio-drama company. A producer (code) runs the compan
 | Agent | Model | Listens to | Decides | Runs | Sarvam credits |
 |---|---|---|---|---|---|
 | Reader | Sarvam Vision | | The text of scanned pages | Once per story | ₹0.50 a page (text and Word are free) |
-| Planner | Sarvam 105B, reasoning on | | Story bible, characters and how they should sound, scenes sized to the length | Once per story | About ₹0.015 per 1,000 characters |
-| Writer-director | Sarvam 105B, reasoning on | | Each scene's lines from the original, every phrase's performance, and the sound cues, in one pass | Each new scene | About ₹0.30 a scene |
+| Planner | Gemini | | Story bible, characters and how they should sound, scenes sized to the length | Once per story | No Sarvam credits |
+| Writer-director | Gemini | | Each scene's lines from the original, every phrase's performance, and the sound cues, in one pass | Each new scene | No Sarvam credits |
 | Casting director | Gemini, with Sarvam Bulbul auditions | Every audition take | One voice per role; calls voices back with new pitch, pace or expressiveness | First section of a story | About ₹0.70 a role; callbacks at most half again |
 | Sound director | Gemini | The music, stings and ambience library | The scene's music, ambience, effects and stings, line by line | Each scene, once | None |
 | Voice | Sarvam Bulbul | | Records every line in its cast voice, cached | Each section | ₹2 per 1,000 characters (v4), ₹3 (v3) |
@@ -85,13 +85,13 @@ Shruti Natok works like a radio-drama company. A producer (code) runs the compan
 | | Used for |
 |---|---|
 | **Sarvam Vision** (Document AI) | Reading uploads, including scanned Bengali pages |
-| **Sarvam 105B** (Token Factory), reasoning on | Planning the story (a strict JSON story bible), writing and directing every scene in one pass, and the audition lines |
-| **Sarvam Token Factory: GLM 5.3** | Standby planner, if Sarvam 105B cannot finish the story bible |
+| **Sarvam 105B** (Token Factory), reasoning on | The audition lines; standby writer-director and planner when Gemini is unavailable |
+| **Sarvam Token Factory: GLM 5.3** | Last standby planner |
 | **Sarvam Bulbul** (v4 native Bengali voices, v3) | Every voice in the drama |
 | **Sarvam Prism** (Decisions API) | Choosing voices for supporting roles in the first casting flow, before auditions |
 | **Sarvam Saaras** (speech-to-text) | Checking how clearly each voice speaks Bengali |
 | **Sarvam Voice Agents** | An experiment in improvised rehearsal ([tools/rehearse.py](tools/rehearse.py)) |
-| Gemini | The listening agents: the casting director, the sound director and the final check |
+| Gemini | Planning the story, and writing and directing every scene; and the listening agents: the casting director, the sound director and the final check |
 | Remotion | The editor and mixer for every drama, the video, and the animation above |
 | Freesound (CC0), ffmpeg, Gradio | Sound effects, audio processing, the web app |
 
@@ -100,7 +100,7 @@ The videos, the web app and the diagram follow Sarvam AI's visual language: Sarv
 ## What we learned
 
 - **The writer must read the original.** Writing from a summary invented family members and backstory. With the source text in the prompt, the scenes became faithful to Tagore.
-- **Choosing the model.** Seven Token Factory models were compared on *Postmaster* ([tools/bakeoff.py](tools/bakeoff.py)). GLM 5.3 won that first comparison. The pipeline has since moved to Sarvam 105B with reasoning on for every text step: it plans the story, writes the audition lines, and writes and directs each scene in one pass, one agent that writes the words and their performance together instead of a writer, a checker and a separate director.
+- **Choosing the model.** Seven Token Factory models were compared on *Postmaster* ([tools/bakeoff.py](tools/bakeoff.py)). GLM 5.3 won that first comparison. Scenes are now written and directed in one pass by one agent instead of a writer, a checker and a separate director. Sarvam 105B was tried for it with reasoning on, but its thinking filled the whole 4,096-token output limit and left no room for the script; Gemini, with room to think and write, now plans and writes, and Sarvam 105B stands by.
 - **Native Bengali voices win.** A Bengali listener preferred Sarvam's three native personas (Arnab, Roopa and Bimal) to every general voice. That is why auditions start with the native voices, including pitch variants: a slightly lowered Arnab won the Postmaster's role over every alternative.
 - **Acting marks changed everything.** Bulbul takes no written directions, so the director's notes are translated into pace, loudness and expressiveness, phrase splits and performance words. Pitch is never shifted: in a side-by-side test, pitch shifts made questions fall flat.
 - **Every rupee is tracked.** Paid steps show their cost before they run, chapters are processed one at a time, and only changed lines are voiced again ([tools/credits.py](tools/credits.py)).
@@ -158,8 +158,8 @@ drama/
   ingest.py            reading uploads (Sarvam Vision), long PDFs in batches
   chapters.py          splitting stories into episodes
   plan.py              planning to a length; the producer that runs every agent for a section
-  bible.py             story bible per chapter (Sarvam 105B, reasoning on, strict JSON schema)
-  writer_director.py   the writer-director: one pass that writes and directs each scene (Sarvam 105B, reasoning on)
+  bible.py             story bible per chapter (Gemini; Sarvam 105B and GLM 5.3 stand by)
+  writer_director.py   the writer-director: one pass that writes and directs each scene (Gemini; Sarvam 105B stands by)
   script.py            the screenplay format with per-phrase marks, source rules, cleanup
   performance.py       acting scales, the worked examples, phrasing checks, continuity
   director.py          earlier casting and review helpers

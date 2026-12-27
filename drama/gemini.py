@@ -95,19 +95,20 @@ def _audio_part(path: Path) -> dict:
     return {"inline_data": {"mime_type": mime, "data": base64.b64encode(path.read_bytes()).decode()}}
 
 
-def text(prompt: str, temperature: float = 0.7) -> str:
+def text(prompt: str, temperature: float = 0.7, max_tokens: int = 32768) -> str:
     """Plain-text answer (no audio)."""
-    return ask(prompt, (), temperature, as_json=False)
+    return ask(prompt, (), temperature, as_json=False, max_tokens=max_tokens)
 
 
-def ask(prompt: str, audio: list[tuple[str, Path]] = (), temperature: float = 0.3, as_json: bool = True):
+def ask(prompt: str, audio: list[tuple[str, Path]] = (), temperature: float = 0.3, as_json: bool = True,
+        max_tokens: int = 32768):
     """Send a prompt plus labelled audio clips; returns parsed JSON (or text) and records token usage."""
     parts = []
     for label, path in audio:
         parts += [{"text": label}, _audio_part(path)]
     parts.append({"text": prompt})
     body = {"contents": [{"role": "user", "parts": parts}],
-            "generationConfig": {"temperature": temperature,
+            "generationConfig": {"temperature": temperature, "maxOutputTokens": max_tokens,
                                  **({"responseMimeType": "application/json"} if as_json else {})}}
     tried = []
     for m in [model()] + [c for c in candidates() if c != model()]:

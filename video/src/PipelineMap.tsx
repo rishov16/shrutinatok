@@ -94,9 +94,9 @@ const PLANNING: Agent[] = [
 		how: ['PDFs read in batches of 20 pages', 'Up to 300,000 characters and 100 pages', 'Cost shown from the page count before reading']},
 	{kind: 'code', icon: 'split', name: 'Splitter', cost: 'free', does: 'Turns a long story into episodes.',
 		how: ['At the story\'s own headings: পরিচ্ছেদ, অধ্যায়, পর্ব, numbers', 'Otherwise at paragraph breaks, about 12,000 characters each', 'Length shared by text size, at least 5 minutes each']},
-	{kind: 'sarvam', icon: 'plan', name: 'Planner', model: 'Sarvam 105B · reasoning on · strict JSON schema', cost: '≈ ₹0.015 / 1K chars', flex: 1.45,
+	{kind: 'gemini', icon: 'plan', name: 'Planner', model: 'Gemini · JSON story bible', cost: 'no Sarvam credits', flex: 1.45,
 		does: 'Reads each whole episode and writes its story bible: tone, period, characters and how each should sound, and a scene outline sized to the length.',
-		how: ['The whole episode in one call, understood end to end', 'Closed vocabularies for genre, music, ambience and ages', 'Characters, voices and the story so far carry over between episodes', 'GLM 5.3 stands by if it cannot finish']},
+		how: ['The whole episode in one call, understood end to end', 'Closed vocabularies for genre, music, ambience and ages', 'Characters, voices and the story so far carry over between episodes', 'Sarvam 105B, then GLM 5.3, stand by']},
 ];
 
 const YOU_2: Agent[] = [
@@ -106,13 +106,13 @@ const YOU_2: Agent[] = [
 ];
 
 const WRITING: Agent[] = [
-	{kind: 'sarvam', icon: 'write', name: 'Writer-director', model: 'Sarvam 105B · reasoning on · temperature 0.6', cost: '≈ ₹0.30 a scene', flex: 2.1,
+	{kind: 'gemini', icon: 'write', name: 'Writer-director', model: 'Gemini · temperature 0.6', cost: 'no Sarvam credits', flex: 2.1,
 		does: 'Writes each scene from the original and directs every phrase in the same pass: the words, their performance and the scene\'s sound.',
-		how: ['Reasons over the original passage first: the same events, order and key lines, in spoken Bengali',
+		how: ['Thinks over the original passage first: the same events, order and key lines, in spoken Bengali',
 			'A director\'s nine-step method: arc, subtext, phrasing, echoes, contrast, build and release, continuity, narrator, physical states',
 			'Cues almost word by word: up to 10 phrases a line, 29 emotions, 9 paces, 9 volumes, 8 expressiveness steps, intensity 1-5',
 			'Six worked example scenes, checked by code against the rules they teach',
-			'Its thinking shares the 4,096-token output cap, so a cut-off answer is continued from where it stopped']},
+			'Sarvam 105B stands by: it plans with reasoning, then writes with its whole output budget']},
 	{kind: 'code', icon: 'file', name: 'The score', cost: 'free', does: 'Saved as one file per scene that every later agent reads and edits.',
 		how: ['Lines, phrases, acting marks and sound cues', 'Speakers and sounds checked against the cast and the library', 'Continuity smoothed, except at marked turns']},
 ];
@@ -177,7 +177,7 @@ export const PipelineMap: React.FC = () => (
 					{(['sarvam', 'gemini', 'remotion', 'code', 'you'] as Kind[]).map((k) => (
 						<div key={k} style={{display: 'flex', alignItems: 'center', gap: 10}}>
 							<div style={{width: 20, height: 20, borderRadius: 6, background: TILE[k].bg}} />
-							<span style={{fontFamily: FONT.body, fontSize: 17, color: C.ink2}}>{k === 'gemini' ? 'Gemini, listening' : TILE[k].label}</span>
+							<span style={{fontFamily: FONT.body, fontSize: 17, color: C.ink2}}>{TILE[k].label}</span>
 						</div>
 					))}
 				</div>

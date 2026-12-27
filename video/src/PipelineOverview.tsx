@@ -10,9 +10,9 @@ export const OVERVIEW_H = 900;
 type Stage = {n: string; title: string; text: string; tiles: [Kind, IconName][]; chips: string[]; loop?: string};
 const STAGES: Stage[] = [
 	{n: '01', title: 'Plan', text: 'Read the upload, split it into episodes, plan every scene to the length you choose',
-		tiles: [['sarvam', 'read'], ['sarvam', 'plan']], chips: ['Sarvam Vision', 'Sarvam 105B · reasoning']},
+		tiles: [['sarvam', 'read'], ['gemini', 'plan']], chips: ['Sarvam Vision', 'Gemini']},
 	{n: '02', title: 'Write and direct', text: 'One pass, from the original: every phrase cued almost word by word, with sound',
-		tiles: [['sarvam', 'write']], chips: ['Sarvam 105B · reasoning']},
+		tiles: [['gemini', 'write']], chips: ['Gemini']},
 	{n: '03', title: 'Cast and sound', text: 'Auditions, once per story; the sound designed by ear for every scene',
 		tiles: [['gemini', 'mic'], ['gemini', 'music']], chips: ['Bulbul auditions', 'Gemini listens'], loop: 'callbacks until it is satisfied'},
 	{n: '04', title: 'Voice and edit', text: 'Every phrase voiced, placed in the scene\'s space, mixed and mastered as code',
@@ -93,7 +93,7 @@ export const PipelineOverview: React.FC = () => (
 					<div key={k} style={{display: 'flex', alignItems: 'center', gap: 10}}>
 						<div style={{width: 22, height: 22, borderRadius: 7, background: TILE[k].bg}} />
 						<span style={{fontFamily: FONT.body, fontSize: 18, color: C.ink2}}>
-							{k === 'sarvam' ? 'Sarvam AI' : k === 'gemini' ? 'Gemini, listening' : k === 'remotion' ? 'Remotion' : 'Your decisions'}
+							{k === 'sarvam' ? 'Sarvam AI' : k === 'gemini' ? 'Gemini' : k === 'remotion' ? 'Remotion' : 'Your decisions'}
 						</span>
 					</div>
 				))}
