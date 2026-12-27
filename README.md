@@ -42,7 +42,7 @@ Built on Sarvam AI for the Sarvam Year-End Hackathon, December 2026.
 | **Sound** | The sound director (Gemini) listens to the whole library (eleven music tracks, five stings, twelve ambience loops) and reads the scene line by line with its acting marks and what the casting director heard in each voice. It refines the writer-director's cues into the scene's sound design: the music for each part and how loud, where it swells, crossfades or stops, the ambience, every one-shot sound and the rare sting, each anchored to a line. The plan is checked against the library before it is used. |
 | **Voice** | Each role is voiced by the voice it won at the auditions, the same in every episode. Each line is voiced once and cached, so a change only pays for the lines that changed. |
 | **Edit and mix** | Remotion is the editor. Every line, breath, sound and music cue becomes a track on its timeline, and the mixing runs as code: music drops under speech, swells between lines and fades, and ambience loops under each scene. Each voice is first placed in the scene's space (a room's echo, offstage lines muffled and distant), with timing that follows the emotion and a faint room tone. The result is mastered to broadcast loudness with a chapter marker per scene. A built-in Python mixer takes over if Remotion is not installed. |
-| **Final check** | The producer (Gemini) listens to the finished section as the audience will, with the timeline beside it, and addresses each note to the agent who can fix it: the sound director (a cue's level, a different sound, a cue removed or added), the editor (the pause before a line) or the voice (a retake with new acting, within ₹0.50 a section). The notes are applied to the score and Remotion edits again; up to two rounds, then the section is delivered. |
+| **Final check** | The producer (Gemini) listens to the finished section as the audience will, with the timeline beside it, and addresses each note to the agent who can fix it: the sound director (a cue's level, a different sound, a cue removed or added), the editor (the pause before a line), the voice (a retake with new acting) or the narrator: where a character's voice cannot carry the feeling a moment needs, Bimal tells that moment instead, and the character's line is replaced by a narration line in the story's spoken Bengali (a flat "তুই সারারাত জেগে বসে রইলি?" becomes "ঘুম ভেঙে পোস্টমাস্টার রতনকে জিজ্ঞেস করলেন, সে কি সারারাত জেগে বসে ছিল?"). Retakes and narration lines share ₹0.50 a section. The notes are applied to the score and Remotion edits again; up to two rounds, then the section is delivered. |
 
 ## The agents
 
@@ -62,7 +62,7 @@ Shruti Natok works like a radio-drama company. A producer (code) runs the compan
 | Sound director | Gemini | The music, stings and ambience library | The scene's music, ambience, effects and stings, line by line | Each scene, once | None |
 | Voice | Sarvam Bulbul | | Records every line in its cast voice, cached | Each section | ₹2 per 1,000 characters (v4), ₹3 (v3) |
 | Editor and mixer | Remotion | | Places, mixes and masters everything from the edit list | Each section and each fix | None |
-| Final check | Gemini | The finished section | Ready, or notes to the sound director, editor or voice | Up to two rounds | Retakes only, at most ₹0.50 a section |
+| Final check | Gemini | The finished section | Ready, or notes to the sound director, editor or voice, or a line handed to the narrator | Up to two rounds | Retakes and narration lines, at most ₹0.50 a section |
 
 ### Settings you can change
 
@@ -72,7 +72,7 @@ Shruti Natok works like a radio-drama company. A producer (code) runs the compan
 | Callbacks per role, per round | 2 | `CALLBACKS_PER_ROLE` in [drama/auditions.py](drama/auditions.py) | Finer casting; more takes |
 | Callback rounds | 4 | `ROUNDS` in [drama/auditions.py](drama/auditions.py) | More chances to get a voice right |
 | Callback budget | half the first hearing | `CALLBACK_SHARE` in [drama/plan.py](drama/plan.py) | Lets the casting director call back more |
-| Retake budget per section | ₹0.50 | `RETAKE_BUDGET` in [drama/producer.py](drama/producer.py) | More lines re-acted after the final check |
+| Retake and narration budget per section | ₹0.50 | `RETAKE_BUDGET` in [drama/producer.py](drama/producer.py) | More lines re-acted after the final check |
 | Final-check rounds | 2 | `FIX_ROUNDS` in [drama/producer.py](drama/producer.py) | More polish; each round is a Remotion edit (free) and a Gemini listen |
 | Notes per round | 8 | `MAX_NOTES` in [drama/producer.py](drama/producer.py) | More changes per round |
 | Phrases per line | 10 | `MAX_PHRASES` in [drama/performance.py](drama/performance.py) | Finer acting inside long lines; each phrase is voiced on its own |

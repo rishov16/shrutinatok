@@ -4,7 +4,9 @@ It hears the mixed section as an audience would, with the timeline beside it (ev
 and every sound cue C1, C2… with its time), and addresses each note to the agent who can fix it:
 - the sound director: change a cue's level, swap its sound, remove it, or add one;
 - the editor: change the pause before a line;
-- the voice: a retake of a line with new acting (pace, loudness, expressiveness, emotion).
+- the voice: a retake of a line with new acting (pace, loudness, expressiveness, emotion);
+- the narrator: when a character's voice cannot carry the feeling a moment needs, the narrator (Bimal)
+  tells that moment instead; the character's line is replaced by a narration line.
 The notes become edits to the scenes (the shared score). The section is then edited again in
 Remotion, which is free; only retakes are voiced again, within a small budget.
 """
@@ -15,7 +17,8 @@ from . import gemini
 from . import sound
 from .voice import TTS_COST, uncached_chars
 
-RETAKE_BUDGET = 0.50   # ₹ per section for retakes the final check asks for
+RETAKE_BUDGET = 0.50   # ₹ per section for retakes and narration lines the final check asks for
+MAX_NARRATION = 300    # characters in a narration line that replaces a character's line
 FIX_ROUNDS = 2
 MAX_NOTES = 8
 
@@ -36,6 +39,12 @@ important first. Address each note to who can fix it:
 - {"to": "editor", "line": "L5", "pause_before": 900}
 - {"to": "voice", "line": "L7", "emotion": "<emotion>", "pace": 0.9, "loudness": 1.0, "expressiveness": 0.6}
   (absolute values: pace 0.75-1.25, 1 is natural; loudness 0.5-1.8, 1 is normal; expressiveness 0.3 steady to 1.0 very lively)
+- {"to": "narrator", "line": "L9", "text": "<one narration sentence in Bengali>", "emotion": "<emotion>"}
+  Use this when a character's VOICE cannot carry the feeling the moment needs (flat, wrong for the emotion,
+  and a retake would not fix it): the narrator tells that moment instead, in the third person, in the
+  story's spoken Bengali, keeping what is said and felt. Example: a flat "তুই সারারাত জেগে বসে রইলি?" becomes
+  "ঘুম ভেঙে পোস্টমাস্টার রতনকে জিজ্ঞেস করলেন, সে কি সারারাত জেগে বসে ছিল?". The whole line of that character
+  is replaced, every phrase of it. Use it only where it helps; most lines should stay with the characters.
 Every note also has "why": a few words. {{FINAL}}
 Music tracks: {{MUSIC}}. Stings: {{STINGS}}. Ambience loops: {{LOOPS}}. One-shot sounds: {{ONCE}}.
 Emotions: {{EMOTIONS}}.
@@ -85,11 +94,24 @@ def _ref(tag: str, prefix: str, items: list):
         return None
 
 
+def _line_group(scenes: list[dict], ref: tuple) -> list[tuple]:
+    """Every phrase of the line that the phrase at ref belongs to."""
+    si, ei = ref
+    ev = scenes[si]["events"]
+    a = ei
+    while a > 0 and ev[a].get("phrase") and ev[a - 1]["type"] == "line":
+        a -= 1
+    b = a + 1
+    while b < len(ev) and ev[b]["type"] == "line" and ev[b].get("phrase") and ev[b]["speaker"] == ev[a]["speaker"]:
+        b += 1
+    return [(si, k) for k in range(a, b)]
+
+
 def apply_notes(scenes: list[dict], timeline: dict, notes: list, cast: dict, budget: float) -> tuple[list, list, float]:
-    """Turn the notes into edits of the scenes. Returns (applied, skipped, retake cost)."""
+    """Turn the notes into edits of the scenes. Returns (applied, skipped, cost of retakes and narration)."""
     lines, cues, _ = _index(scenes, timeline)
     applied, skipped, spent = [], [], 0.0
-    removed, adds = set(), []
+    removed, adds, narrations = set(), [], {}
     for note in notes[:MAX_NOTES]:
         to = note.get("to")
         ok = False
@@ -125,6 +147,28 @@ def apply_notes(scenes: list[dict], timeline: dict, notes: list, cast: dict, bud
                     ok = True
                 except (TypeError, ValueError):
                     pass
+        elif to == "narrator":
+            ref = _ref(note.get("line"), "L", lines)
+            text = str(note.get("text", "")).strip()
+            bengali = sum(0x0980 <= ord(ch) <= 0x09FF for ch in text)
+            if ref and text and len(text) <= MAX_NARRATION and bengali >= 0.5 * len(text.replace(" ", "")):
+                group = _line_group(scenes, ref)
+                first = scenes[group[0][0]]["events"][group[0][1]]
+                if first["speaker"] != "narrator" and not any(g in removed for g in group):
+                    emo = note.get("emotion") if note.get("emotion") in d.EMOTIONS else "tender"
+                    new = {"type": "line", "speaker": "narrator", "emotion": emo, "text": text,
+                           "perf": {"pace": 0.92, "loudness": 0.9, "temperature": 0.66},
+                           "pause_before": first.get("pause_before", 400), "note": "told by the narrator",
+                           "replaces": {"speaker": first["speaker"],
+                                        "text": " ".join(scenes[s]["events"][k]["text"] for s, k in group)},
+                           "narrated": str(note.get("why", ""))[:200]}
+                    v = cast.get("narrator")
+                    cost = uncached_chars(text, v, emo, new["perf"]) * TTS_COST[v["model"]] if v else 0.0
+                    if v and spent + cost <= budget:
+                        removed.update(group)
+                        narrations[group[0]] = new
+                        spent += cost
+                        ok = True
         elif to == "voice":
             ref = _ref(note.get("line"), "L", lines)
             if ref:
@@ -152,6 +196,8 @@ def apply_notes(scenes: list[dict], timeline: dict, notes: list, cast: dict, bud
         events = []
         for ei, e in enumerate(sc["events"]):
             events += [c for r, c in line_refs if r[1] == ei]
+            if (si, ei) in narrations:
+                events.append(narrations[(si, ei)])
             if (si, ei) not in removed:
                 events.append(e)
         if si == len(scenes) - 1:

@@ -17,7 +17,7 @@ const STAGES: Stage[] = [
 		tiles: [['gemini', 'mic'], ['gemini', 'music']], chips: ['Bulbul auditions', 'Gemini listens'], loop: 'callbacks until it is satisfied'},
 	{n: '04', title: 'Voice and edit', text: 'Every phrase voiced, placed in the scene\'s space, mixed and mastered as code',
 		tiles: [['sarvam', 'wave'], ['remotion', 'edit']], chips: ['Sarvam Bulbul', 'Remotion']},
-	{n: '05', title: 'Final check', text: 'Listens like the audience; each note goes back to sound, edit or voice',
+	{n: '05', title: 'Final check', text: 'Listens like the audience; each note goes back to sound, edit, voice or the narrator',
 		tiles: [['gemini', 'check']], chips: ['Gemini listens'], loop: 'notes applied, edited again'},
 ];
 
