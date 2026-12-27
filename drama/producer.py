@@ -63,6 +63,8 @@ def _index(scenes: list[dict], timeline: dict) -> tuple[list, list, str]:
 
 
 def final_check(audio: Path, scenes: list[dict], timeline: dict, final: bool) -> dict:
+    if not any(e.get("line") for e in timeline.get("events", [])):
+        raise ValueError("the section has no speech; nothing to check")
     _, _, rows = _index(scenes, timeline)
     fill = {"MAX": MAX_NOTES, "TIMELINE": rows, "MUSIC": ", ".join(d.MUSIC_TRACKS), "STINGS": ", ".join(d.STINGS),
             "LOOPS": ", ".join(d.SFX_LOOPS), "ONCE": ", ".join(d.SFX_ONCE), "EMOTIONS": ", ".join(d.EMOTIONS),

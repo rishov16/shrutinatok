@@ -1,11 +1,13 @@
 """The writer-director: Sarvam 105B, with reasoning on, writes each scene from the original story and
 directs every phrase of it in one pass.
 
-It reads the original passage, thinks the scene through, and returns a screenplay in which every line
-already carries its performance (emotion, intensity, pace, volume, expressiveness, the pause before it
-and an acting note), split into phrases wherever the delivery changes, with the scene's sound cues.
-Reasoning tokens count towards the 4,096-token output cap, so an answer that is cut off is continued
-from where it stopped.
+Two calls, one agent. First it thinks (reasoning on) and writes a short scene plan: the passage it
+covers with its key lines, the beats, the arc, what each character wants and hides, the peak and the
+sound. Then, from that plan and the original, it writes the screenplay with thinking off, so the whole
+4,096-token output cap goes to the script: every line carries its performance (emotion, intensity, pace,
+volume, expressiveness, the pause before it and an acting note), split into phrases wherever the
+delivery changes, with the scene's sound cues. On 2026-12-27 a single call with reasoning on spent the
+whole cap thinking and returned no script, three times in a row.
 """
 import json
 
@@ -17,7 +19,19 @@ from .script import SOURCE_RULES, _scene_chars, clean_events, parse, spoken_char
 MODEL = "sarvam-105b"
 THINKING = "light"         # reasoning on (reasoning_effort "low"): room left in the cap for the scene itself
 TEMPERATURE = 0.6
-CONTINUATIONS = 2          # extra calls if the answer is cut off by the output cap
+CONTINUATIONS = 2          # extra calls if the script is cut off by the output cap
+MIN_SHARE = 0.3            # a script with less than this share of the target length is a failure
+
+PLAN_SYSTEM = """You are the head writer and director of a celebrated Bengali radio-drama company, preparing \
+one scene before you write it. Think it through, then write a short plan (at most 350 words), in English with \
+the Bengali quotes in Bengali:
+1. PASSAGE: the part of the original this scene covers; quote its key lines of dialogue exactly.
+2. BEATS: the scene's moments, in order.
+3. ARC: the emotional arc, the turning point and the peak.
+4. CHARACTERS: what each character wants in this scene and what they do not say.
+5. DELIVERY: where the voices should be quiet, where they rise, where the long silence goes.
+6. SOUND: the music and its changes, the ambience, and the sounds the action makes.
+Write only the plan."""
 
 
 def _example(ex: dict) -> str:
@@ -130,19 +144,34 @@ def write(bible: dict, scene_n: int, story: str, previous_ending: str = "", prev
            "This is the opening scene: begin with the intro_theme music, then establish the world.\n")
         + (f"The previous scene's mood at the end: {previous_mood}\n" if previous_mood else "")
     )
-    text, finish = chat(MODEL, SYSTEM, user, thinking=THINKING, temperature=TEMPERATURE,
-                        note=f"writer-director scene {scene_n}", timeout=300)
+    # 1. think (reasoning on) and plan; if the thinking uses up the cap, plan again without it
+    plan, finish = chat(MODEL, PLAN_SYSTEM, user, thinking=THINKING, temperature=0.4,
+                        note=f"writer-director scene {scene_n}: plan", timeout=300)
+    thought = True
+    if finish == "length" or len(plan.strip()) < 200:
+        plan, finish = chat(MODEL, PLAN_SYSTEM, user, thinking="off", temperature=0.4,
+                            note=f"writer-director scene {scene_n}: plan (no reasoning)", timeout=300)
+        thought = False
+    # 2. write the directed script from the plan, thinking off, so the whole cap goes to the script
+    ask = user + f"\n\nYOUR PLAN FOR THIS SCENE:\n{plan.strip()}\n\nNow write and direct the scene, following your plan."
+    text, finish = chat(MODEL, SYSTEM, ask, thinking="off", temperature=TEMPERATURE,
+                        note=f"writer-director scene {scene_n}: script", timeout=300)
     parts = [text]
     for k in range(CONTINUATIONS):
         if finish != "length":
             break
         written = "\n".join(t for t in "\n".join(parts).splitlines()[:-1])   # drop the cut-off last line
         parts = [written]
-        more, finish = chat(MODEL, SYSTEM, user + "\n\nYOUR SCRIPT SO FAR (it was cut off; do not repeat it):\n"
+        more, finish = chat(MODEL, SYSTEM, ask + "\n\nYOUR SCRIPT SO FAR (it was cut off; do not repeat it):\n"
                             + "\n".join(written.splitlines()[-14:]) + "\n\nContinue the scene from exactly where it stops, "
-                            "in the same format, and finish it.", thinking=THINKING, temperature=TEMPERATURE,
-                            note=f"writer-director scene {scene_n} (continued {k + 1})", timeout=300)
+                            "in the same format, and finish it.", thinking="off", temperature=TEMPERATURE,
+                            note=f"writer-director scene {scene_n}: script (continued {k + 1})", timeout=300)
         parts.append(more)
     events = perf.smooth(clean_events(parse("\n".join(parts)), bible))
-    return {"scene": scene_n, "events": events, "spoken_chars": spoken_chars(events),
-            "by": f"{MODEL} (reasoning on)", "cut_off": finish == "length"}
+    chars = spoken_chars(events)
+    if chars < MIN_SHARE * target:
+        raise RuntimeError(f"The writer-director returned no usable script for scene {scene_n} "
+                           f"({chars} spoken characters of about {target}).")
+    return {"scene": scene_n, "events": events, "spoken_chars": chars, "plan": plan.strip(),
+            "by": f"{MODEL} ({'reasoning on for the plan' if thought else 'plan without reasoning'})",
+            "cut_off": finish == "length"}

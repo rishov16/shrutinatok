@@ -150,6 +150,8 @@ def rebuild(scene: dict, cues: list[tuple[int, dict]]) -> list[dict]:
 def design(bible: dict, scene: dict, cast: str) -> dict:
     """Ask the sound director for the scene's sound plan and apply it. Returns the scene."""
     lines = _lines(scene)
+    if not lines:
+        raise ValueError(f"scene {scene.get('scene')} has no lines to design sound for")
     meta = next((s for s in bible["scenes"] if s["n"] == scene["scene"]), {})
     view = "\n".join(f"L{i}: {e['speaker']} · {e.get('emotion', '')}{' · ' + e['note'] if e.get('note') else ''}: {e['text']}"
                      for i, e in enumerate(lines, 1))
