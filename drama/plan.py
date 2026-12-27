@@ -12,7 +12,8 @@ import json
 from pathlib import Path
 
 from . import directions as D
-from . import auditions, producer, sound, writer_director
+from . import auditions, producer, reference, sound, writer_director
+from . import credits as credits_mod
 from .bible import make_bible
 from .chapters import split_chapters
 from .mix import render
@@ -140,8 +141,26 @@ def make_cost(folder: Path, ep: int, scene_ns: list[int]) -> dict:
     rows = [r for r in sections(folder) if r["episode"] == ep and r["scene"] in scene_ns]
     w, v = sum(r["write_cost"] for r in rows), sum(r["voice_cost"] for r in rows)
     c, rt = casting_cost(folder), producer.RETAKE_BUDGET
-    return {"write": round(w, 2), "voice": round(v, 2), "cast": c, "retakes": rt, "total": round(w + v + c + rt, 2),
+    rf = _reference_cost(folder, ep, scene_ns, rows) if producer.REFERENCE else 0.0
+    return {"write": round(w, 2), "voice": round(v, 2), "cast": c, "reference": rf, "retakes": rt,
+            "total": round(w + v + c + rf + rt, 2),
             "minutes": round(sum(r["minutes"] for r in rows), 1), "scenes": len(rows)}
+
+
+def _reference_cost(folder: Path, ep: int, scene_ns: list[int], rows: list[dict]) -> float:
+    """The English reference: exact for written scenes; for unwritten ones, from the target length."""
+    written = scripts(folder, ep, scene_ns)
+    est = reference.estimate(written) if written else 0.0
+    unwritten = [r for r in rows if not r["written"]]
+    if unwritten:
+        target = _scene_chars_for(folder, ep)
+        est += len(unwritten) * target * (credits_mod.TRANSLATE_PER_CHAR + 1.1 * TTS_COST["bulbul:v4-flash"])
+    return round(est, 2)
+
+
+def _scene_chars_for(folder: Path, ep: int) -> int:
+    from .script import _scene_chars
+    return _scene_chars(_bible(folder, ep))
 
 
 def make_section(folder: Path, ep: int, scene_ns: list[int], on_progress=None) -> Path:
@@ -174,13 +193,23 @@ def make_section(folder: Path, ep: int, scene_ns: list[int], on_progress=None) -
     out = render_section(folder, ep, scene_ns,
                          on_progress=lambda i, n: say(0.46 + 0.34 * i / n, f"Voicing line {i} of {n}…"))
     cast = json.loads((folder / "cast.json").read_text())
+    ref = None
+    if producer.REFERENCE:
+        say(0.81, "Recording the English reference…")
+        try:
+            scenes = scripts(folder, ep, scene_ns)
+            ref = reference.build(scenes, out)
+            for sc in scenes:   # the English of each line is kept in the score
+                _scene_file(folder, ep, sc["scene"]).write_text(json.dumps(sc, ensure_ascii=False, indent=1))
+        except Exception as e:
+            print(f"English reference skipped: {e}")
     log, spent = [], 0.0
     for rnd in range(producer.FIX_ROUNDS):
         say(0.82 + 0.08 * rnd, "Final check: listening to the whole section…")
         scenes = scripts(folder, ep, scene_ns)
         timeline = json.loads(out.with_suffix(".timeline.json").read_text())
         try:
-            verdict = producer.final_check(out, scenes, timeline, final=rnd == producer.FIX_ROUNDS - 1)
+            verdict = producer.final_check(out, scenes, timeline, final=rnd == producer.FIX_ROUNDS - 1, reference=ref)
         except Exception as e:
             log.append({"round": rnd + 1, "error": str(e)[:200]})
             break

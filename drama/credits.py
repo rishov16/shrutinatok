@@ -18,6 +18,7 @@ TTS_PER_CHAR = {"bulbul:v4-flash": 2.0 / 1000, "bulbul:v3": 3.0 / 1000}
 LLM_PER_TOKEN = {"sarvam-105b": (10e-6, 0.25e-6, 25e-6), "sarvam-105b-conversations": (10e-6, 0.25e-6, 25e-6)}
 DOC_AI_PER_PAGE = 0.5
 STT_PER_MINUTE = 0.49  # Saaras, pay as you go
+TRANSLATE_PER_CHAR = 2.0 / 1000  # Sarvam Translate (Mayura / Sarvam-Translate), pay as you go
 
 
 def record(kind: str, cost: float, note: str = "", **units) -> None:
@@ -41,6 +42,10 @@ def log_llm(model: str, usage, note: str = "") -> None:
     cost = (p - c) * inp + c * cached + o * out
     record("llm", cost, note, model=model, prompt_tokens=p, cached_tokens=c, completion_tokens=o,
            estimated_rate=model not in LLM_PER_TOKEN)
+
+
+def log_translate(chars: int, note: str = "") -> None:
+    record("translate", round(chars * TRANSLATE_PER_CHAR, 4), note, chars=chars)
 
 
 def log_stt(seconds: float, note: str = "") -> None:

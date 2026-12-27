@@ -18,6 +18,21 @@ from . import sound
 from .voice import TTS_COST, uncached_chars
 
 RETAKE_BUDGET = 0.50   # ₹ per section for retakes and narration lines the final check asks for
+REFERENCE = True       # compare the Bengali with an expressive English reference (drama/reference.py)
+
+REFERENCE_RULES = """
+YOU ALSO HAVE A REFERENCE. Before the finished section you heard THE EXPRESSIVE REFERENCE: the same lines
+in English, told by an expressive storyteller, numbered like the timeline (its transcript is below). The
+Bengali voices are often less expressive than English ones. Use the reference to hear the feeling each
+line should carry, then listen to the Bengali line and compare. Wherever the Bengali falls short of the
+feeling in the reference (flatter, colder, the wrong emotion, no lift where the reference lifts), give the
+Bengali voice exact new settings with a "voice" note: the emotion, and the pace, loudness and
+expressiveness that bring it closer to the reference. If the Bengali voice cannot reach that feeling at
+all, hand the line to the narrator with a "narrator" note. Do not copy the English words: the reference
+is for feeling, not wording. Check the characters' lines carefully, one by one.
+THE REFERENCE TRANSCRIPT:
+{{REFERENCE}}
+"""
 MAX_NARRATION = 300    # characters in a narration line that replaces a character's line
 FIX_ROUNDS = 2
 MAX_NOTES = 8
@@ -71,7 +86,8 @@ def _index(scenes: list[dict], timeline: dict) -> tuple[list, list, str]:
     return lines, cues, "\n".join(rows)
 
 
-def final_check(audio: Path, scenes: list[dict], timeline: dict, final: bool) -> dict:
+def final_check(audio: Path, scenes: list[dict], timeline: dict, final: bool, reference: tuple | None = None) -> dict:
+    """reference: (wav, rows) from drama.reference.build, or None."""
     if not any(e.get("line") for e in timeline.get("events", [])):
         raise ValueError("the section has no speech; nothing to check")
     _, _, rows = _index(scenes, timeline)
@@ -81,7 +97,12 @@ def final_check(audio: Path, scenes: list[dict], timeline: dict, final: bool) ->
     prompt = FINAL_PROMPT
     for k, v in fill.items():
         prompt = prompt.replace("{{" + k + "}}", str(v))
-    out = gemini.ask(prompt, [("THE FINISHED SECTION", audio)], temperature=0.2)
+    clips = [("THE FINISHED SECTION (Bengali)", audio)]
+    if reference:
+        from . import reference as ref
+        prompt += REFERENCE_RULES.replace("{{REFERENCE}}", ref.transcript(reference[1]))
+        clips = [("THE EXPRESSIVE REFERENCE (English, the same lines)", reference[0])] + clips
+    out = gemini.ask(prompt, clips, temperature=0.2)
     return {"verdict": out.get("verdict", "ready"), "summary": str(out.get("summary", ""))[:300],
             "notes": out.get("notes") if isinstance(out.get("notes"), list) else []}
 

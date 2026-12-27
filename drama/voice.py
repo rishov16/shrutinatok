@@ -150,7 +150,7 @@ def _params(v: dict, emotion: str, perf: dict | None = None) -> dict:
     if v.get("expressiveness"):  # set at the auditions by the casting director
         temp = round(min(1.0, max(0.3, temp + v["expressiveness"])), 2)
     return {
-        "model": v["model"], "speaker": v["speaker"], "language_code": LANG,
+        "model": v["model"], "speaker": v["speaker"], "language_code": v.get("lang", LANG),
         "pace": round(min(2.0, max(0.5, pace * v.get("pace", 1.0))), 2),
         "pitch": round(min(0.5, max(-0.5, pitch + v.get("pitch", 0.0))), 2),
         "loudness": loud, "temperature": temp, "speech_sample_rate": SAMPLE_RATE,

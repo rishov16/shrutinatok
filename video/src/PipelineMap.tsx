@@ -139,7 +139,7 @@ const STUDIO: Agent[] = [
 		does: 'Builds the timeline and mixes it as code.',
 		how: ['Each voice placed in the scene\'s space; phrases joined like one breath', 'Music ducks under speech and swells between lines', 'Mastered to −16 LUFS, a chapter per scene']},
 	{kind: 'gemini', icon: 'check', name: 'Final check', model: 'Gemini · listens', cost: 'retakes, narration ≤ ₹0.50', flex: 1.15,
-		does: 'Listens like the audience, with the timeline beside it, and sends each note to who can fix it.',
+		does: 'Hears an expressive English reference (Sarvam Translate, told by Girish), then the Bengali mix, and sends each note to who can fix it.',
 		how: ['Sound director: a cue\'s level, swap, removal or addition', 'Editor: the pause before a line', 'Voice: a retake with new acting', 'Narrator: a line the character\'s voice cannot carry is told by Bimal'],
 		loop: 'notes applied, edited again, ≤ 2 rounds'},
 ];
