@@ -202,7 +202,7 @@ def make_section(folder: Path, ep: int, scene_ns: list[int], on_progress=None) -
                 _scene_file(folder, ep, sc["scene"]).write_text(json.dumps(sc, ensure_ascii=False, indent=1))
         except Exception as e:
             print(f"English reference skipped: {e}")
-    log, spent = [], 0.0
+    log, spent, retaken = [], 0.0, set()
     for rnd in range(producer.FIX_ROUNDS):
         say(0.82 + 0.08 * rnd, "Final check: listening to the whole section…")
         scenes = scripts(folder, ep, scene_ns)
@@ -217,7 +217,7 @@ def make_section(folder: Path, ep: int, scene_ns: list[int], on_progress=None) -
             log.append(entry)
             break
         applied, skipped, cost = producer.apply_notes(scenes, timeline, verdict["notes"], cast,
-                                                      producer.RETAKE_BUDGET - spent)
+                                                      producer.RETAKE_BUDGET - spent, retaken)
         spent += cost
         log.append({**entry, "applied": len(applied), "skipped": skipped, "retake_cost": cost})
         if not applied:

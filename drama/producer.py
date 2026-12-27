@@ -52,8 +52,11 @@ important first. Address each note to who can fix it:
 - {"to": "sound", "cue": "C3", "change": "remove"}
 - {"to": "sound", "change": "add", "before": "L5", "type": "sfx|music", "action": "once|loop|sting", "name": "<name>", "level": "low"}
 - {"to": "editor", "line": "L5", "pause_before": 900}
-- {"to": "voice", "line": "L7", "emotion": "<emotion>", "pace": 0.9, "loudness": 1.0, "expressiveness": 0.6}
+- {"to": "voice", "line": "L7", "emotion": "<emotion>", "pace": 0.9, "loudness": 1.0, "expressiveness": 0.6,
+   "narration": "<one narration sentence in Bengali that tells this moment>"}
   (absolute values: pace 0.75-1.25, 1 is natural; loudness 0.5-1.8, 1 is normal; expressiveness 0.3 steady to 1.0 very lively)
+  Every voice note also gives "narration": how the narrator would tell that moment, in the third person, in the
+  story's spoken Bengali. It is used if the line has already been retaken and still falls short.
 - {"to": "narrator", "line": "L9", "text": "<one narration sentence in Bengali>", "emotion": "<emotion>"}
   Use this when a character's VOICE cannot carry the feeling the moment needs (flat, wrong for the emotion,
   and a retake would not fix it): the narrator tells that moment instead, in the third person, in the
@@ -128,9 +131,26 @@ def _line_group(scenes: list[dict], ref: tuple) -> list[tuple]:
     return [(si, k) for k in range(a, b)]
 
 
-def apply_notes(scenes: list[dict], timeline: dict, notes: list, cast: dict, budget: float) -> tuple[list, list, float]:
-    """Turn the notes into edits of the scenes. Returns (applied, skipped, cost of retakes and narration)."""
+def apply_notes(scenes: list[dict], timeline: dict, notes: list, cast: dict, budget: float,
+                retaken: set | None = None) -> tuple[list, list, float]:
+    """Turn the notes into edits of the scenes. Returns (applied, skipped, cost of retakes and narration).
+    retaken: the texts of lines already retaken in an earlier round. A voice note on one of them becomes a
+    narrator note with the note's own "narration": the voice has had its chance."""
     lines, cues, _ = _index(scenes, timeline)
+    retaken = retaken or set()
+    converted = []
+    for note in notes:
+        if note.get("to") == "voice" and note.get("narration"):
+            ref = _ref(note.get("line"), "L", lines)
+            if ref:
+                group = _line_group(scenes, ref)
+                text = " ".join(scenes[s]["events"][k]["text"] for s, k in group)
+                if any(scenes[s]["events"][k]["text"] in retaken for s, k in group) or text in retaken:
+                    note = {"to": "narrator", "line": note["line"], "text": note["narration"],
+                            "emotion": note.get("emotion"), "why": "retaken once and still short of the feeling: "
+                            + str(note.get("why", ""))}
+        converted.append(note)
+    notes = converted
     applied, skipped, spent = [], [], 0.0
     removed, adds, narrations = set(), [], {}
     for note in notes[:MAX_NOTES]:
@@ -206,6 +226,7 @@ def apply_notes(scenes: list[dict], timeline: dict, notes: list, cast: dict, bud
                 cost = uncached_chars(new["text"], v, new["emotion"], new["perf"]) * TTS_COST[v["model"]]
                 if spent + cost <= budget:
                     new["retake"] = str(note.get("why", ""))[:200]
+                    retaken.add(new["text"])
                     e.clear()
                     e.update(new)
                     spent += cost

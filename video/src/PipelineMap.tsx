@@ -143,7 +143,7 @@ const STUDIO: Agent[] = [  // first row: sound, voice, edit; second row: the ref
 		how: ['The whole section translated by Gemini, with its context', 'Sarvam Translate stands by', 'Told by Girish, numbered like the timeline; cached']},
 	{kind: 'gemini', icon: 'check', name: 'Final check', model: 'Gemini · listens', cost: 'retakes, narration ≤ ₹0.50', flex: 1.15,
 		does: 'Hears the English reference, then the Bengali mix, compares each line, and sends each note to who can fix it.',
-		how: ['Sound: a cue\'s level, swap, removal or addition', 'Editor: the pause before a line', 'Voice: settings to match the reference\'s feeling', 'Narrator: a line the voice cannot carry is told by Bimal'],
+		how: ['Sound: a cue\'s level, swap, removal or addition', 'Editor: the pause before a line', 'Voice: settings to match the reference\'s feeling', 'Narrator: a line still short after one retake is told by Bimal'],
 		loop: 'notes applied, edited again, ≤ 2 rounds'},
 ];
 

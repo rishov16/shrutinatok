@@ -33,7 +33,7 @@ Casting runs behind the scenes; the audience never sees the auditions. The takes
 
 ## The agents
 
-`make` runs every agent for the section, in order: the writer-director (Gemini; scenes not yet written), the casting director (the first section of a story), the sound director (each scene, once), the voice, Remotion's edit, and the final check, which hears an expressive English reference of the section (translated by Gemini, told by Girish), listens to the mix and sends notes to the sound director, the editor or the voice, or hands a line whose voice cannot carry the feeling to the narrator (Bimal), before Remotion edits again (up to two rounds). The README's "The agents" section has the diagram and the settings you can change. The final check's notes for each section are kept next to its MP3 (`drama_scenes_*.production.json`).
+`make` runs every agent for the section, in order: the writer-director (Gemini; scenes not yet written), the casting director (the first section of a story), the sound director (each scene, once), the voice, Remotion's edit, and the final check, which hears an expressive English reference of the section (translated by Gemini, told by Girish), listens to the mix and sends notes to the sound director, the editor or the voice, or hands a line whose voice cannot carry the feeling to the narrator (Bimal; automatic for a line flagged again after a retake), before Remotion edits again (up to two rounds). The README's "The agents" section has the diagram and the settings you can change. The final check's notes for each section are kept next to its MP3 (`drama_scenes_*.production.json`).
 
 ## Where things are
 
