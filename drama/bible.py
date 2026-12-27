@@ -92,9 +92,10 @@ and location; "beats" are 3-6 short points the scene must dramatize, in order.
 in English so the production team can read them; names and titles in Bengali."""
 
 
-# GLM 5.3 understood a real Tagore story far better than the other Token Factory models
-# in a bake-off on 2026-12-25 (tools/bakeoff.py); sarvam-105b with a strict schema is the fallback.
-BIBLE_MODEL = "glm5.3"
+# The planner: Sarvam 105B with reasoning on, answering in a strict JSON schema. If it fails twice
+# (for example, its thinking uses up the output cap), GLM 5.3 plans instead.
+BIBLE_MODEL = "sarvam-105b"
+FALLBACK_PLANNER = "glm5.3"
 REQUIRED = ("title", "genre", "characters", "scenes")
 
 
@@ -110,23 +111,31 @@ def make_bible(story: str, minutes: int = 10, model: str = BIBLE_MODEL, known: l
                    f"appear for the first time in this chapter:\n{json.dumps(known, ensure_ascii=False)}\n\n")
     if previously:
         series += f"What happened in earlier chapters:\n{previously}\n\n"
-    user = (series + f"Target length: about {minutes} minutes, in exactly {n_scenes} scenes.\n\n"
-            f"Return ONLY one JSON object (no markdown) that follows this JSON Schema:\n"
-            f"{json.dumps(SCHEMA, ensure_ascii=False)}\n\nSTORY:\n<<<\n{story}\n>>>")
+    task = series + f"Target length: about {minutes} minutes, in exactly {n_scenes} scenes.\n\nSTORY:\n<<<\n{story}\n>>>"
     bible = None
-    for _ in range(2):
-        try:
-            text, finish = chat(model, SYSTEM, user, thinking="light", temperature=0.4,
-                                note="story bible", timeout=240)
-            cand = _extract_json(text)
+    if model == "sarvam-105b":
+        try:  # reasoning on; ask_json retries once without reasoning if the answer is cut off
+            cand = ask_json(SYSTEM, task, SCHEMA, "story_bible", reasoning="low", temperature=0.4)
             if all(cand.get(k) for k in REQUIRED):
                 bible = cand
-                break
-        except Exception:
-            continue
-    if bible is None:  # fallback: sarvam-105b with a strict JSON schema
-        bible = ask_json(SYSTEM, f"Target length: about {minutes} minutes, in exactly {n_scenes} scenes.\n\n"
-                         f"STORY:\n<<<\n{story}\n>>>", SCHEMA, "story_bible", reasoning="low")
+        except Exception as e:
+            print(f"planner (Sarvam 105B) failed: {e}; GLM 5.3 plans instead")
+    if bible is None:
+        user = (series + f"Target length: about {minutes} minutes, in exactly {n_scenes} scenes.\n\n"
+                f"Return ONLY one JSON object (no markdown) that follows this JSON Schema:\n"
+                f"{json.dumps(SCHEMA, ensure_ascii=False)}\n\nSTORY:\n<<<\n{story}\n>>>")
+        for _ in range(2):
+            try:
+                text, _ = chat(FALLBACK_PLANNER, SYSTEM, user, thinking="light", temperature=0.4,
+                               note="story bible (fallback)", timeout=240)
+                cand = _extract_json(text)
+                if all(cand.get(k) for k in REQUIRED):
+                    bible = cand
+                    break
+            except Exception:
+                continue
+    if bible is None:
+        raise RuntimeError("The story could not be planned; try a shorter story or episode.")
     for i, sc in enumerate(bible["scenes"], start=1):
         sc["n"] = i
     if bible.get("genre") not in d.GENRES:

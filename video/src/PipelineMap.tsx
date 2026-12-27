@@ -100,10 +100,10 @@ const PLANNING: Agent[] = [
 		how: ['PDFs read in batches of 20 pages', 'Up to 300,000 characters and 100 pages', 'Cost estimated from the page count before reading']},
 	{kind: 'code', name: 'Splitter', cost: 'free', does: 'Turns a long story into episodes.',
 		how: ['Splits at the story\'s own headings: পরিচ্ছেদ, অধ্যায়, পর্ব, numbers, "Chapter"', 'Otherwise at paragraph breaks, about 12,000 characters an episode', 'Length shared by text size, at least 5 minutes each']},
-	{kind: 'sarvam', name: 'Planner', model: 'GLM 5.3 · Sarvam Token Factory', cost: '≈ ₹0.01 / 1K chars', flex: 1.5,
+	{kind: 'sarvam', name: 'Planner', model: 'Sarvam 105B · reasoning on · strict JSON schema', cost: '≈ ₹0.015 / 1K chars', flex: 1.5,
 		does: 'Reads each whole episode and writes its story bible: genre, tone, period, characters and how each should sound, and a scene outline sized to the length.',
 		how: ['The whole episode in one call, so the plan understands the story end to end', 'Strict JSON schema with closed vocabularies (genres, music, ambience, ages)', 'Scenes sized from the minutes; every scene has a purpose, beats, place and time',
-			'Characters, voices and the story so far carry over between episodes', 'Chosen in a bake-off of seven models; Sarvam 105B with the schema is the fallback']},
+			'Characters, voices and the story so far carry over between episodes', 'Answers in a strict JSON schema; GLM 5.3 stands by if it cannot finish']},
 ];
 
 const YOU_2: Agent[] = [
@@ -127,7 +127,7 @@ const WRITERS: Agent[] = [
 ];
 
 const CASTING: Agent[] = [
-	{kind: 'sarvam', name: 'Audition lines', model: 'GLM 5.3', cost: '≈ ₹0.03', does: 'One short line per role, in character, taken from the original where it can be.',
+	{kind: 'sarvam', name: 'Audition lines', model: 'Sarvam 105B · reasoning on', cost: '≈ ₹0.03', does: 'One short line per role, in character, taken from the original where it can be.',
 		how: ['The narrator gets an atmospheric sentence in the story\'s tone']},
 	{kind: 'code', name: 'Shortlist', cost: 'free', does: 'Four candidate voices for every role.',
 		how: ['Sarvam\'s native Bengali voices first, with pitch variants for age', 'Then the best general voices of the right gender, from an earlier listening catalogue']},

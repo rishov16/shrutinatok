@@ -1,7 +1,7 @@
 """Auditions: every story gets its cast the way a radio-drama company would cast it. Gemini is the
 casting director, and it works the way a real one does: it listens, then calls voices back with notes.
 
-1. lines()         GLM 5.3 writes one short audition line per role (narrator included), in character
+1. lines()         Sarvam 105B (reasoning on) writes one short audition line per role (narrator included), in character
 2. shortlist()     candidates per role: Sarvam's native Bengali voices first (with pitch variants for
                    age), then the best-rated general voices of the right gender
 3. record()        every candidate reads its role's line (cached; re-runs are free)
@@ -105,7 +105,7 @@ def lines(bibles: list[dict], story_excerpt: str = "") -> dict:
     user = (f"{LINES_PROMPT}\n\nSTORY: {b0.get('title')} ({b0.get('genre')}; {b0.get('tone')}; {b0.get('period')})\n"
             f"{b0.get('synopsis', '')}\n\nROLES:\n{json.dumps(brief, ensure_ascii=False, indent=1)}\n\n"
             + (f"FROM THE ORIGINAL:\n{story_excerpt[:6000]}" if story_excerpt else ""))
-    text, _ = chat("glm5.3", "You are a meticulous Bengali radio-drama casting director.", user,
+    text, _ = chat("sarvam-105b", "You are a meticulous Bengali radio-drama casting director.", user,
                    thinking="light", temperature=0.4, note="auditions: lines", timeout=180)
     got = _extract_json(text)
     return {r["id"]: str(got.get(r["id"]) or "").strip()[:120] for r in roles(bibles)}

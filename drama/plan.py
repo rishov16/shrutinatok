@@ -20,7 +20,7 @@ from .script import to_text
 from .voice import TTS_COST, series_cast, uncached_chars
 
 WRITE_COST_PER_SCENE = 0.30      # one writer-director pass with reasoning (Sarvam 105B), continuation included
-PLAN_COST_PER_1K_CHARS = 0.012   # story bible, input and output (GLM 5.3; estimated rate)
+PLAN_COST_PER_1K_CHARS = 0.015   # story bible, input and output (Sarvam 105B with reasoning; estimated)
 MIN_EPISODE_MINUTES = 5
 
 

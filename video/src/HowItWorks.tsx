@@ -80,7 +80,7 @@ const ROLES = [
 ];
 const SCENES = ['প্রবাসীর সন্ধ্যা', 'রতনের গল্প', 'অসুখ', 'বিদায়', 'নৌকা'];
 const Plan: React.FC<{t: number}> = ({t}) => (
-	<Panel o={span(t, STAGES[1].from, STAGES[1].to)} eyebrow="GLM 5.3 reads the whole story" title="Episodes, scenes and characters, sized to your length">
+	<Panel o={span(t, STAGES[1].from, STAGES[1].to)} eyebrow="Sarvam 105B reads the whole story" title="Episodes, scenes and characters, sized to your length">
 		<div style={{display: 'flex', gap: 26}}>
 			{ROLES.map((c, i) => {
 				const a = appear(t, STAGES[1].from + 0.3 + i * 0.35);
