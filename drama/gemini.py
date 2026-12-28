@@ -41,6 +41,8 @@ def _req(method: str, path: str, body: dict | None = None, timeout: int = 600) -
                 return json.load(r)
         except urllib.error.HTTPError as e:
             raise RuntimeError(f"Gemini {e.code}: {e.read().decode()[:300]}") from None
+        except TimeoutError:  # a slow or overloaded model: let the caller try the next one
+            raise
         except urllib.error.URLError:  # network blip (DNS, reset): wait and retry
             if attempt == 3:
                 raise
@@ -113,7 +115,7 @@ def ask(prompt: str, audio: list[tuple[str, Path]] = (), temperature: float = 0.
     tried = []
     for m in [model()] + [c for c in candidates() if c != model()]:
         try:
-            r = _req("POST", f"models/{m}:generateContent", body)
+            r = _req("POST", f"models/{m}:generateContent", body, timeout=240 if audio else 120)
             _current[:] = [m]
             break
         except (RuntimeError, TimeoutError) as e:

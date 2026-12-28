@@ -255,8 +255,8 @@ def audition_estimate(folder: Path) -> dict:
     """Before the audition lines exist: about 70 characters per take, plus the lines themselves.
     `first` is the first hearing; `most` adds the callbacks Gemini may ask for (capped)."""
     roles = auditions.roles(_bibles(folder))
-    takes = len(roles) * auditions.TAKES_PER_ROLE
-    first = round(takes * 70 * TTS_COST["bulbul:v4-flash"] * 1.2 + 0.03, 2)
+    takes = sum(auditions.TAKES.get(r.get("importance"), 5) for r in roles)   # 8 a lead, 5 supporting, 3 minor
+    first = round(takes * 70 * TTS_COST["bulbul:v3"] * 1.2 + 0.03, 2)        # priced as v3, the dearer model
     return {"first": first, "callbacks": round(first * CALLBACK_SHARE, 2), "most": round(first * (1 + CALLBACK_SHARE), 2)}
 
 
