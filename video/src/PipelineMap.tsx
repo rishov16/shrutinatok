@@ -5,7 +5,7 @@
 import React from 'react';
 import {AbsoluteFill} from 'remotion';
 import {C, DotGrid, FONT, POWERED, SunHalo} from './brand';
-import {Chevron, Chip, IconName, Kind, Mono, TILE, Tile} from './diagram';
+import {Chevron, Chip, IconName, Kind, Logo, Mono, TILE, Tile} from './diagram';
 
 export const MAP_W = 1800;
 export const MAP_H = 3990;
@@ -18,7 +18,9 @@ const Card: React.FC<{a: Agent}> = ({a}) => (
 		<div style={{display: 'flex', alignItems: 'center', gap: 14}}>
 			<Tile kind={a.kind} icon={a.icon} size={52} />
 			<div style={{display: 'flex', flexDirection: 'column', gap: 4, minWidth: 0}}>
-				<Mono size={12.5} color={TILE[a.kind].ink} style={{whiteSpace: 'nowrap'}}>{TILE[a.kind].label}</Mono>
+				{a.kind === 'sarvam' || a.kind === 'gemini' || a.kind === 'remotion'
+					? <div style={{height: 18, display: 'flex', alignItems: 'center'}}><Logo brand={a.kind} h={a.kind === 'remotion' ? 18 : 16} /></div>
+					: <Mono size={12.5} color={TILE[a.kind].ink} style={{whiteSpace: 'nowrap'}}>{TILE[a.kind].label}</Mono>}
 				<div style={{fontFamily: FONT.display, fontSize: 27, letterSpacing: '-0.02em', color: C.ink, lineHeight: 1.1}}>{a.name}</div>
 			</div>
 		</div>
@@ -176,11 +178,12 @@ export const PipelineMap: React.FC = () => (
 				<div style={{fontFamily: FONT.body, fontSize: 22, color: C.ink2, margin: '18px auto 0', maxWidth: 1150, lineHeight: 1.5}}>
 					Who does what, with which model, the techniques that make each agent work, the loops between them, what it costs, and the decisions that are yours.
 				</div>
-				<div style={{display: 'flex', gap: 30, justifyContent: 'center', marginTop: 30}}>
-					{(['sarvam', 'gemini', 'remotion', 'code', 'you'] as Kind[]).map((k) => (
+				<div style={{display: 'flex', gap: 56, justifyContent: 'center', alignItems: 'center', marginTop: 34}}>
+					<Logo brand="sarvam" h={28} /><Logo brand="gemini" h={26} /><Logo brand="remotion" h={30} />
+					{(['code', 'you'] as Kind[]).map((k) => (
 						<div key={k} style={{display: 'flex', alignItems: 'center', gap: 10}}>
 							<div style={{width: 20, height: 20, borderRadius: 6, background: TILE[k].bg}} />
-							<span style={{fontFamily: FONT.body, fontSize: 17, color: C.ink2}}>{TILE[k].label}</span>
+							<span style={{fontFamily: FONT.body, fontSize: 18, color: C.ink2}}>{TILE[k].label}</span>
 						</div>
 					))}
 				</div>

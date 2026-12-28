@@ -189,3 +189,5 @@ Development notes and design decisions: [PLAN.md](PLAN.md).
 ## Credits
 
 Example story: Rabindranath Tagore, *Postmaster* (public domain). Sound effects: Freesound contributors, CC0 ([list](assets/freesound/CREDITS.md)). Voices: Sarvam Bulbul.
+
+The Sarvam, Gemini and Remotion logos in the diagrams are trademarks of their owners, shown as published to credit what Shruti Natok is built with.

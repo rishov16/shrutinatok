@@ -1,6 +1,7 @@
 // Shared pieces for the README diagrams, in Sarvam's visual language: gradient icon tiles (as on
 // sarvam.ai's product cards), white line icons, hairline cards, mono numbering and soft connectors.
 import React from 'react';
+import {Img, staticFile} from 'remotion';
 import {C, FONT} from './brand';
 
 export type Kind = 'sarvam' | 'gemini' | 'remotion' | 'code' | 'you' | 'result';
@@ -62,3 +63,17 @@ export const Chip: React.FC<{children: React.ReactNode; size?: number; tone?: 'p
 export const Chevron: React.FC<{size?: number; color?: string}> = ({size = 22, color = C.indigo300}) => (
 	<svg width={size} height={size} viewBox="0 0 24 24"><path d="M5 12h13M13 6.5 18.5 12 13 17.5" fill="none" stroke={color} strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" /></svg>
 );
+
+// The official logos (video/public/logos), unmodified. Sarvam's wordmark is black on light, per its guidelines.
+export type Brand = 'sarvam' | 'gemini' | 'remotion';
+
+export const Logo: React.FC<{brand: Brand; h: number}> = ({brand, h}) => {
+	if (brand === 'sarvam') return <Img src={staticFile('logos/sarvam-wordmark-black.svg')} style={{height: h * 0.8, width: 'auto'}} />;
+	if (brand === 'remotion') return <Img src={staticFile('logos/remotion-logo.png')} style={{height: h * 1.05, width: 'auto'}} />;
+	return (
+		<div style={{display: 'flex', alignItems: 'center', gap: h * 0.3}}>
+			<Img src={staticFile('logos/gemini-sparkle.svg')} style={{height: h * 1.05, width: h * 1.05}} />
+			<span style={{fontFamily: FONT.body, fontWeight: 500, fontSize: h, letterSpacing: '-0.01em', color: C.ink2, lineHeight: 1}}>Gemini</span>
+		</div>
+	);
+};
