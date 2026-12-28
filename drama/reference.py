@@ -101,9 +101,10 @@ def estimate(scenes: list[dict]) -> float:
     return round(cost, 2)
 
 
-def build(scenes: list[dict], out: Path) -> dict:
+def build(scenes: list[dict], out: Path, save=None) -> dict:
     """Translate (kept in the scenes), voice and assemble every reference. Returns
-    {lang: {"wav": path, "rows": [{"line", "refs", "speaker", "emotion", "text", "bn", "clips", "t"}]}}."""
+    {lang: {"wav": path, "rows": [{"line", "refs", "speaker", "emotion", "text", "bn", "clips", "t"}]}}.
+    save(scenes) is called as soon as each language's translations exist, so they are never lost."""
     all_lines = lines(scenes)
     result = {}
     for lang, info in LANGS.items():
@@ -111,6 +112,8 @@ def build(scenes: list[dict], out: Path) -> dict:
         if todo:
             for i, text in _translate_all(todo, lang).items():
                 _first(scenes, todo[i - 1]).setdefault("ref", {})[lang] = text
+            if save:
+                save(scenes)
         rows, parts, t = [], [], 0.0
         for k, ln in enumerate(all_lines):
             text = (_first(scenes, ln).get("ref") or {}).get(lang, "")

@@ -168,6 +168,23 @@ def uncached_chars(text: str, v: dict, emotion: str = "neutral", perf: dict | No
     return sum(len(c) for c in _split(text) if not _clip_path(c, params).exists())
 
 
+TTS_TIMEOUT, TTS_TRIES = 90, 3   # a stuck connection once froze a run for over an hour
+
+
+def _convert(chunk: str, params: dict):
+    """One Bulbul call, with a time limit and retries."""
+    import time
+    last = None
+    for attempt in range(TTS_TRIES):
+        try:
+            return get_client().text_to_speech.convert(text=chunk, **params,
+                                                       request_options={"timeout_in_seconds": TTS_TIMEOUT, "max_retries": 1})
+        except Exception as e:   # timeouts and network errors: wait a little and try again
+            last = e
+            time.sleep(3 * (attempt + 1))
+    raise RuntimeError(f"Sarvam Bulbul did not answer after {TTS_TRIES} tries: {last}")
+
+
 def render_line(text: str, v: dict, emotion: str = "neutral", perf: dict | None = None) -> list[Path]:
     """Render one line; returns WAV clip paths. Cached: same text+voice+delivery is free."""
     params = _params(v, emotion, perf)
@@ -176,7 +193,7 @@ def render_line(text: str, v: dict, emotion: str = "neutral", perf: dict | None 
     for chunk in _split(text):
         out = _clip_path(chunk, params)
         if not out.exists():
-            resp = get_client().text_to_speech.convert(text=chunk, **params)
+            resp = _convert(chunk, params)
             out.write_bytes(base64.b64decode("".join(resp.audios)))
             credits.log_tts(params["model"], len(chunk), v["speaker"])
         paths.append(out)

@@ -197,7 +197,10 @@ def make_section(folder: Path, ep: int, scene_ns: list[int], on_progress=None) -
         say(0.8, "Recording the Hindi and Odia references…")
         try:
             scenes = scripts(folder, ep, scene_ns)
-            ref = reference.build(scenes, out)
+            def keep(scs):
+                for sc in scs:
+                    _scene_file(folder, ep, sc["scene"]).write_text(json.dumps(sc, ensure_ascii=False, indent=1))
+            ref = reference.build(scenes, out, save=keep)
             say(0.81, "Measuring every line against the references…")
             measured, spent = producer.measured_pass(scenes, cast, ref, producer.RETAKE_BUDGET)
             for sc in scenes:   # the translations and any re-voiced settings are kept in the score
