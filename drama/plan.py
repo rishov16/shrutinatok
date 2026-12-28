@@ -153,7 +153,7 @@ def _reference_cost(folder: Path, ep: int, scene_ns: list[int], rows: list[dict]
     unwritten = [r for r in rows if not r["written"]]
     if unwritten:
         target = _scene_chars_for(folder, ep)
-        est += len(unwritten) * target * 1.1 * TTS_COST["bulbul:v4-flash"]
+        est += len(unwritten) * target * 1.1 * TTS_COST["bulbul:v4-flash"] * len(reference.LANGS)
     return round(est, 2)
 
 
@@ -192,23 +192,28 @@ def make_section(folder: Path, ep: int, scene_ns: list[int], on_progress=None) -
     out = render_section(folder, ep, scene_ns,
                          on_progress=lambda i, n: say(0.46 + 0.34 * i / n, f"Voicing line {i} of {n}…"))
     cast = json.loads((folder / "cast.json").read_text())
-    ref = None
+    ref, measured, log, spent, retaken = None, None, [], 0.0, set()
     if producer.REFERENCE:
-        say(0.81, "Recording the English reference…")
+        say(0.8, "Recording the Hindi and Odia references…")
         try:
             scenes = scripts(folder, ep, scene_ns)
             ref = reference.build(scenes, out)
-            for sc in scenes:   # the English of each line is kept in the score
+            say(0.81, "Measuring every line against the references…")
+            measured, spent = producer.measured_pass(scenes, cast, ref, producer.RETAKE_BUDGET)
+            for sc in scenes:   # the translations and any re-voiced settings are kept in the score
                 _scene_file(folder, ep, sc["scene"]).write_text(json.dumps(sc, ensure_ascii=False, indent=1))
+            log.append({"round": "measured", **measured, "cost": spent})
+            if measured["fixed"] or measured["short"]:
+                out = render_section(folder, ep, scene_ns)
         except Exception as e:
-            print(f"English reference skipped: {e}")
-    log, spent, retaken = [], 0.0, set()
+            print(f"References or measurement skipped: {e}")
     for rnd in range(producer.FIX_ROUNDS):
         say(0.82 + 0.08 * rnd, "Final check: listening to the whole section…")
         scenes = scripts(folder, ep, scene_ns)
         timeline = json.loads(out.with_suffix(".timeline.json").read_text())
         try:
-            verdict = producer.final_check(out, scenes, timeline, final=rnd == producer.FIX_ROUNDS - 1, reference=ref)
+            verdict = producer.final_check(out, scenes, timeline, final=rnd == producer.FIX_ROUNDS - 1, reference=ref,
+                                           measured=measured)
         except Exception as e:
             log.append({"round": rnd + 1, "error": str(e)[:200]})
             break

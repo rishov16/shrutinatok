@@ -16,7 +16,7 @@ const STAGES: Stage[] = [
 	{n: '02', title: 'Write & direct', text: 'From the original, every phrase cued', by: ['gemini']},
 	{n: '03', title: 'Cast & sound', text: 'Auditions once; Bimal narrates', by: ['sarvam', 'gemini'], loop: 'callbacks'},
 	{n: '04', title: 'Voice & edit', text: 'Every phrase voiced, mixed as code', by: ['sarvam', 'remotion']},
-	{n: '05', title: 'Final check', text: 'Heard against an English reference', by: ['gemini', 'sarvam'], loop: 'notes, edited again'},
+	{n: '05', title: 'Final check', text: 'Measured against Hindi and Odia, then heard', by: ['sarvam', 'gemini'], loop: 'notes, edited again'},
 ];
 
 // Layout: everything sits on fixed lines so the five stages read as one row.

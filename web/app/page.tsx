@@ -9,7 +9,7 @@ const STEPS: {n: string; title: string; text: string; by: ('sarvam' | 'gemini' |
 	{n: '02', title: 'Write & direct', text: 'From the original, every phrase cued like a stage actor', by: ['gemini']},
 	{n: '03', title: 'Cast & sound', text: 'Auditions once per story; Bimal narrates; sound by ear', by: ['sarvam', 'gemini']},
 	{n: '04', title: 'Voice & edit', text: 'Every phrase voiced, placed in the scene, mixed as code', by: ['sarvam', 'remotion']},
-	{n: '05', title: 'Final check', text: 'Heard against an English reference, then fixed', by: ['gemini', 'sarvam']},
+	{n: '05', title: 'Final check', text: 'Measured against Hindi and Odia storytellers, then heard', by: ['sarvam', 'gemini']},
 ];
 
 function Logos({by}: {by: ('sarvam' | 'gemini' | 'remotion')[]}) {

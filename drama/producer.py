@@ -18,12 +18,13 @@ from . import sound
 from .voice import TTS_COST, uncached_chars
 
 RETAKE_BUDGET = 0.50   # ₹ per section for retakes and narration lines the final check asks for
-REFERENCE = True       # compare the Bengali with an expressive English reference (drama/reference.py)
+REFERENCE = True       # compare the Bengali with expressive Hindi and Odia references (drama/reference.py)
+MEASURED_TRIES = 2     # re-voicings the measured pass may try for a line before it is left to the narrator
 
 REFERENCE_RULES = """
 YOU ALSO HAVE A REFERENCE. Before the finished section you heard THE EXPRESSIVE REFERENCE: the same lines
-in English, told by an expressive storyteller, numbered like the timeline (its transcript is below). The
-Bengali voices are often less expressive than English ones. Use the reference to hear the feeling each
+in Hindi, a language close to Bengali, told by an expressive storyteller and numbered like the timeline (its
+transcript is below). The Bengali voices are often less expressive. Use the reference to hear the feeling each
 line should carry, then listen to the Bengali line and compare. Wherever the Bengali falls short of the
 feeling in the reference (flatter, colder, the wrong emotion, no lift where the reference lifts), give the
 Bengali voice exact new settings with a "voice" note: the emotion, and the pace, loudness and
@@ -32,6 +33,16 @@ all, hand the line to the narrator with a "narrator" note. Do not copy the Engli
 is for feeling, not wording. Check the characters' lines carefully, one by one.
 THE REFERENCE TRANSCRIPT:
 {{REFERENCE}}
+{{MEASURED}}"""
+
+MEASURED_RULES = """
+MEASUREMENTS. Code has already measured every line against the Hindi and Odia references (pitch range,
+loudness and its variation, speaking rate, the pitch movement at the end), each line compared with its
+own speaker's usual delivery, and has re-voiced the lines whose shape was flat or overdone. The numbers
+cannot tell WHICH feeling a line carries, or hear a voice's quality, mispronunciations or the mix: that
+is your part. Lines the code could not bring close to the references are good candidates for the
+narrator.
+{{TABLE}}
 """
 MAX_NARRATION = 300    # characters in a narration line that replaces a character's line
 FIX_ROUNDS = 2
@@ -89,8 +100,9 @@ def _index(scenes: list[dict], timeline: dict) -> tuple[list, list, str]:
     return lines, cues, "\n".join(rows)
 
 
-def final_check(audio: Path, scenes: list[dict], timeline: dict, final: bool, reference: tuple | None = None) -> dict:
-    """reference: (wav, rows) from drama.reference.build, or None."""
+def final_check(audio: Path, scenes: list[dict], timeline: dict, final: bool, reference: dict | None = None,
+                measured: dict | None = None) -> dict:
+    """reference: drama.reference.build's result, or None; measured: measured_pass's report, or None."""
     if not any(e.get("line") for e in timeline.get("events", [])):
         raise ValueError("the section has no speech; nothing to check")
     _, _, rows = _index(scenes, timeline)
@@ -103,8 +115,10 @@ def final_check(audio: Path, scenes: list[dict], timeline: dict, final: bool, re
     clips = [("THE FINISHED SECTION (Bengali)", audio)]
     if reference:
         from . import reference as ref
-        prompt += REFERENCE_RULES.replace("{{REFERENCE}}", ref.transcript(reference[1]))
-        clips = [("THE EXPRESSIVE REFERENCE (English, the same lines)", reference[0])] + clips
+        listen = reference.get(ref.LISTEN) or next(iter(reference.values()))
+        table = MEASURED_RULES.replace("{{TABLE}}", measured_table(measured)) if measured else ""
+        prompt += REFERENCE_RULES.replace("{{REFERENCE}}", ref.transcript(listen["rows"])).replace("{{MEASURED}}", table)
+        clips = [("THE EXPRESSIVE REFERENCE (Hindi, the same lines)", listen["wav"])] + clips
     out = gemini.ask(prompt, clips, temperature=0.2)
     return {"verdict": out.get("verdict", "ready"), "summary": str(out.get("summary", ""))[:300],
             "notes": out.get("notes") if isinstance(out.get("notes"), list) else []}
@@ -246,3 +260,93 @@ def apply_notes(scenes: list[dict], timeline: dict, notes: list, cast: dict, bud
             events += [c for r, c in adds if r is None]
         sc["events"] = events
     return applied, skipped, round(spent, 2)
+
+
+# ---------- the measured pass: expressiveness by the numbers ----------
+def _line_clips(scenes: list[dict], ln: dict, cast: dict) -> list:
+    from .voice import render_line
+    clips = []
+    for si, ei in ln["events"]:
+        e = scenes[si]["events"][ei]
+        clips += render_line(e["text"], cast.get(e["speaker"], cast["narrator"]), e["emotion"], e.get("perf"))
+    return clips
+
+
+def measured_pass(scenes: list[dict], cast: dict, refs: dict, budget: float, say=None) -> tuple[dict, float]:
+    """Measure every line against the references and re-voice the ones whose shape is flat or overdone,
+    at most MEASURED_TRIES times each, within budget. Edits the scenes in place.
+    Returns (report, ₹ spent). The report lists every line's gap before and after, the lines still short,
+    and each voice's overall liveliness compared with the references."""
+    from . import prosody as Z
+    from . import reference as R
+    from .voice import TTS_COST, uncached_chars
+    lns = R.lines(scenes)
+    beng = [{"line": k, "speaker": ln["speaker"], "f": Z.features(_line_clips(scenes, ln, cast), ln["text"])}
+            for k, ln in enumerate(lns)]
+    refrows = {lang: [{"line": r["line"], "f": Z.features([Path(p) for p in r["clips"]], r["text"])} for r in v["rows"]]
+               for lang, v in refs.items()}
+    rows = Z.compare(beng, refrows)
+    stats = Z.speaker_stats(beng)
+    spent, fixed, short = 0.0, [], []
+    for row in rows:
+        if row["verdict"] == "fits":
+            continue
+        ln = lns[row["line"]]
+        evs = [scenes[si]["events"][ei] for si, ei in ln["events"]]
+        before = row["energy_gap"]
+        best = (abs(before), [dict(e.get("perf") or {"pace": 0.95, "loudness": 1.0, "temperature": 0.7}) for e in evs], row)
+        cur = row
+        for attempt in range(MEASURED_TRIES):
+            base = dict(evs[0].get("perf") or {"pace": 0.95, "loudness": 1.0, "temperature": 0.7})
+            want = Z.settings_for(cur, base, stats[ln["speaker"]])
+            fac_p = want["pace"] / max(0.5, base.get("pace", 1.0))
+            fac_l = want["loudness"] / max(0.3, base.get("loudness", 1.0))
+            d_t = want["temperature"] - base.get("temperature", 0.7)
+            new = []
+            for e in evs:
+                p = dict(e.get("perf") or {"pace": 0.95, "loudness": 1.0, "temperature": 0.7})
+                new.append({"pace": round(min(1.25, max(0.75, p.get("pace", 1.0) * fac_p)), 2),
+                            "loudness": round(min(1.8, max(0.5, p.get("loudness", 1.0) * fac_l)), 2),
+                            "temperature": round(min(1.0, max(0.3, p.get("temperature", 0.7) + d_t)), 2)})
+            v = cast.get(ln["speaker"], cast["narrator"])
+            cost = sum(uncached_chars(e["text"], v, e["emotion"], p) for e, p in zip(evs, new)) * TTS_COST[v["model"]]
+            if spent + cost > budget:
+                break
+            for e, p in zip(evs, new):
+                e["perf"] = p
+            spent += cost
+            f = Z.features(_line_clips(scenes, ln, cast), ln["text"])
+            z = Z.line_z(f, stats[ln["speaker"]])
+            gap = {k: row["target"][k] - z[k] for k in Z.FEATURES}
+            energy = (gap["range"] + gap["loud"] + gap["dyn"]) / 3
+            cur = dict(row, f=f, gap=gap, energy_gap=round(energy, 2))
+            if say:
+                say(f"  measured: L{ln['refs'][0]} {ln['speaker']} gap {before:+.2f} → {energy:+.2f}")
+            if abs(energy) < best[0]:
+                best = (abs(energy), [dict(p) for p in new], cur)
+            if -Z.OVER <= energy <= Z.FLAT:
+                break
+        for e, p in zip(evs, best[1]):   # keep the closest take
+            e["perf"] = p
+            e["measured"] = round(best[2]["energy_gap"], 2)
+        after = best[2]["energy_gap"]
+        (fixed if -Z.OVER <= after <= Z.FLAT else short).append(
+            {"lines": ln["refs"], "speaker": ln["speaker"], "before": before, "after": after, "text": ln["text"][:60]})
+    report = {"lines": [{"lines": lns[r["line"]]["refs"], "speaker": r["speaker"], "gap": r["energy_gap"], "verdict": r["verdict"]}
+                        for r in rows],
+              "fixed": fixed, "short": short, "voices": Z.speaker_ratios(beng, refrows)}
+    return report, round(spent, 2)
+
+
+def measured_table(m: dict) -> str:
+    def span(ls):
+        return f"L{ls[0]}" if ls[0] == ls[-1] else f"L{ls[0]}-L{ls[-1]}"
+    out = ["Per line (energy gap: + means the references are livelier than the Bengali, in deviations):"]
+    out += [f"{span(r['lines'])} {r['speaker']}: {r['gap']:+.2f} ({r['verdict']})" for r in m["lines"]]
+    if m["fixed"]:
+        out.append("Re-voiced and now close: " + "; ".join(f"{span(x['lines'])} {x['before']:+.2f}→{x['after']:+.2f}" for x in m["fixed"]))
+    if m["short"]:
+        out.append("Still short after re-voicing: " + "; ".join(f"{span(x['lines'])} {x['speaker']} {x['after']:+.2f}" for x in m["short"]))
+    out.append("Each voice overall (pitch range and loudness variation, Bengali ÷ references; below 0.8 is flatter "
+               "than the part): " + "; ".join(f"{s}: range {v.get('range')}, dynamics {v.get('dyn')}" for s, v in m["voices"].items()))
+    return "\n".join(out)
