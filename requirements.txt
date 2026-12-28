@@ -2,3 +2,6 @@ sarvamai>=0.1.52
 numpy>=2.0
 gradio>=6.0
 pypdf
+fastapi>=0.115
+uvicorn>=0.30
+python-multipart>=0.0.9

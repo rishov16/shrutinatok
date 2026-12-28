@@ -1,0 +1,13 @@
+.env
+.venv
+out
+cache
+video/node_modules
+video/out
+video/public/jobs
+video/public/edl
+web
+*.pyc
+__pycache__
+credits_ledger.jsonl
+gemini_usage.jsonl

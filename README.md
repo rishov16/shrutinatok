@@ -109,17 +109,30 @@ The videos, the web app and the diagram follow Sarvam AI's visual language: Sarv
 
 ## Quick start
 
-Requires Python 3.10 or later, ffmpeg and, for Remotion, Node.js.
+Requires Python 3.10 or later, ffmpeg and Node.js (for Remotion and the web app).
 
 ```bash
 python -m venv .venv
 .venv/bin/pip install -r requirements.txt
-echo "SARVAM_API_KEY=..." > .env              # optional: GEMINI_API_KEY, FREESOUND_API_KEY
-.venv/bin/python tools/make_sounds.py         # fallback sound pack
-.venv/bin/python app.py                       # web app on http://127.0.0.1:7860
+echo "SARVAM_API_KEY=..." > .env && echo "GEMINI_API_KEY=..." >> .env
+.venv/bin/python tools/make_sounds.py            # the synthesized music and sound pack
+(cd video && npm install)                        # Remotion, the editor
+.venv/bin/uvicorn api:app --port 8000            # the API
+(cd web && npm install && NEXT_PUBLIC_API_URL=http://localhost:8000 npm run dev)   # the web app, http://localhost:3000
 ```
 
-In the web app: upload a story, choose the total length and press **Plan the drama**. The layout of episodes and scenes appears, with the time and cost of each. Choose a section and press **Make this section**: behind the scenes it is written, checked, directed, cast (the first time), given its sound design, voiced, edited in Remotion and checked by ear, then it plays on the page. **See an example** opens *Postmaster* without spending credits.
+In the web app: upload a story (text, Word, PDF or photos of pages) or paste it. It is read, and you are offered lengths that suit it, never more than 60 minutes and at least five minutes an episode. Press **Plan the drama** and the story is planned into episodes and scenes, each with its length and cost. Choose an episode and press **Make this episode**: behind the scenes it is written and directed, cast (the first time), given its sound design, voiced, edited in Remotion and checked by ear, then it plays on the page.
+
+## Deploy: a public demo on Vercel and Hugging Face
+
+The web app (`web/`, Next.js) runs on Vercel; the pipeline runs as an API on a Hugging Face Space, because a section takes minutes and needs ffmpeg, Remotion's headless browser and disk, which Vercel's short functions do not offer.
+
+1. **The API, on a Hugging Face Space.** Create a Space with the Docker SDK, push this repository to it with [deploy/huggingface-space-README.md](deploy/huggingface-space-README.md) as its `README.md` (the Space settings), and add the secrets `SARVAM_API_KEY` and `GEMINI_API_KEY`. Set `ALLOWED_ORIGINS` to the Vercel site's address. The [Dockerfile](Dockerfile) installs ffmpeg, Node.js, Remotion and its browser, and makes the sound pack.
+2. **The web app, on Vercel.** Import the repository, set the root directory to `web`, and set `NEXT_PUBLIC_API_URL` to the Space's address (`https://<user>-<space>.hf.space`).
+
+Public runs are paid from your credits, so they are capped: a visitor may spend at most `PUBLIC_VISITOR_RS` a day (default ₹25, about one ten-minute episode) and everyone together `PUBLIC_DAILY_RS` (default ₹60). Planning is free; reading scanned pages and making episodes count against the caps, and the cost is shown before anything runs. Long jobs run one at a time. A Space's disk is not permanent: projects made there last until it restarts.
+
+The older Gradio app (`app.py`) still runs locally with `.venv/bin/python app.py`.
 
 From the command line, for a story saved as `out/mystory/story.txt`:
 
@@ -131,10 +144,10 @@ From the command line, for a story saved as `out/mystory/story.txt`:
 .venv/bin/python tools/credits.py                        # credits spent and left
 ```
 
-`render.py` and the web app edit with Remotion automatically when Node.js and `video/node_modules` are present (run `npm install` in `video/` once). The video and the visual timeline:
+The video and the visual timeline:
 
 ```bash
-cd video && npm install
+cd video
 ../.venv/bin/python ../tools/export_edl.py ../out/mystory/ch01     # edit decision list
 npx remotion render src/index.ts DramaVideo ../out/mystory/ch01/drama.mp4
 npx remotion studio src/index.ts                                    # the edit on a timeline
@@ -155,7 +168,10 @@ Every paid command prints its cost and runs only with `--yes`. `audition`, `writ
 ## Project structure
 
 ```
-app.py                 web app: plan the drama, choose a section, make it
+api.py                 the web API: upload, durations, planning into episodes, making an episode, capped public spending
+web/                   the web app (Next.js, for Vercel)
+Dockerfile             the API's container, for Hugging Face Spaces
+app.py                 the earlier Gradio app (local)
 drama/
   ingest.py            reading uploads (Sarvam Vision), long PDFs in batches
   chapters.py          splitting stories into episodes
